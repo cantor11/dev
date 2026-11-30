@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Globe, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import { SoundToggle } from '@/components/hud/SoundToggle';
 import { PROFILE, STATIONS, getStationById } from '@/data/portfolioData';
@@ -39,14 +39,45 @@ const QUALITY_OPTIONS: {
   },
 ];
 
+/** Collapsed regions stay mounted for the height animation but leave the tab order. */
+function inertWhen(closed: boolean): Record<string, string> {
+  return closed ? { inert: '' } : {};
+}
+
+function useIsMobileNav(): boolean {
+  const query = '(max-width: 767px)';
+  const [matches, setMatches] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches),
+  );
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mql = window.matchMedia(query);
+    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
+    setMatches(mql.matches);
+    mql.addEventListener?.('change', onChange);
+    return () => mql.removeEventListener?.('change', onChange);
+  }, []);
+  return matches;
+}
+
 export function TopNavHUD() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isMobileNav = useIsMobileNav();
+  const navListRef = useRef<HTMLUListElement>(null);
+  const navButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [indicator, setIndicator] = useState<{ x: number; width: number; ready: boolean }>({
+    x: 0,
+    width: 0,
+    ready: false,
+  });
   const [graphicsOpen, setGraphicsOpen] = useState(false);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
   const graphicsToggleRef = useRef<HTMLButtonElement>(null);
 
   const targetSection = usePortfolioStore((s) => s.targetSection);
   const isTransitioning = usePortfolioStore((s) => s.isTransitioning);
+  const transitionRequestId = usePortfolioStore((s) => s.transitionRequestId);
+  const flightDurationMs = usePortfolioStore((s) => s.flightDurationMs);
   const locale = usePortfolioStore((s) => s.locale);
   const theme = usePortfolioStore((s) => s.theme);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
@@ -61,6 +92,23 @@ export function TopNavHUD() {
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
 
   const activeStation = getStationById(targetSection);
+  const activeIndex = STATIONS.findIndex((s) => s.id === targetSection);
+
+  // Sliding copper indicator: measured from the active button, moved with transforms
+  useLayoutEffect(() => {
+    const measure = () => {
+      const button = navButtonRefs.current[activeIndex];
+      if (!button || button.offsetWidth === 0) return;
+      setIndicator((prev) => ({
+        x: button.offsetLeft + 10,
+        width: Math.max(0, button.offsetWidth - 20),
+        ready: prev.ready || prev.width > 0,
+      }));
+    };
+    measure();
+    window.addEventListener('resize', measure, { passive: true });
+    return () => window.removeEventListener('resize', measure);
+  }, [activeIndex, locale, isMobileNav]);
   const currentQualityMeta =
     QUALITY_OPTIONS.find((q) => q.id === qualityPreset) ?? QUALITY_OPTIONS[1];
 
@@ -137,23 +185,30 @@ export function TopNavHUD() {
           <nav
             id="portfolio-station-nav"
             aria-label={locale === 'es' ? 'Estaciones del portafolio' : 'Portfolio stations'}
-            className={`${
-              mobileMenuOpen ? 'block border-t border-[var(--border-subtle)] pt-2' : 'hidden'
-            } order-4 w-full md:order-3 md:block md:border-t md:border-[var(--border-subtle)] md:pt-1.5 lg:order-2 lg:w-auto lg:border-t-0 lg:pt-0`}
+            data-open={mobileMenuOpen ? 'true' : 'false'}
+            className="hud-drawer order-4 w-full md:order-3 md:block md:border-t md:border-[var(--border-subtle)] md:pt-1.5 lg:order-2 lg:w-auto lg:border-t-0 lg:pt-0"
+            {...inertWhen(isMobileNav && !mobileMenuOpen)}
           >
-            <ul className="grid grid-cols-1 gap-1 md:flex md:items-center md:justify-between lg:justify-center lg:gap-1 xl:gap-2">
-              {STATIONS.map((station) => {
+            <div className="hud-drawer__inner">
+            <ul
+              ref={navListRef}
+              className="relative grid grid-cols-1 gap-1 border-t border-[var(--border-subtle)] pt-2 md:flex md:items-center md:justify-between md:border-t-0 md:pt-0 lg:justify-center lg:gap-1 xl:gap-2"
+            >
+              {STATIONS.map((station, index) => {
                 const isActive = targetSection === station.id;
                 return (
                   <li key={station.id}>
                     <button
+                      ref={(el) => {
+                        navButtonRefs.current[index] = el;
+                      }}
                       type="button"
                       onClick={() => {
                         navigateTo(station.id);
                         setMobileMenuOpen(false);
                       }}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`relative flex w-full items-baseline justify-between gap-2 whitespace-nowrap rounded-[6px] px-3 py-2 text-xs transition-colors md:inline-flex md:w-auto md:justify-start md:rounded-[4px] md:px-2.5 md:py-1.5 ${
+                      className={`studio-press relative flex w-full items-baseline justify-between gap-2 whitespace-nowrap rounded-[6px] px-3 py-2 text-xs md:inline-flex md:w-auto md:justify-start md:rounded-[4px] md:px-2.5 md:py-1.5 ${
                         isActive
                           ? 'border border-[var(--accent-primary)] bg-[var(--accent-soft)] font-semibold text-[var(--text-primary)] md:border-transparent md:bg-transparent'
                           : 'border border-transparent font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
@@ -167,17 +222,18 @@ export function TopNavHUD() {
                       >
                         0{station.index}
                       </span>
-                      {isActive && (
-                        <span
-                          aria-hidden="true"
-                          className="hidden md:block md:absolute md:inset-x-2.5 md:-bottom-[6px] lg:-bottom-[9px] md:h-[2px] md:bg-[var(--accent-primary)]"
-                        />
-                      )}
                     </button>
                   </li>
                 );
               })}
+              <li
+                aria-hidden="true"
+                className="nav-indicator pointer-events-none absolute left-0 hidden h-[2px] bg-[var(--accent-primary)] md:block md:-bottom-[6px] lg:-bottom-[9px]"
+                data-ready={indicator.ready ? 'true' : 'false'}
+                style={{ width: indicator.width, transform: `translateX(${indicator.x}px)` }}
+              />
             </ul>
+            </div>
           </nav>
 
           {/* Global Utilities */}
@@ -268,7 +324,8 @@ export function TopNavHUD() {
         </div>
 
         {/* Expandable Graphics Quality & Performance Diagnostic Tray */}
-        {graphicsOpen && (
+        <div className="hud-collapsible" data-open={graphicsOpen ? 'true' : 'false'} {...inertWhen(!graphicsOpen)}>
+          <div className="hud-collapsible__inner">
           <section
             id="graphics-quality-panel"
             aria-label={
@@ -276,7 +333,7 @@ export function TopNavHUD() {
                 ? 'Ajustes de rendimiento y calidad gráfica 3D'
                 : '3D performance and graphics quality settings'
             }
-            className="studio-content-swap border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-3 sm:px-5"
+            className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-3 sm:px-5"
           >
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
@@ -367,14 +424,19 @@ export function TopNavHUD() {
               </dl>
             </div>
           </section>
-        )}
+          </div>
+        </div>
 
-        {isTransitioning && (
-          <div
-            aria-hidden="true"
-            className="h-[2px] w-full bg-[var(--accent-primary)] transition-opacity duration-200"
-          />
-        )}
+        {/* Flight progress: fills over exactly the camera flight duration */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden">
+          {isTransitioning && (
+            <div
+              key={`${transitionRequestId}-${flightDurationMs}`}
+              className="flight-progress h-full w-full bg-[var(--accent-primary)]"
+              style={{ animationDuration: `${flightDurationMs}ms` }}
+            />
+          )}
+        </div>
       </div>
     </header>
   );

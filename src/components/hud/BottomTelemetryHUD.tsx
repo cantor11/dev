@@ -13,6 +13,7 @@ export function BottomTelemetryHUD() {
   const hoveredNodeId = usePortfolioStore((s) => s.hoveredNodeId);
   const focusedNodeId = usePortfolioStore((s) => s.focusedNodeId);
   const locale = usePortfolioStore((s) => s.locale);
+  const navDirection = usePortfolioStore((s) => s.navDirection);
   const stepStation = usePortfolioStore((s) => s.stepStation);
   const selectNode = usePortfolioStore((s) => s.selectNode);
 
@@ -49,7 +50,10 @@ export function BottomTelemetryHUD() {
             </button>
           </div>
 
-          <div key={station.id} className="studio-content-swap min-w-0">
+          <div
+            key={station.id}
+            className={`${navDirection === 1 ? 'swap-forward' : 'swap-back'} min-w-0`}
+          >
             <p className="truncate text-sm font-medium text-[var(--text-primary)]">
               <span className="mr-2 font-mono text-xs text-[var(--accent-primary)]">
                 0{station.index} / 05
@@ -62,7 +66,7 @@ export function BottomTelemetryHUD() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div key={`actions-${station.id}`} className="swap-actions flex flex-wrap items-center gap-2">
           {stationNodes.map((node, index) => {
             const isNodeHovered = hoveredNodeId === node.id || focusedNodeId === node.id;
             const isPrimaryAction = index === 0;

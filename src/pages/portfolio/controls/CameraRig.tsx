@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
@@ -14,6 +14,12 @@ import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const MIN_POLAR_RAD = THREE.MathUtils.degToRad(15);
 const MAX_POLAR_RAD = THREE.MathUtils.degToRad(85);
+
+/** Idle drift: after this many seconds without input the camera sways slowly. */
+const IDLE_DRIFT_DELAY_S = 6;
+const IDLE_DRIFT_AMPLITUDE_RAD = THREE.MathUtils.degToRad(7);
+const IDLE_DRIFT_SPEED = 0.18;
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
 
 function getResponsiveCameraCoords(
   camPos: [number, number, number],
@@ -39,6 +45,9 @@ export function CameraRig() {
   const isFirstMount = useRef(true);
   const lastStationKeyRef = useRef<string>('');
   const pendingStationGoalRef = useRef<{ id: StationId; requestId: number } | null>(null);
+  const idleSecondsRef = useRef(0);
+  const driftRef = useRef({ phase: 0, applied: 0 });
+  const driftOffset = useRef(new THREE.Vector3());
 
   const { camera } = useThree();
   const targetSection = usePortfolioStore((s) => s.targetSection);
@@ -146,6 +155,10 @@ export function CameraRig() {
         ? THREE.MathUtils.clamp(1.25 + dist * 0.02, 1.38, 1.85)
         : 0.85;
 
+    if (isStationNavigation) {
+      usePortfolioStore.getState().setFlightDuration(Math.round(duration * 1000));
+    }
+
     const arcHeight =
       !prefersReducedMotion && isStationNavigation && dist > 4
         ? Math.min(dist * 0.075, 1.35)
@@ -194,6 +207,55 @@ export function CameraRig() {
       tween.kill();
     };
   }, [camera, targetSection, transitionRequestId, focusedNodeId, completeTransition]);
+
+  // Any direct input cancels the idle drift and makes the current pose the new base
+  useEffect(() => {
+    const resetIdle = () => {
+      idleSecondsRef.current = 0;
+      driftRef.current.phase = 0;
+      driftRef.current.applied = 0;
+    };
+    const events = ['pointerdown', 'wheel', 'keydown', 'touchstart'] as const;
+    for (const type of events) window.addEventListener(type, resetIdle, { passive: true });
+    return () => {
+      for (const type of events) window.removeEventListener(type, resetIdle);
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    const state = usePortfolioStore.getState();
+    const busy =
+      state.isTransitioning ||
+      state.selectedNodeId !== null ||
+      state.hoveredNodeId !== null ||
+      !state.ambientMotion ||
+      Boolean(tweenRef.current?.isActive());
+
+    if (busy) {
+      idleSecondsRef.current = 0;
+      driftRef.current.phase = 0;
+      driftRef.current.applied = 0;
+      return;
+    }
+
+    idleSecondsRef.current += Math.min(delta, 0.1);
+    if (idleSecondsRef.current < IDLE_DRIFT_DELAY_S) return;
+
+    // Relative azimuth increments around the target; amplitude eases in over 3 s
+    const drift = driftRef.current;
+    drift.phase += Math.min(delta, 0.1) * IDLE_DRIFT_SPEED;
+    const easeIn = Math.min(1, (idleSecondsRef.current - IDLE_DRIFT_DELAY_S) / 3);
+    const angle = Math.sin(drift.phase) * IDLE_DRIFT_AMPLITUDE_RAD * easeIn;
+    const step = angle - drift.applied;
+    drift.applied = angle;
+
+    const offset = driftOffset.current.copy(camera.position).sub(controls.target);
+    offset.applyAxisAngle(WORLD_UP, step);
+    camera.position.copy(controls.target).add(offset);
+    controls.update();
+  });
 
   useEffect(() => {
     const onResizeReframe = () => {

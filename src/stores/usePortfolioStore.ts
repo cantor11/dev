@@ -28,6 +28,10 @@ export interface PortfolioState {
   targetSection: StationId;
   isTransitioning: boolean;
   transitionRequestId: number;
+  /** Duration of the current camera flight, so HUD progress matches the camera. */
+  flightDurationMs: number;
+  /** +1 when moving forward through the stations, -1 when moving back. */
+  navDirection: 1 | -1;
   hoveredNodeId: InteractiveNodeId | null;
   selectedNodeId: InteractiveNodeId | null;
   focusedNodeId: InteractiveNodeId | null;
@@ -45,7 +49,11 @@ export interface PortfolioState {
   dracoInitMs: number | null;
   raycastTimeMs: number;
   enterPortfolio: (section?: StationId) => void;
-  navigateTo: (section: StationId, options?: { syncHistory?: boolean }) => void;
+  navigateTo: (
+    section: StationId,
+    options?: { syncHistory?: boolean; direction?: 1 | -1 },
+  ) => void;
+  setFlightDuration: (ms: number) => void;
   stepStation: (direction: -1 | 1) => void;
   completeTransition: (section: StationId, requestId: number) => void;
   setHoveredNode: (nodeId: InteractiveNodeId | null) => void;
@@ -107,6 +115,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   targetSection: initialSection,
   isTransitioning: false,
   transitionRequestId: 0,
+  flightDurationMs: 1600,
+  navDirection: 1,
   hoveredNodeId: null,
   selectedNodeId: null,
   focusedNodeId: null,
@@ -155,6 +165,9 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     }
 
     const nextRequestId = transitionRequestId + 1;
+    const fromIndex = STATIONS.findIndex((s) => s.id === targetSection);
+    const toIndex = STATIONS.findIndex((s) => s.id === section);
+    const navDirection: 1 | -1 = options?.direction ?? (toIndex >= fromIndex ? 1 : -1);
 
     if (options?.syncHistory !== false && typeof window !== 'undefined') {
       const targetHash = getStationById(section).hash;
@@ -167,6 +180,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       targetSection: section,
       isTransitioning: true,
       transitionRequestId: nextRequestId,
+      navDirection,
       selectedNodeId: null,
       focusedNodeId: null,
       openComposerOnModal: false,
@@ -177,7 +191,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     const { targetSection, navigateTo } = get();
     const currentIndex = STATIONS.findIndex((s) => s.id === targetSection);
     const nextIndex = (currentIndex + direction + STATIONS.length) % STATIONS.length;
-    navigateTo(STATIONS[nextIndex].id);
+    navigateTo(STATIONS[nextIndex].id, { direction });
   },
 
   completeTransition: (section, requestId) => {
@@ -190,6 +204,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       targetSection: section,
       isTransitioning: false,
     });
+  },
+
+  setFlightDuration: (flightDurationMs) => {
+    if (get().flightDurationMs !== flightDurationMs) set({ flightDurationMs });
   },
 
   setHoveredNode: (nodeId) => {

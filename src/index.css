@@ -290,6 +290,161 @@ dialog.studio-dialog::backdrop {
   transform: scale(0.97);
 }
 
+/* Every studio control gets the same tactile press (transform is already transitioned) */
+.studio-control:active:not(:disabled),
+.studio-cta:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* ---------- HUD motion ---------- */
+
+/* Height animation without measuring: grid rows 0fr <-> 1fr */
+.hud-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-collapsible[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.hud-collapsible__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.hud-collapsible__inner > * {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 200ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hud-collapsible[data-open='true'] .hud-collapsible__inner > * {
+  opacity: 1;
+  transform: none;
+}
+
+/* Mobile drawer uses the same mechanism; on md+ the nav is always inline */
+@media (max-width: 767px) {
+  .hud-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hud-drawer[data-open='true'] {
+    grid-template-rows: 1fr;
+  }
+
+  .hud-drawer__inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+.nav-indicator[data-ready='true'] {
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flight-progress {
+  transform-origin: left center;
+  animation-name: flight-progress;
+  /* easeInOutSine, the same curve as the GSAP camera flight */
+  animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes flight-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swap-forward {
+    animation: swap-in-right 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .swap-back {
+    animation: swap-in-left 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .swap-actions > * {
+    animation: studio-fade-slide 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .swap-actions > *:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .swap-actions > *:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .swap-actions > *:nth-child(4) {
+    animation-delay: 120ms;
+  }
+
+  .cursor-label {
+    animation: cursor-label-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-collapsible,
+  .hud-drawer,
+  .hud-collapsible__inner > *,
+  .nav-indicator[data-ready='true'] {
+    transition: none;
+  }
+
+  .flight-progress {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+@keyframes swap-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes swap-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes cursor-label-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
 /* ---------- Lofi sound toggle ---------- */
 .sound-toggle__bars {
   display: inline-flex;

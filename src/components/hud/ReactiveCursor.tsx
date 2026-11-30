@@ -91,7 +91,10 @@ export function ReactiveCursor() {
       </div>
 
       {hoveredLabel && (
-        <div className="absolute top-5 left-0 -translate-x-1/2 whitespace-nowrap rounded-[2px] border border-[var(--border-control)] bg-[var(--bg-surface-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] shadow-sm">
+        <div
+          key={hoveredNodeId}
+          className="cursor-label absolute top-5 left-0 -translate-x-1/2 whitespace-nowrap rounded-[2px] border border-[var(--border-control)] bg-[var(--bg-surface-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] shadow-sm"
+        >
           {hoveredLabel}
         </div>
       )}
