@@ -1,0 +1,235 @@
+import { forwardRef } from 'react';
+import { toggleLofi } from '@/audio/useLofiController';
+import { type QualityPreset, usePortfolioStore } from '@/stores/usePortfolioStore';
+
+const QUALITY_OPTIONS: {
+  id: QualityPreset;
+  label: { es: string; en: string };
+  spec: { es: string; en: string };
+}[] = [
+  {
+    id: 'performance',
+    label: { es: 'Rendimiento', en: 'Performance' },
+    spec: {
+      es: 'DPR 1.0x · Sin sombras ni postprocesado · GPU integrada',
+      en: 'DPR 1.0x · No shadows or postprocessing · Integrated GPU',
+    },
+  },
+  {
+    id: 'balanced',
+    label: { es: 'Equilibrado', en: 'Balanced' },
+    spec: {
+      es: 'DPR 1.5x · Sombras 1024px · SMAA + Outline',
+      en: 'DPR 1.5x · 1024px shadows · SMAA + Outline',
+    },
+  },
+  {
+    id: 'ultra',
+    label: { es: 'Máximo', en: 'Maximum' },
+    spec: {
+      es: 'DPR 2.0x · Sombras 2048px · Bloom + PBR completo',
+      en: 'DPR 2.0x · 2048px shadows · Bloom + full PBR',
+    },
+  },
+];
+
+interface SwitchProps {
+  checked: boolean;
+  onChange: () => void;
+  label: string;
+  hint?: string;
+}
+
+function StudioSwitch({ checked, onChange, label, hint }: SwitchProps) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-1.5">
+      <div className="min-w-0">
+        <p className="text-sm text-[var(--text-primary)]">{label}</p>
+        {hint && <p className="text-xs text-[var(--text-secondary)]">{hint}</p>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={onChange}
+        className="studio-switch studio-press shrink-0"
+        data-checked={checked ? 'true' : 'false'}
+      >
+        <span className="studio-switch__thumb" />
+      </button>
+    </div>
+  );
+}
+
+interface SegmentedProps<T extends string> {
+  label: string;
+  value: T;
+  options: { id: T; label: string }[];
+  onSelect: (id: T) => void;
+}
+
+function Segmented<T extends string>({ label, value, options, onSelect }: SegmentedProps<T>) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-1.5">
+      <p className="text-sm text-[var(--text-primary)]">{label}</p>
+      <div role="group" aria-label={label} className="studio-segmented">
+        {options.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={value === option.id}
+            onClick={() => onSelect(option.id)}
+            className="studio-segmented__option studio-press"
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface SettingsPanelProps {
+  id: string;
+  open: boolean;
+}
+
+/**
+ * Settings popover behind the HUD gear: sound, appearance and 3D graphics.
+ * Stays mounted for its enter/exit transition and becomes inert when closed.
+ */
+export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(function SettingsPanel(
+  { id, open },
+  ref,
+) {
+  const locale = usePortfolioStore((s) => s.locale);
+  const theme = usePortfolioStore((s) => s.theme);
+  const soundEnabled = usePortfolioStore((s) => s.soundEnabled);
+  const audioStatus = usePortfolioStore((s) => s.audioStatus);
+  const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
+  const autoQuality = usePortfolioStore((s) => s.autoQuality);
+  const ambientMotion = usePortfolioStore((s) => s.ambientMotion);
+  const renderStats = usePortfolioStore((s) => s.renderStats);
+  const setLocale = usePortfolioStore((s) => s.setLocale);
+  const setTheme = usePortfolioStore((s) => s.setTheme);
+  const setQualityPreset = usePortfolioStore((s) => s.setQualityPreset);
+  const setAutoQuality = usePortfolioStore((s) => s.setAutoQuality);
+  const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
+
+  const es = locale === 'es';
+  const quality = QUALITY_OPTIONS.find((q) => q.id === qualityPreset) ?? QUALITY_OPTIONS[1];
+  const playing = soundEnabled && audioStatus === 'playing';
+
+  return (
+    <section
+      ref={ref}
+      id={id}
+      aria-label={es ? 'Ajustes' : 'Settings'}
+      data-open={open ? 'true' : 'false'}
+      className="settings-panel studio-surface absolute top-full right-0 z-40 mt-2 w-[min(400px,calc(100vw-1.5rem))] rounded-[8px] shadow-[var(--shadow-dialog)]"
+      {...(open ? {} : { inert: '' })}
+    >
+      <div className="divide-y divide-[var(--border-subtle)]">
+        <div className="px-4 pt-3.5 pb-2.5">
+          <h2 className="font-mono text-[11px] tracking-wide text-[var(--accent-primary)]">
+            {es ? 'Sonido' : 'Sound'}
+          </h2>
+          <StudioSwitch
+            checked={soundEnabled}
+            onChange={toggleLofi}
+            label={es ? 'Música lofi' : 'Lofi music'}
+            hint={
+              playing
+                ? es
+                  ? 'Sonando: generada en el navegador'
+                  : 'Playing: generated in the browser'
+                : soundEnabled
+                  ? es
+                    ? 'Activa: suena con tu primera interacción'
+                    : 'On: starts with your first interaction'
+                  : es
+                    ? 'En silencio'
+                    : 'Muted'
+            }
+          />
+        </div>
+
+        <div className="px-4 py-2.5">
+          <h2 className="font-mono text-[11px] tracking-wide text-[var(--accent-primary)]">
+            {es ? 'Apariencia' : 'Appearance'}
+          </h2>
+          <Segmented
+            label={es ? 'Tema' : 'Theme'}
+            value={theme}
+            onSelect={setTheme}
+            options={[
+              { id: 'dark', label: es ? 'Oscuro' : 'Dark' },
+              { id: 'light', label: es ? 'Claro' : 'Light' },
+            ]}
+          />
+          <Segmented
+            label={es ? 'Idioma' : 'Language'}
+            value={locale}
+            onSelect={setLocale}
+            options={[
+              { id: 'es', label: 'ES' },
+              { id: 'en', label: 'EN' },
+            ]}
+          />
+        </div>
+
+        <div className="px-4 pt-2.5 pb-3.5">
+          <h2 className="font-mono text-[11px] tracking-wide text-[var(--accent-primary)]">
+            {es ? 'Gráficos WebGL2' : 'WebGL2 graphics'}
+          </h2>
+          <div
+            role="group"
+            aria-label={es ? 'Perfil gráfico' : 'Graphics profile'}
+            className="studio-segmented mt-2 w-full"
+          >
+            {QUALITY_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={qualityPreset === option.id}
+                onClick={() => setQualityPreset(option.id)}
+                className="studio-segmented__option studio-press flex-1"
+              >
+                {option.label[locale]}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{quality.spec[locale]}</p>
+          <StudioSwitch
+            checked={autoQuality}
+            onChange={() => setAutoQuality(!autoQuality)}
+            label={es ? 'Ajuste automático' : 'Automatic tuning'}
+            hint={es ? 'Baja el perfil si caen los FPS' : 'Steps down when FPS drop'}
+          />
+          <StudioSwitch
+            checked={ambientMotion}
+            onChange={() => setAmbientMotion(!ambientMotion)}
+            label={es ? 'Movimiento ambiental' : 'Ambient motion'}
+            hint={es ? 'Anillos, LEDs, pulsos y deriva de cámara' : 'Rings, LEDs, pulses and camera drift'}
+          />
+          <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-[var(--border-subtle)] pt-2.5 font-mono text-[11px] tabular-nums">
+            {[
+              { label: 'FPS', value: renderStats.fps, ok: true },
+              { label: 'Draw calls', value: renderStats.calls },
+              { label: es ? 'Triáng.' : 'Tris', value: renderStats.triangles.toLocaleString(locale) },
+              { label: es ? 'Texturas' : 'Textures', value: renderStats.textures },
+            ].map((stat) => (
+              <div key={stat.label} className="min-w-0">
+                <dt className="truncate text-[var(--text-secondary)]">{stat.label}</dt>
+                <dd className={`font-semibold ${stat.ok ? 'text-[var(--status-ok)]' : 'text-[var(--text-primary)]'}`}>
+                  {stat.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+  );
+});

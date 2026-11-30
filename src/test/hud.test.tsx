@@ -24,6 +24,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
       theme: 'dark',
       qualityPreset: 'balanced',
       autoQuality: true,
+      ambientMotion: true,
     });
 
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
@@ -47,24 +48,42 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     expect(usePortfolioStore.getState().targetSection).toBe('experiencia');
     expect(window.location.hash).toBe('#experiencia');
 
-    // Open graphics quality config tray and switch presets
-    const graphicsBtn = screen.getByRole('button', { name: /Configurar calidad gráfica/i });
-    fireEvent.click(graphicsBtn);
-    expect(graphicsBtn).toHaveAttribute('aria-expanded', 'true');
+    // Sound, theme, language and graphics live behind the settings gear
+    const settingsBtn = screen.getByRole('button', { name: /Abrir ajustes/i });
+    expect(settingsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(document.getElementById('hud-settings-panel')).toHaveAttribute('inert');
+    fireEvent.click(settingsBtn);
+    expect(settingsBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(document.getElementById('hud-settings-panel')).not.toHaveAttribute('inert');
 
     fireEvent.click(screen.getByRole('button', { name: 'Rendimiento' }));
     expect(usePortfolioStore.getState().qualityPreset).toBe('performance');
 
     fireEvent.click(screen.getByRole('button', { name: 'Máximo' }));
     expect(usePortfolioStore.getState().qualityPreset).toBe('ultra');
+    expect(screen.getByRole('button', { name: 'Máximo' })).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(screen.getByRole('button', { name: /Cambiar a tema claro/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Claro' }));
     expect(usePortfolioStore.getState().theme).toBe('light');
     expect(document.documentElement.dataset.theme).toBe('light');
 
-    fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma/i }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Movimiento ambiental' }));
+    expect(usePortfolioStore.getState().ambientMotion).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'EN' }));
     expect(usePortfolioStore.getState().locale).toBe('en');
     expect(screen.getByRole('button', { name: /Experience/i })).toBeInTheDocument();
+  });
+
+  it('closes the settings panel on Escape and returns focus to the gear', () => {
+    render(<TopNavHUD />);
+    const settingsBtn = screen.getByRole('button', { name: /Abrir ajustes/i });
+    fireEvent.click(settingsBtn);
+    expect(settingsBtn).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(settingsBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(settingsBtn);
   });
 
   it('opens mobile section drawer cleanly and closes on Escape', () => {
