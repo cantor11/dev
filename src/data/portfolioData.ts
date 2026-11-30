@@ -198,8 +198,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     stack: ['Python', 'TypeScript', 'React', 'Three.js', 'Apache Airflow', 'Polars', 'AWS', 'GCP'],
     sceneContext: {
-      es: 'Estación central: escritorio de ingeniería con doble monitor, torre ventilada y teclado mecánico optimizados en formato GLB comprimido.',
-      en: 'Central exhibition bench: dual-display engineering desk, ventilated SFF chassis, and mechanical keyboard built within the compressed GLB polygon budget.',
+      es: 'Escritorio de ingeniería con monitor de código, pantalla de telemetría sobre su propio poste, torre ventilada, teclado por filas, lámpara de arquitecto y una pila de libros de estudio.',
+      en: 'Engineering desk with a code monitor, a telemetry display on its own post, a vented tower, row-by-row keyboard, architect lamp and a stack of study books.',
     },
     facts: [
       {
@@ -269,8 +269,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     stack: ['Apache Airflow', 'Polars', 'Python', 'SQL / NoSQL', 'Streamlit', 'ETL/ELT'],
     sceneContext: {
-      es: 'Bastidor de servidores conectado a consola de paridad mediante ductos GLSL que ilustran el tránsito de lotes validados.',
-      en: 'Server cabinet linked to a parity inspection console through GLSL conduits representing validated ETL batch runs.',
+      es: 'Rack con una cuchilla por tarea del pipeline, consola de Streamlit sostenida por su poste y una unidad de paridad con columnas idénticas de origen y destino, unidas por ductos GLSL.',
+      en: 'Rack with one blade per pipeline task, a Streamlit console on its post and a parity unit with identical source and target columns, linked by GLSL conduits.',
     },
     facts: [
       {
@@ -320,8 +320,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     stack: ['Desarrollo Móvil', 'APIs REST', 'Autenticación', 'UI Responsiva', 'QA y Despliegue'],
     sceneContext: {
-      es: 'Exhibidor de dispositivo móvil vinculado a tres módulos satélite sobre la base que representan autenticación, APIs REST y sincronización.',
-      en: 'Machined mobile display stand coupled to three base modules representing authentication, REST endpoints, and synchronization.',
+      es: 'Teléfono con la app de pedidos sujeto por una placa trasera y su vástago, conectado por barras de cobre a tres módulos: autenticación, API REST y pedidos registrados.',
+      en: 'Phone running the orders app, held by a rear plate and stem, wired with copper bars to three modules: authentication, REST API and registered orders.',
     },
     facts: [
       {
@@ -378,8 +378,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     stack: ['FastAPI', 'Django', 'React', 'Airflow', 'dbt', 'Polars', 'Docker', 'Kubernetes', 'ML / PLN'],
     sceneContext: {
-      es: 'Cuatro monolitos escalonados en el perímetro de la plataforma reflejan cada bloque de competencia técnica.',
-      en: 'Four stepped architectural plinths around the platform perimeter correspond to each engineering domain.',
+      es: 'Cuatro columnas, una por dominio de la lista; cada módulo apilado es una herramienta citada en la hoja de vida (7, 6, 6 y 8).',
+      en: 'Four columns, one per domain in the list; each stacked module is a tool named in the resume (7, 6, 6 and 8).',
     },
     facts: [
       {
@@ -448,8 +448,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     stack: ['Univalle', 'AWS Academy', 'GCP', 'Samsung AI', 'MinTIC', 'DataCamp', 'Correlation One', 'UTP'],
     sceneContext: {
-      es: 'Columna central con seis placas cronológicas en latón que representan los hitos anuales de 2021 a 2026.',
-      en: 'Central column featuring six horizontal brass milestone plates spanning 2021 through 2026.',
+      es: 'Columna con una placa por año de 2021 a 2026; los remaches de cada placa cuentan las formaciones de ese año (diez en total).',
+      en: 'Column with one plate per year from 2021 to 2026; the studs on each plate count the courses of that year (ten in total).',
     },
     facts: [
       {
@@ -633,8 +633,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     stack: ['LinkedIn', 'Correo directo', 'GitHub', 'CV PDF'],
     sceneContext: {
-      es: 'Atril arquitectónico con lámina impresa de la hoja de vida y baliza direccional de contacto.',
-      en: 'Architectural lectern displaying the printed resume plate alongside a copper contact resonator.',
+      es: 'Atril con la hoja de vida sobre su caballete, un tarjetero con las tres referencias profesionales y una baliza con halo giratorio.',
+      en: 'Lectern with the resume on its easel, a card holder with the three professional references and a beacon with a spinning halo.',
     },
     facts: [
       {

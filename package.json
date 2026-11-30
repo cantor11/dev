@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "assets:build": "node scripts/build-assets.mjs"
+    "assets:build": "node scripts/build-assets.mjs",
+    "assets:audit": "node scripts/audit-models.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.117.3",

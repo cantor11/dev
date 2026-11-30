@@ -9,16 +9,17 @@ import { createChamferBoxGeometry } from '@/utils/chamferGeometry';
 
 const GIMBAL_NODES = ['pr_ring_outer', 'pr_ring_inner', 'pr_web3d_core'] as const;
 
-/** Web 3D gimbal: outer ring turns on the axle, inner ring on Y, faceted core tumbles. */
+/**
+ * Web 3D gimbal. The glTF nests the nodes (outer ring > inner ring > core), so
+ * each rotation is local to its parent like a real gimbal: the outer ring
+ * turns on the frame axle (X), the inner ring on its pins (Y) and the faceted
+ * core on its own axle (X).
+ */
 const animateGimbal: ModelFrameHandler = (nodes, dt, hover) => {
   const boost = 1 + hover * 1.6;
   nodes.pr_ring_outer?.rotateX(dt * 0.55 * boost);
   nodes.pr_ring_inner?.rotateY(dt * 0.85 * boost);
-  const core = nodes.pr_web3d_core;
-  if (core) {
-    core.rotation.y += dt * 0.4 * boost;
-    core.rotation.x += dt * 0.16 * boost;
-  }
+  nodes.pr_web3d_core?.rotateX(dt * 0.4 * boost);
 };
 
 /** Polars transform stage of the data manifold, selectable on its own. */
