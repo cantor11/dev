@@ -10,6 +10,7 @@ import {
 
 export type ThemeMode = 'dark' | 'light';
 export type QualityPreset = 'performance' | 'balanced' | 'ultra';
+export type AudioStatus = 'idle' | 'playing' | 'paused';
 /** `landing`: 2D cover. `world`: 3D portfolio (mounted lazily). */
 export type AppPhase = 'landing' | 'world';
 
@@ -36,6 +37,9 @@ export interface PortfolioState {
   qualityPreset: QualityPreset;
   autoQuality: boolean;
   ambientMotion: boolean;
+  /** Visitor preference (persisted). Playback still waits for a first gesture. */
+  soundEnabled: boolean;
+  audioStatus: AudioStatus;
   renderStats: RenderTelemetryStats;
   isAssetReady: boolean;
   dracoInitMs: number | null;
@@ -54,6 +58,8 @@ export interface PortfolioState {
   setQualityPreset: (preset: QualityPreset) => void;
   setAutoQuality: (enabled: boolean) => void;
   setAmbientMotion: (enabled: boolean) => void;
+  setSoundEnabled: (enabled: boolean) => void;
+  setAudioStatus: (status: AudioStatus) => void;
   stepDownQuality: () => void;
   setRenderStats: (stats: RenderTelemetryStats) => void;
   setAssetReady: (ready: boolean) => void;
@@ -70,6 +76,24 @@ const initialSection: StationId =
 const prefersReducedMotion =
   typeof window !== 'undefined' &&
   Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
+
+function readSoundPreference(): boolean {
+  try {
+    return typeof window === 'undefined' || window.localStorage.getItem(SOUND_PREFERENCE_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+function persistSoundPreference(enabled: boolean): void {
+  try {
+    window.localStorage.setItem(SOUND_PREFERENCE_KEY, enabled ? 'on' : 'off');
+  } catch {
+    // Private mode or blocked storage: the preference simply lasts for this visit
+  }
+}
 
 function syncDocumentTheme(theme: ThemeMode): void {
   if (typeof document !== 'undefined') {
@@ -92,6 +116,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   qualityPreset: 'balanced',
   autoQuality: true,
   ambientMotion: !prefersReducedMotion,
+  soundEnabled: readSoundPreference(),
+  audioStatus: 'idle',
   renderStats: {
     fps: 60,
     calls: 0,
@@ -215,6 +241,13 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   setAmbientMotion: (ambientMotion) => {
     set({ ambientMotion });
   },
+
+  setSoundEnabled: (soundEnabled) => {
+    persistSoundPreference(soundEnabled);
+    set({ soundEnabled });
+  },
+
+  setAudioStatus: (audioStatus) => set({ audioStatus }),
 
   stepDownQuality: () => {
     const { qualityPreset, autoQuality } = get();

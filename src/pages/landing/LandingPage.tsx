@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, Globe, Moon, Sun } from 'lucide-react';
+import { SoundToggle } from '@/components/hud/SoundToggle';
 import { LANDING_COPY } from '@/data/landingCopy';
 import { PROFILE, STATIONS, type StationId } from '@/data/portfolioData';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -135,6 +136,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-landing-controls>
+            <SoundToggle compact />
             <button
               type="button"
               onClick={toggleTheme}

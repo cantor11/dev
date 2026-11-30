@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { startLofiIfEnabled, useLofiController } from '@/audio/useLofiController';
 import { LoaderPanel } from '@/components/hud/LoaderPanel';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -21,9 +22,10 @@ function prefetchPortfolio(): void {
 export function App() {
   const appPhase = usePortfolioStore((s) => s.appPhase);
   const locale = usePortfolioStore((s) => s.locale);
+  useLofiController();
 
   if (appPhase === 'landing') {
-    return <LandingPage onPrefetch={prefetchPortfolio} />;
+    return <LandingPage onPrefetch={prefetchPortfolio} onEnterIntent={startLofiIfEnabled} />;
   }
 
   return (

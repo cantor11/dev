@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Globe, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { SoundToggle } from '@/components/hud/SoundToggle';
 import { PROFILE, STATIONS, getStationById } from '@/data/portfolioData';
 import { type QualityPreset, usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -181,6 +182,7 @@ export function TopNavHUD() {
 
           {/* Global Utilities */}
           <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-3">
+            <SoundToggle compact />
             <button
               ref={graphicsToggleRef}
               type="button"
