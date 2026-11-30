@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Environment, useTexture } from '@react-three/drei';
-import { STATIONS } from '@/data/portfolioData';
+import { useFrame } from '@react-three/fiber';
+import { STATIONS, getStationById, type StationId } from '@/data/portfolioData';
 import blueprintVert from '@/shaders/blueprintGrid.vert';
 import blueprintFrag from '@/shaders/blueprintGrid.frag';
+import { studioClock } from '@/shaders/studioSurface';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { withBase } from '@/utils/assetUrl';
 
@@ -22,6 +24,12 @@ interface ConnectorSegment {
   midZ: number;
   angle: number;
   markers: [number, number, number][];
+}
+
+function plazaCenter(stationId: StationId): [number, number] {
+  const station = getStationById(stationId);
+  // The experience plaza is wider and shifted to frame both dioramas
+  return stationId === 'experiencia' ? [14.2, station.position[2]] : [station.position[0], station.position[2]];
 }
 
 function buildConnectorSegments(): ConnectorSegment[] {
@@ -51,6 +59,8 @@ function buildConnectorSegments(): ConnectorSegment[] {
 
 export function PortfolioStaging() {
   const theme = usePortfolioStore((s) => s.theme);
+  const currentSection = usePortfolioStore((s) => s.currentSection);
+  const isAssetReady = usePortfolioStore((s) => s.isAssetReady);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const gridMatRef = useRef<THREE.ShaderMaterial>(null);
   const brassInstancesRef = useRef<THREE.InstancedMesh>(null);
@@ -90,14 +100,37 @@ export function PortfolioStaging() {
       uCellSize: { value: 1.0 },
       uMajorStep: { value: 4.0 },
       uFadeDistance: { value: 42.0 },
+      uPulseOrigin: { value: new THREE.Vector2(0, 0) },
+      uPulseAge: { value: -1 },
+      uPulseColor: { value: new THREE.Color('#eb8647') },
     }),
     [],
   );
+
+  // Emit a datum pulse each time the camera settles on a station (and once on reveal)
+  useEffect(() => {
+    if (!isAssetReady) return;
+    const [x, z] = plazaCenter(currentSection);
+    gridUniforms.uPulseOrigin.value.set(x, z);
+    gridUniforms.uPulseAge.value = usePortfolioStore.getState().ambientMotion ? 0 : -1;
+  }, [currentSection, isAssetReady, gridUniforms]);
+
+  useFrame(() => {
+    const age = gridUniforms.uPulseAge;
+    if (age.value < 0) return;
+    if (studioClock.delta === 0) {
+      age.value = -1;
+      return;
+    }
+    age.value += studioClock.delta;
+    if (age.value > 4) age.value = -1;
+  });
 
   useEffect(() => {
     gridUniforms.uBackgroundColor.value.set(isDark ? '#11100e' : '#eae5da');
     gridUniforms.uGridColor.value.set(isDark ? '#23201b' : '#d6cfc0');
     gridUniforms.uMajorColor.value.set(isDark ? '#423c33' : '#afa796');
+    gridUniforms.uPulseColor.value.set(isDark ? '#eb8647' : '#b84a14');
   }, [isDark, gridUniforms]);
 
   const connectors = useMemo(() => buildConnectorSegments(), []);

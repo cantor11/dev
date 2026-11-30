@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { Select } from '@react-three/postprocessing';
+import { InteractiveNodeContext } from '@/components/canvas/interactiveNodeContext';
 import type { InteractiveNodeId } from '@/data/portfolioData';
 import { useInteractiveLayer } from '@/hooks/useInteractiveLayer';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -89,19 +90,21 @@ export function InteractiveNode({
   };
 
   return (
-    <Select enabled={isHovered || isSelected}>
-      <group
-        ref={groupRef}
-        name={`interactive-${nodeId}`}
-        position={position}
-        rotation={rotation}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-      >
-        {children}
-      </group>
-    </Select>
+    <InteractiveNodeContext.Provider value={nodeId}>
+      <Select enabled={isHovered || isSelected}>
+        <group
+          ref={groupRef}
+          name={`interactive-${nodeId}`}
+          position={position}
+          rotation={rotation}
+          onPointerEnter={handlePointerEnter}
+          onPointerLeave={handlePointerLeave}
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+        >
+          {children}
+        </group>
+      </Select>
+    </InteractiveNodeContext.Provider>
   );
 }

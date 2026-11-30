@@ -32,6 +32,7 @@ export interface PortfolioState {
   theme: ThemeMode;
   qualityPreset: QualityPreset;
   autoQuality: boolean;
+  ambientMotion: boolean;
   renderStats: RenderTelemetryStats;
   isAssetReady: boolean;
   dracoInitMs: number | null;
@@ -48,6 +49,7 @@ export interface PortfolioState {
   toggleTheme: () => void;
   setQualityPreset: (preset: QualityPreset) => void;
   setAutoQuality: (enabled: boolean) => void;
+  setAmbientMotion: (enabled: boolean) => void;
   stepDownQuality: () => void;
   setRenderStats: (stats: RenderTelemetryStats) => void;
   setAssetReady: (ready: boolean) => void;
@@ -60,6 +62,10 @@ const initialSection: StationId =
   typeof window !== 'undefined'
     ? (getStationFromHash(window.location.hash) ?? 'sobre-mi')
     : 'sobre-mi';
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 function syncDocumentTheme(theme: ThemeMode): void {
   if (typeof document !== 'undefined') {
@@ -80,6 +86,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   theme: 'dark',
   qualityPreset: 'balanced',
   autoQuality: true,
+  ambientMotion: !prefersReducedMotion,
   renderStats: {
     fps: 60,
     calls: 0,
@@ -179,6 +186,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
   setAutoQuality: (autoQuality) => {
     set({ autoQuality });
+  },
+
+  setAmbientMotion: (ambientMotion) => {
+    set({ ambientMotion });
   },
 
   stepDownQuality: () => {

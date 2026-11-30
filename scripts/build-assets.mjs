@@ -489,12 +489,22 @@ class ModelBuilder {
   constructor(name) {
     this.name = name;
     this.parts = [];
+    this.emitterCount = 0;
   }
 
   add(name, geometry, material, transform = {}, options = {}) {
+    const normalized = normalizeGeometry(geometry, transform.flipUvY);
+    if (options.emitter) {
+      // Emitters carry no detail texture, so UV0 stores a stable per-part id
+      // that the runtime GLSL uses to give every LED its own blink rhythm.
+      this.emitterCount += 1;
+      const id = (this.emitterCount * 0.618034) % 1;
+      const uv = normalized.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, id, 0.5);
+    }
     this.parts.push({
       name,
-      geometry: normalizeGeometry(geometry, transform.flipUvY),
+      geometry: normalized,
       material,
       matrix: composeMatrix(transform),
       node: options.node ?? null,
@@ -1171,7 +1181,7 @@ function buildWorkstation(m) {
   }
   m.add('ws_power_led', chamferBox(0.018, 0.018, 0.006, 0.002), 'ledSage', {
     position: [-1.1, 1.38, 0.112],
-  }, { node: 'ws_power_led' });
+  }, { node: 'ws_power_led', emitter: true });
 
   // Architect lamp leaning over the keyboard
   m.add('ws_lamp_base', chamferPrism(0.075, 0.085, 0.022, 12, 0.006), 'darkAnodized', { position: [1.0, 0.921, 0.3] });
@@ -1249,7 +1259,7 @@ function buildUplannerDatacenter(m) {
       const isCopper = k === 2;
       m.add(`up_led_${i}_${k}`, chamferBox(0.022, 0.014, 0.01, 0.003), isCopper ? 'ledCopper' : 'ledSage', {
         position: [0.29 + k * 0.045, y + 0.035, 0.39],
-      }, { node: isCopper ? 'up_leds_copper' : 'up_leds_sage' });
+      }, { node: isCopper ? 'up_leds_copper' : 'up_leds_sage', emitter: true });
     }
   }
 
@@ -1343,7 +1353,7 @@ function buildGssMobile(m) {
     m.add(`${mod.name}_cap`, chamferPrism(0.15, 0.18, 0.06, 8, 0.008), mod.mat, { position: [x, y + 0.22, z] });
     m.add(`${mod.name}_led`, chamferPrism(0.045, 0.045, 0.016, 8, 0.003), mod.led, {
       position: [x, y + 0.258, z],
-    }, { node: mod.led === 'ledSage' ? 'gss_leds_sage' : 'gss_leds_copper' });
+    }, { node: mod.led === 'ledSage' ? 'gss_leds_sage' : 'gss_leds_copper', emitter: true });
   }
 }
 
@@ -1442,6 +1452,7 @@ function buildProjectsStage(m) {
   m.add('pr_stage_3', chamferBox(0.32, 0.22, 0.32, 0.014), 'darkAnodized', { position: [0.88, 1.6, -0.02] });
   m.add('pr_status_led', chamferBox(0.1, 0.02, 0.1, 0.005), 'ledSage', { position: [0.88, 1.72, -0.02] }, {
     node: 'pr_status_led',
+    emitter: true,
   });
 }
 

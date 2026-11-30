@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Text } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { GlbModel } from '@/components/canvas/GlbModel';
 import { InteractiveNode } from '@/components/canvas/InteractiveNode';
 import { getStationById } from '@/data/portfolioData';
 import etlPulseFrag from '@/shaders/etlPulse.frag';
 import etlPulseVert from '@/shaders/etlPulse.vert';
+import { studioUniforms } from '@/shaders/studioSurface';
+import { StationLabel } from '@/pages/portfolio/world/StationLabel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
-import { withBase } from '@/utils/assetUrl';
 
 export function ExperienceDiorama() {
   const station = getStationById('experiencia');
   const locale = usePortfolioStore((s) => s.locale);
-  const isDark = usePortfolioStore((s) => s.theme === 'dark');
 
   const pulseMatPrimary = useRef<THREE.ShaderMaterial>(null);
   const pulseMatSecondary = useRef<THREE.ShaderMaterial>(null);
@@ -26,6 +25,7 @@ export function ExperienceDiorama() {
       uPulseColor: { value: new THREE.Color('#5cb88d') },
       uSpeed: { value: 0.65 },
       uDensity: { value: 3.0 },
+      uStudioReveal: studioUniforms.uStudioReveal,
     }),
     [],
   );
@@ -37,6 +37,7 @@ export function ExperienceDiorama() {
       uPulseColor: { value: new THREE.Color('#eb8647') },
       uSpeed: { value: 0.85 },
       uDensity: { value: 2.5 },
+      uStudioReveal: studioUniforms.uStudioReveal,
     }),
     [],
   );
@@ -48,6 +49,7 @@ export function ExperienceDiorama() {
       uPulseColor: { value: new THREE.Color('#d98b5f') },
       uSpeed: { value: 0.72 },
       uDensity: { value: 2.6 },
+      uStudioReveal: studioUniforms.uStudioReveal,
     }),
     [],
   );
@@ -87,14 +89,13 @@ export function ExperienceDiorama() {
     };
   }, [conduits]);
 
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
+  // Pulses follow the ambient studio clock, so pausing ambient motion freezes them
+  useFrame(() => {
+    const t = studioUniforms.uStudioTime.value;
     if (pulseMatPrimary.current) pulseMatPrimary.current.uniforms.uTime.value = t;
     if (pulseMatSecondary.current) pulseMatSecondary.current.uniforms.uTime.value = t;
     if (pulseMatTertiary.current) pulseMatTertiary.current.uniforms.uTime.value = t;
   });
-
-  const labelColor = isDark ? '#f3efe6' : '#161513';
 
   return (
     <group name="station-experiencia" position={station.position}>
@@ -140,27 +141,17 @@ export function ExperienceDiorama() {
         </mesh>
       </group>
 
-      <Text
+      <StationLabel
         position={[-1.45, 2.86, -0.15]}
-        font={withBase('fonts/Roboto-Bold.ttf')}
         fontSize={0.145}
-        color={labelColor}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {locale === 'es' ? 'Uplanner · Airflow y Polars' : 'Uplanner · Airflow & Polars'}
-      </Text>
+        text={locale === 'es' ? 'Uplanner · Airflow y Polars' : 'Uplanner · Airflow & Polars'}
+      />
 
-      <Text
+      <StationLabel
         position={[2.15, 2.75, 0.35]}
-        font={withBase('fonts/Roboto-Bold.ttf')}
         fontSize={0.14}
-        color={labelColor}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {locale === 'es' ? 'GSS · App Móvil REST' : 'GSS · Mobile REST App'}
-      </Text>
+        text={locale === 'es' ? 'GSS · App Móvil REST' : 'GSS · Mobile REST App'}
+      />
     </group>
   );
 }

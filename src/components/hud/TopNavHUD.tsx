@@ -56,6 +56,8 @@ export function TopNavHUD() {
   const toggleTheme = usePortfolioStore((s) => s.toggleTheme);
   const setQualityPreset = usePortfolioStore((s) => s.setQualityPreset);
   const setAutoQuality = usePortfolioStore((s) => s.setAutoQuality);
+  const ambientMotion = usePortfolioStore((s) => s.ambientMotion);
+  const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
 
   const activeStation = getStationById(targetSection);
   const currentQualityMeta =
@@ -294,6 +296,15 @@ export function TopNavHUD() {
                         ? 'Ajuste automático si bajan los FPS'
                         : 'Auto-step down on low FPS'}
                     </span>
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                    <input
+                      type="checkbox"
+                      checked={ambientMotion}
+                      onChange={(e) => setAmbientMotion(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
+                    />
+                    <span>{locale === 'es' ? 'Movimiento ambiental' : 'Ambient motion'}</span>
                   </label>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)]">

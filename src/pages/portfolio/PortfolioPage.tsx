@@ -8,11 +8,20 @@ import { CameraRig } from '@/pages/portfolio/controls/CameraRig';
 import { PortfolioLights } from '@/pages/portfolio/lights/PortfolioLights';
 import { PortfolioPostProcessing } from '@/pages/portfolio/postprocessing/PortfolioPostProcessing';
 import { PortfolioStaging } from '@/pages/portfolio/staging/PortfolioStaging';
+import { StudioTimeline } from '@/pages/portfolio/staging/StudioTimeline';
 import { StationsWorld } from '@/pages/portfolio/world/StationsWorld';
+import { useEffect } from 'react';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 export function PortfolioPage() {
   const locale = usePortfolioStore((s) => s.locale);
+  const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
+  const prefersReducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (prefersReducedMotion) setAmbientMotion(false);
+  }, [prefersReducedMotion, setAmbientMotion]);
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-[var(--bg-stage)] select-none">
@@ -27,6 +36,7 @@ export function PortfolioPage() {
         }
       >
         <SceneCanvas>
+          <StudioTimeline />
           <PortfolioStaging />
           <PortfolioLights />
           <CameraRig />
