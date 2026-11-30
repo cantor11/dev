@@ -37,6 +37,8 @@ export default defineConfig({
           if (/node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)) {
             return 'react-vendor';
           }
+          // The WebGPU build (TSL lab) is a separate, on-demand chunk
+          if (id.includes('node_modules/three/build/three.webgpu')) return 'three-webgpu';
           if (id.includes('node_modules/three/')) return 'three-core';
           if (
             id.includes('node_modules/@react-three/') ||

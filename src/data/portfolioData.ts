@@ -42,7 +42,7 @@ export interface NodeLink {
   href: string;
   external?: boolean;
   primary?: boolean;
-  action?: 'compose-email';
+  action?: 'compose-email' | 'open-tsl-lab';
 }
 
 export interface NodeDetail {
@@ -481,7 +481,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       es: 'React, Three.js y TypeScript estricto',
       en: 'React, Three.js & Strict TypeScript',
     },
-    period: { es: 'Sprints 1 y 2 · 2026', en: 'Sprints 1 & 2 · 2026' },
+    period: { es: 'Sprints 1 a 4 · 2026', en: 'Sprints 1 to 4 · 2026' },
     summary: {
       es: 'Aplicación 3D interactiva ejecutada sobre WebGL2 con gestión cromática ACESFilmic, cámara orbital restringida, transiciones GSAP, raycasting por capas y optimización de geometría y texturas en build.',
       en: 'Interactive 3D application running on WebGL2 with ACESFilmic tone mapping, constrained orbital camera, GSAP waypoint flights, layer-filtered raycasting, and automated build-time asset compression.',
@@ -492,31 +492,37 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Raycasting aislado en la capa interactiva (Layer 1) para minimizar intersecciones por cuadro.',
         'Shaders GLSL propios (.vert y .frag), cubemap de estudio de 6 caras y texturas PBR de piedra y metal.',
         'Compresión automatizada con @gltf-transform (malla DRACO y texturas WebP) más perfiles de calidad gráfica.',
+        'Topología achaflanada low-poly, desplegado UV2 propio y oclusión ambiental horneada por modelo en el pipeline de build.',
+        'Extensión GLSL de los materiales PBR: revelado de construcción, escaneo al pasar el cursor y LEDs con ritmo propio.',
+        'Laboratorio WebGPU con los shaders portados a TSL, con respaldo automático a WebGL2.',
       ],
       en: [
         'Orbital controls constrained between 15 and 85 degrees (damping 0.05) paired with adaptive GSAP camera flights.',
         'Layer-isolated raycasting (Layer 1) keeping frame hover checks below 2ms.',
         'Custom GLSL shaders (.vert and .frag), 6-face studio cubemap, and stone/metal PBR textures.',
         'Automated @gltf-transform optimization applying DRACO mesh compression, WebP textures, and GPU quality tiers.',
+        'Chamfered low-poly topology, custom UV2 unwrapping and per-model baked ambient occlusion in the build pipeline.',
+        'GLSL extension of the PBR materials: construction reveal, hover scan band and LEDs with their own rhythm.',
+        'WebGPU lab with the shaders ported to TSL and an automatic WebGL2 fallback.',
       ],
     },
-    stack: ['React 18', 'TypeScript', 'R3F', 'Three.js', 'GSAP', 'GLSL', 'gltf-transform', 'DRACO'],
+    stack: ['React 18', 'TypeScript', 'R3F', 'Three.js', 'GSAP', 'GLSL', 'TSL', 'WebGPU', 'gltf-transform', 'DRACO'],
     sceneContext: {
-      es: 'Escultura poliédrica montada sobre soporte cardán izquierdo representando la calibración de mallas 3D.',
-      en: 'Faceted polyhedral calibration piece mounted on the left brass gimbal cradle.',
+      es: 'Escultura poliédrica sobre un soporte cardán cuyos anillos giran en tiempo real, más rápido al pasar el cursor.',
+      en: 'Faceted polyhedral piece on a gimbal cradle whose rings turn in real time, faster on hover.',
     },
     facts: [
       {
         label: { es: 'Presupuesto de malla', en: 'Polygon budget' },
-        value: { es: 'Menor a 18k tris por estación', en: 'Under 18k tris per station' },
+        value: { es: '1.8k a 4.1k tris por modelo', en: '1.8k to 4.1k tris per model' },
       },
       {
         label: { es: 'Compresión GLB', en: 'GLB compression' },
         value: { es: 'DRACO + WebP (>85% ahorro)', en: 'DRACO + WebP (>85% smaller)' },
       },
       {
-        label: { es: 'Validación Khronos', en: 'Asset validation' },
-        value: { es: '0 errores gltf-transform', en: '0 gltf-transform errors' },
+        label: { es: 'AO horneado', en: 'Baked AO' },
+        value: { es: 'Atlas UV2 de 512 px por modelo', en: '512 px UV2 atlas per model' },
       },
     ],
     focusCameraPosition: [10.5, 2.55, -8.8],
@@ -527,6 +533,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         href: 'https://github.com/cantor11/web3D-project',
         external: true,
         primary: true,
+      },
+      {
+        label: { es: 'Abrir laboratorio WebGPU y TSL', en: 'Open WebGPU & TSL lab' },
+        href: '#proyectos',
+        action: 'open-tsl-lab',
       },
     ],
   },

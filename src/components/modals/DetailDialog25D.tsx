@@ -1,18 +1,23 @@
 import {
   type FormEvent,
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink, Mail, Send, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Mail, Send, X } from 'lucide-react';
 import {
   type InteractiveNodeId,
   NODE_DETAILS,
   PROFILE,
 } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+
+// WebGPU + TSL lab: three/webgpu is only downloaded when the visitor opens it
+const TslLab = lazy(() => import('@/pages/portfolio/lab/TslLab'));
 
 function isPointerOutside(event: PointerEvent, dialog: HTMLDialogElement): boolean {
   const rect = dialog.getBoundingClientRect();
@@ -70,7 +75,7 @@ export function DetailDialog25D() {
   const closeModal = usePortfolioStore((s) => s.closeModal);
 
   const [closingNodeId, setClosingNodeId] = useState<InteractiveNodeId | null>(null);
-  const [composerMode, setComposerMode] = useState(false);
+  const [secondaryView, setSecondaryView] = useState(false);
   const [values, setValues] = useState<ComposerValues>({
     name: '',
     email: '',
@@ -96,7 +101,8 @@ export function DetailDialog25D() {
 
   const activeNodeId = selectedNodeId ?? closingNodeId;
   const detail = activeNodeId ? NODE_DETAILS[activeNodeId] : null;
-  const isComposerView = detail?.id === 'contact-terminal' && composerMode;
+  const isComposerView = detail?.id === 'contact-terminal' && secondaryView;
+  const isLabView = detail?.id === 'projects-web3d' && secondaryView;
 
   const validateField = useCallback(
     (field: keyof ComposerValues, rawValue: string): string | undefined => {
@@ -141,7 +147,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       dialog.close();
       setClosingNodeId(null);
-      setComposerMode(false);
+      setSecondaryView(false);
       return;
     }
 
@@ -154,7 +160,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       dialog.close();
       setClosingNodeId(null);
-      setComposerMode(false);
+      setSecondaryView(false);
       return;
     }
 
@@ -167,7 +173,7 @@ export function DetailDialog25D() {
       if (dialog.open) dialog.close();
       if (!usePortfolioStore.getState().selectedNodeId) {
         setClosingNodeId(null);
-        setComposerMode(false);
+        setSecondaryView(false);
       }
     };
 
@@ -188,9 +194,9 @@ export function DetailDialog25D() {
       setClosingNodeId(null);
 
       if (selectedNodeId === 'contact-terminal') {
-        setComposerMode(Boolean(openComposerOnModal));
+        setSecondaryView(Boolean(openComposerOnModal));
       } else {
-        setComposerMode(false);
+        setSecondaryView(false);
       }
 
       if (!dialog.open) {
@@ -218,7 +224,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       dialog.returnValue = '';
       setClosingNodeId(null);
-      setComposerMode(false);
+      setSecondaryView(false);
       closeModal();
     };
 
@@ -360,13 +366,20 @@ export function DetailDialog25D() {
         <article className="flex max-h-[86dvh] flex-col overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex items-start justify-between gap-4">
-              <div key={`${detail.id}-hdr-${isComposerView ? 'c' : 'o'}`} className="studio-content-swap min-w-0">
+              <div
+                key={`${detail.id}-hdr-${isComposerView ? 'c' : isLabView ? 'l' : 'o'}`}
+                className="studio-content-swap min-w-0"
+              >
                 <p className="text-xs font-medium text-[var(--accent-primary)]">
                   {isComposerView
                     ? locale === 'es'
                       ? 'Correo directo · Frontend Mailer'
                       : 'Direct email · Frontend Mailer'
-                    : detail.category[locale]}
+                    : isLabView
+                      ? locale === 'es'
+                        ? 'Laboratorio · WebGPU y TSL'
+                        : 'Lab · WebGPU & TSL'
+                      : detail.category[locale]}
                 </p>
                 <h1
                   id="detail-dialog-title"
@@ -376,12 +389,18 @@ export function DetailDialog25D() {
                     ? locale === 'es'
                       ? `Redactar mensaje para ${PROFILE.shortName}`
                       : `Compose email to ${PROFILE.shortName}`
-                    : detail.title[locale]}
+                    : isLabView
+                      ? locale === 'es'
+                        ? 'Shaders del estudio portados a TSL'
+                        : 'Studio shaders ported to TSL'
+                      : detail.title[locale]}
                 </h1>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
                   {isComposerView
                     ? `${PROFILE.email} · ${PROFILE.location}`
-                    : `${detail.organization[locale]} · ${detail.period[locale]}`}
+                    : isLabView
+                      ? 'three/webgpu r169 · WebGPURenderer · MeshBasicNodeMaterial'
+                      : `${detail.organization[locale]} · ${detail.period[locale]}`}
                 </p>
               </div>
 
@@ -437,7 +456,7 @@ export function DetailDialog25D() {
                   type="button"
                   onClick={() => {
                     setSubmittedDraft(null);
-                    setComposerMode(false);
+                    setSecondaryView(false);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
                 >
@@ -713,6 +732,31 @@ export function DetailDialog25D() {
                 </form>
               )}
             </div>
+          ) : isLabView ? (
+            <div
+              key="projects-tsl-lab-view"
+              className="studio-content-swap overflow-y-auto overscroll-contain p-5 sm:p-6"
+            >
+              <div className="mb-4 border-b border-[var(--border-subtle)] pb-3">
+                <button
+                  type="button"
+                  onClick={() => setSecondaryView(false)}
+                  className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{locale === 'es' ? 'Volver a la ficha del proyecto' : 'Back to the project card'}</span>
+                </button>
+              </div>
+              <Suspense
+                fallback={
+                  <p role="status" className="font-mono text-xs text-[var(--text-secondary)]">
+                    {locale === 'es' ? 'Cargando módulo WebGPU…' : 'Loading WebGPU module…'}
+                  </p>
+                }
+              >
+                <TslLab />
+              </Suspense>
+            </div>
           ) : (
             <div
               key={`${detail.id}-overview-view`}
@@ -742,6 +786,22 @@ export function DetailDialog25D() {
                 {detail.links && detail.links.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
                     {detail.links.map((link) => {
+                      if (link.action === 'open-tsl-lab') {
+                        return (
+                          <button
+                            key={link.label.en}
+                            type="button"
+                            onClick={() => setSecondaryView(true)}
+                            className={`studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
+                              link.primary ? 'font-semibold studio-cta' : 'studio-control'
+                            }`}
+                          >
+                            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{link.label[locale]}</span>
+                          </button>
+                        );
+                      }
+
                       if (link.action === 'compose-email') {
                         return (
                           <button
@@ -749,7 +809,7 @@ export function DetailDialog25D() {
                             type="button"
                             onClick={() => {
                               setSubmittedDraft(null);
-                              setComposerMode(true);
+                              setSecondaryView(true);
                             }}
                             className={`inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
                               link.primary ? 'font-semibold studio-cta' : 'studio-control'
