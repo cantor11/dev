@@ -11,9 +11,9 @@ import {
   stepScribble,
 } from '@/pages/landing/scribbleTimeline';
 
-/** Graphite cover (same in both themes) with a technical-pen copper line. */
-const COVER_COLOR = '#11100e';
+/** Technical-pen copper line drawn along the centre of the graphite ribbon. */
 const LINE_COLOR = '#eb8647';
+const REDUCED_MOTION_FADE_MS = 520;
 
 interface ScribbleCoverProps {
   direction: ScribbleDirection;
@@ -22,6 +22,8 @@ interface ScribbleCoverProps {
   onSettled: (direction: ScribbleDirection) => void;
   /** Progress at mount: 0 for the first entrance, 1 when remounted to wind back. */
   initialProgress?: 0 | 1;
+  /** Graphite tone of ground and ribbon (lifted on the dark theme so the unwind reads). */
+  coverColor?: string;
 }
 
 /**
@@ -30,7 +32,13 @@ interface ScribbleCoverProps {
  * shrinks, revealing the editorial composition underneath. The same player
  * winds it back when the visitor enters the 3D portfolio.
  */
-export function ScribbleCover({ direction, ready, onSettled, initialProgress = 0 }: ScribbleCoverProps) {
+export function ScribbleCover({
+  direction,
+  ready,
+  onSettled,
+  initialProgress = 0,
+  coverColor = '#11100e',
+}: ScribbleCoverProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<SVGRectElement>(null);
   const ribbonRef = useRef<SVGPathElement>(null);
@@ -78,7 +86,7 @@ export function ScribbleCover({ direction, ready, onSettled, initialProgress = 0
     const updateLineWidth = () => {
       const sx = window.innerWidth / SCRIBBLE_VIEWBOX.width;
       const sy = window.innerHeight / SCRIBBLE_VIEWBOX.height;
-      lineRef.current?.setAttribute('stroke-width', `${1.5 / Math.sqrt(Math.max(sx * sy, 1e-6))}`);
+      lineRef.current?.setAttribute('stroke-width', `${1.8 / Math.sqrt(Math.max(sx * sy, 1e-6))}`);
     };
     updateLineWidth();
     window.addEventListener('resize', updateLineWidth, { passive: true });
@@ -94,7 +102,18 @@ export function ScribbleCover({ direction, ready, onSettled, initialProgress = 0
     }
 
     if (readPrefersReducedMotion()) {
-      // Reduced motion: no unwind, jump to the settled composition
+      // Reduced motion: no travelling stroke, the cover simply fades away
+      const root = rootRef.current;
+      if (direction === 'uncover' && root) {
+        root.style.transition = `opacity ${REDUCED_MOTION_FADE_MS}ms ease-out`;
+        root.style.opacity = '0';
+        const id = window.setTimeout(() => {
+          stateRef.current = { progress: 1, holdLeftMs: 0, markOpacity: 0 };
+          paint(stateRef.current);
+          onSettledRef.current(direction);
+        }, REDUCED_MOTION_FADE_MS);
+        return () => window.clearTimeout(id);
+      }
       stateRef.current = {
         progress: direction === 'uncover' ? 1 : 0,
         holdLeftMs: 0,
@@ -154,12 +173,12 @@ export function ScribbleCover({ direction, ready, onSettled, initialProgress = 0
           ref={groundRef}
           width={SCRIBBLE_VIEWBOX.width}
           height={SCRIBBLE_VIEWBOX.height}
-          fill={COVER_COLOR}
+          fill={coverColor}
         />
         <path
           ref={ribbonRef}
           d={SCRIBBLE_PATH}
-          stroke={COVER_COLOR}
+          stroke={coverColor}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

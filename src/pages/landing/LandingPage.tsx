@@ -10,7 +10,9 @@ import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { withBase } from '@/utils/assetUrl';
 
 const PLATE_WIDTH = 1600;
-const PLATE_HEIGHT = 1000;
+const PLATE_HEIGHT = 1184;
+/** Cover tone per theme: always graphite, but lifted on the dark page so the unwind reads. */
+const COVER_COLOR = { dark: '#24221e', light: '#11100e' } as const;
 const ASSET_WAIT_TIMEOUT_MS = 2500;
 // React 18 only forwards the lowercase attribute for <img fetchpriority>
 const HERO_IMAGE_PRIORITY = { fetchpriority: 'high' } as Record<string, string>;
@@ -48,8 +50,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const pendingStationRef = useRef<StationId>(targetSection);
   const [assetsReady, setAssetsReady] = useState(false);
   const [direction, setDirection] = useState<ScribbleDirection>('uncover');
-  // Reduced motion skips the entrance entirely and shows the uncovered composition
-  const [uncovered, setUncovered] = useState(readPrefersReducedMotion);
+  // Every load (and refresh) starts covered; reduced motion turns the unwind into a fade
+  const [uncovered, setUncovered] = useState(false);
   const [ctaActive, setCtaActive] = useState(false);
 
   // Predecode the plate and wait for web fonts so the unwind reveals a finished page
@@ -172,7 +174,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           </div>
         </header>
 
-        <main className="grid flex-1 grid-cols-1 items-end gap-8 py-8 lg:grid-cols-12 lg:gap-12 lg:py-10">
+        <main className="grid flex-1 grid-cols-1 items-center gap-8 py-8 lg:grid-cols-12 lg:gap-12 lg:py-12">
           <section
             aria-labelledby="landing-title"
             className="order-2 flex flex-col lg:order-1 lg:col-span-6 xl:col-span-5"
@@ -227,45 +229,37 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             </dl>
           </section>
 
-          <figure className="landing-plate order-1 lg:order-2 lg:col-span-6 xl:col-span-7">
-            <div
-              className="relative overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[#11100e]"
-              style={{ aspectRatio: `${PLATE_WIDTH} / ${PLATE_HEIGHT}` }}
-            >
-              <img
-                ref={plateRef}
-                src={withBase('images/landing/estudio-render-1600.webp')}
-                srcSet={`${withBase('images/landing/estudio-render-800.webp')} 800w, ${withBase('images/landing/estudio-render-1600.webp')} 1600w`}
-                sizes="(min-width: 1280px) 58vw, (min-width: 1024px) 50vw, 100vw"
-                width={PLATE_WIDTH}
-                height={PLATE_HEIGHT}
-                alt={LANDING_COPY.plateAlt[locale]}
-                {...HERO_IMAGE_PRIORITY}
-                decoding="async"
-                className="landing-plate__image h-full w-full object-cover"
-              />
-            </div>
-            <figcaption className="mt-2.5 flex items-center justify-between gap-3 font-mono text-[11px] text-[var(--text-secondary)]">
-              <span>{LANDING_COPY.plateCaption[locale]}</span>
-              <span aria-hidden="true">01 / 05</span>
+          {/* Cutout render with alpha: the setup sits on the page, no frame or box */}
+          <figure className="landing-plate order-1 mx-auto w-full max-w-3xl lg:order-2 lg:col-span-6 xl:col-span-7">
+            <img
+              ref={plateRef}
+              src={withBase('images/landing/estudio-setup-1600.webp')}
+              srcSet={`${withBase('images/landing/estudio-setup-800.webp')} 800w, ${withBase('images/landing/estudio-setup-1600.webp')} 1600w`}
+              sizes="(min-width: 1280px) 50vw, (min-width: 1024px) 46vw, 100vw"
+              width={PLATE_WIDTH}
+              height={PLATE_HEIGHT}
+              alt={LANDING_COPY.plateAlt[locale]}
+              {...HERO_IMAGE_PRIORITY}
+              decoding="async"
+              className="landing-plate__image h-auto w-full"
+            />
+            <figcaption className="mt-1 text-center font-mono text-[11px] text-[var(--text-secondary)]">
+              {LANDING_COPY.plateCaption[locale]}
             </figcaption>
           </figure>
         </main>
 
         <footer className="border-t border-[var(--border-subtle)] py-4 sm:py-5">
           <nav aria-label={LANDING_COPY.contents[locale]}>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <p className="font-mono text-[11px] text-[var(--text-secondary)]">
-                {LANDING_COPY.contents[locale]}
-              </p>
-              <ol className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:flex md:flex-wrap md:gap-1.5">
+            <div className="flex flex-col items-center gap-2">
+              <ol className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
                 {STATIONS.map((station) => (
                   <li key={station.id}>
                     <button
                       type="button"
                       onClick={() => enter(station.id)}
                       aria-label={`${LANDING_COPY.enterStation[locale]} ${station.label[locale]}`}
-                      className="landing-index studio-press inline-flex w-full items-baseline gap-2 rounded-[4px] px-2.5 py-1.5 text-left text-sm text-[var(--text-secondary)]"
+                      className="landing-index studio-press inline-flex items-baseline gap-2 rounded-[4px] px-2.5 py-1.5 text-sm text-[var(--text-secondary)]"
                     >
                       <span className="font-mono text-[11px] text-[var(--accent-primary)]">0{station.index}</span>
                       <span className="landing-index__label">{station.label[locale]}</span>
@@ -273,8 +267,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                   </li>
                 ))}
               </ol>
-              <p className="hidden font-mono text-[11px] text-[var(--text-secondary)] xl:block">
-                {LANDING_COPY.contentsHint[locale]}
+              <p className="text-center font-mono text-[11px] text-[var(--text-secondary)]">
+                {LANDING_COPY.contents[locale]} · {LANDING_COPY.contentsHint[locale]}
               </p>
             </div>
           </nav>
@@ -287,6 +281,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           ready={assetsReady}
           onSettled={handleSettled}
           initialProgress={uncovered ? 1 : 0}
+          coverColor={COVER_COLOR[theme]}
         />
       )}
     </div>

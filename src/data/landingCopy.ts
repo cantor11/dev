@@ -14,12 +14,12 @@ export const LANDING_COPY = {
   },
   resume: { es: 'Descargar hoja de vida', en: 'Download resume' },
   plateCaption: {
-    es: 'Lámina 01 · Estación de trabajo, render en tiempo real',
-    en: 'Plate 01 · Workstation, real-time render',
+    es: 'Estación 01 · el mismo modelo que recorres en 3D',
+    en: 'Station 01 · the same model you walk through in 3D',
   },
   plateAlt: {
-    es: 'Escritorio de la estación Sobre Mí del portafolio 3D: monitor con código, lámpara de arquitecto y torre de trabajo sobre una plataforma octogonal.',
-    en: 'Workstation from the About station of the 3D portfolio: monitor with code, architect lamp and tower on an octagonal platform.',
+    es: 'Escritorio del portafolio 3D: monitor con código Python, pantalla de telemetría, torre de trabajo, libros y una lámpara de arquitecto iluminando el teclado.',
+    en: 'Desk from the 3D portfolio: monitor with Python code, telemetry display, tower, books and an architect lamp lighting the keyboard.',
   },
   contents: { es: 'Contenido', en: 'Contents' },
   contentsHint: {
