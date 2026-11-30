@@ -28,6 +28,15 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Vite's dynamic-import preload helper must not be hoisted into a 3D chunk,
+          // otherwise the entry statically imports three + R3F just to reach it
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+            return 'vite-runtime';
+          }
+          // React runtime stays separate so the 2D landing never pulls the 3D chunks
+          if (/node_modules\/(react|react-dom|scheduler|zustand|use-sync-external-store)\//.test(id)) {
+            return 'react-vendor';
+          }
           if (id.includes('node_modules/three/')) return 'three-core';
           if (
             id.includes('node_modules/@react-three/') ||

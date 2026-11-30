@@ -10,6 +10,8 @@ import {
 
 export type ThemeMode = 'dark' | 'light';
 export type QualityPreset = 'performance' | 'balanced' | 'ultra';
+/** `landing`: 2D cover. `world`: 3D portfolio (mounted lazily). */
+export type AppPhase = 'landing' | 'world';
 
 export interface RenderTelemetryStats {
   fps: number;
@@ -20,6 +22,7 @@ export interface RenderTelemetryStats {
 }
 
 export interface PortfolioState {
+  appPhase: AppPhase;
   currentSection: StationId;
   targetSection: StationId;
   isTransitioning: boolean;
@@ -37,6 +40,7 @@ export interface PortfolioState {
   isAssetReady: boolean;
   dracoInitMs: number | null;
   raycastTimeMs: number;
+  enterPortfolio: (section?: StationId) => void;
   navigateTo: (section: StationId, options?: { syncHistory?: boolean }) => void;
   stepStation: (direction: -1 | 1) => void;
   completeTransition: (section: StationId, requestId: number) => void;
@@ -74,6 +78,7 @@ function syncDocumentTheme(theme: ThemeMode): void {
 }
 
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
+  appPhase: 'landing',
   currentSection: initialSection,
   targetSection: initialSection,
   isTransitioning: false,
@@ -97,6 +102,25 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   isAssetReady: false,
   dracoInitMs: null,
   raycastTimeMs: 0,
+
+  enterPortfolio: (section) => {
+    const target = section ?? get().targetSection;
+    if (typeof window !== 'undefined') {
+      const targetHash = getStationById(target).hash;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState({ section: target }, '', targetHash);
+      }
+    }
+    // The camera rig snaps to the target on first mount, so no flight is queued
+    set({
+      appPhase: 'world',
+      currentSection: target,
+      targetSection: target,
+      isTransitioning: false,
+      selectedNodeId: null,
+      focusedNodeId: null,
+    });
+  },
 
   navigateTo: (section, options) => {
     const { targetSection, isTransitioning, transitionRequestId, focusedNodeId } = get();

@@ -1,0 +1,75 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LandingPage } from '@/pages/landing/LandingPage';
+import { usePortfolioStore } from '@/stores/usePortfolioStore';
+
+const originalMatchMedia = window.matchMedia;
+
+function mockReducedMotion(reduce: boolean) {
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('prefers-reduced-motion') ? reduce : query.includes('pointer: fine'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+}
+
+describe('2D landing cover', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/');
+    usePortfolioStore.setState({
+      appPhase: 'landing',
+      locale: 'es',
+      theme: 'dark',
+      currentSection: 'sobre-mi',
+      targetSection: 'sobre-mi',
+    });
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('renders the editorial cover with a real CTA, resume link and five station entries', () => {
+    mockReducedMotion(false);
+    render(<LandingPage onPrefetch={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Junior Cantor');
+    expect(screen.getByRole('button', { name: 'Ver portafolio' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Descargar hoja de vida/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('cv/Junior_Cantor_CV.pdf'),
+    );
+    expect(screen.getAllByRole('button', { name: /^Entrar en / })).toHaveLength(5);
+    expect(document.body.textContent).not.toContain('—');
+
+    fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma a inglés/ }));
+    expect(screen.getByRole('button', { name: 'View portfolio' })).toBeInTheDocument();
+  });
+
+  it('prefetches the 3D chunk as soon as the visitor shows intent', () => {
+    mockReducedMotion(false);
+    const onPrefetch = vi.fn();
+    render(<LandingPage onPrefetch={onPrefetch} />);
+    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Ver portafolio' }));
+    expect(onPrefetch).toHaveBeenCalled();
+  });
+
+  it('enters the 3D portfolio at the chosen station without animation under reduced motion', () => {
+    mockReducedMotion(true);
+    const onEnterIntent = vi.fn();
+    render(<LandingPage onPrefetch={vi.fn()} onEnterIntent={onEnterIntent} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar en Proyectos' }));
+
+    const state = usePortfolioStore.getState();
+    expect(onEnterIntent).toHaveBeenCalledTimes(1);
+    expect(state.appPhase).toBe('world');
+    expect(state.targetSection).toBe('proyectos');
+    expect(window.location.hash).toBe('#proyectos');
+  });
+});
