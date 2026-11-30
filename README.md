@@ -1,44 +1,61 @@
-# Portafolio Web 3D Interactivo — Junior Orlando Cantor Arévalo
+# Portafolio Web 3D Interactivo · Junior Orlando Cantor Arévalo
 
-Implementación hasta **Sprint 2** del proyecto Jira `portafolioWeb3D` (`PW3D-7` a `PW3D-12`) utilizando React 18, TypeScript estricto, Three.js, React Three Fiber, Drei, Postprocessing, GSAP y Zustand.
+Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementado con React 18, TypeScript estricto, Three.js, React Three Fiber, Drei, Postprocessing, GSAP y Zustand. Cubre los Sprints 1 y 2 (`PW3D-7` a `PW3D-12`) y los temas de la bitácora posteriores a esa entrega (semanas 12 a 14).
 
-## Arquitectura del Proyecto
+## Flujo de la aplicación
 
-- `src/pages/portfolio/`: Orquestador principal (`PortfolioPage.tsx`) separado en `controls/` (`CameraRig.tsx`), `lights/` (`PortfolioLights.tsx`), `staging/` (`PortfolioStaging.tsx`), `postprocessing/` (`PortfolioPostProcessing.tsx`) y `world/` (`AboutStation.tsx`, `ExperienceDiorama.tsx`, `SkillsStation.tsx`, `ProjectsStation.tsx`, `ContactStation.tsx`).
-- `src/components/canvas/`: Configuración del lienzo WebGL2 (`SceneCanvas.tsx`), cargador DRACO (`GlbModel.tsx`, `modelPreload.ts`) y nodos interactivos (`InteractiveNode.tsx`).
-- `src/components/hud/` y `src/components/modals/`: HUD bilingüe ES/EN (`TopNavHUD.tsx`, `BottomTelemetryHUD.tsx`), overlay de carga (`LoadingOverlay.tsx`) y tarjetas 2.5D accesibles sobre `<dialog>` nativo (`DetailDialog25D.tsx`).
-- `src/shaders/`: Shaders GLSL nativos (`blueprintGrid.vert/.frag`, `etlPulse.vert/.frag`) importados con `vite-plugin-glsl`.
-- `src/stores/` y `src/data/`: Estado global con Zustand (`usePortfolioStore.ts`) sincronizado con History API y datos reales de la hoja de vida (`portfolioData.ts`).
-- `scripts/build-assets.mjs`: Generación reproducible de maquetas low-poly con mapas PBR (`Normal`, `Roughness`, `AO`), compresión DRACO y texturas WebP vía `@gltf-transform/functions`.
+1. **Portada 2D** (`src/pages/landing/`): cubierta grafito con trazo SVG que se desenrolla, titular editorial, render propio de la escena y acceso directo a cada estación. Pesa unos 65 KB gzip de JS: la escena 3D se carga con `React.lazy` y se precarga en tiempo ocioso.
+2. **Loader** (`LoaderPanel`, `LoadingOverlay`): progreso real de recursos sobre la misma superficie grafito.
+3. **Escena 3D**: las estaciones se "construyen" con un frente de revelado GLSL y quedan navegables con cámara cinemática, teclado (`1` a `5`, flechas, `Escape`) y HUD bilingüe ES/EN.
+4. **Música lofi** generada en el navegador con Web Audio API, con control de silencio en la portada y en el HUD.
+
+## Arquitectura del proyecto
+
+- `src/pages/landing/`: portada 2D, cubierta `ScribbleCover` y su línea de tiempo pura `scribbleTimeline.ts`.
+- `src/pages/portfolio/`: orquestador `PortfolioPage.tsx` separado en `controls/` (`CameraRig.tsx`), `lights/`, `staging/` (`PortfolioStaging.tsx`, `StudioTimeline.tsx`), `postprocessing/`, `world/` (estaciones y `StationLabel.tsx`) y `lab/` (laboratorio WebGPU y TSL).
+- `src/components/canvas/`: lienzo WebGL2, cargador DRACO (`GlbModel.tsx`), nodos interactivos y `StudioGroup.tsx`.
+- `src/components/hud/` y `src/components/modals/`: HUD bilingüe, control de sonido, loader y fichas 2.5D sobre `<dialog>` nativo.
+- `src/shaders/`: GLSL propio (`blueprintGrid`, `etlPulse`) y la extensión de materiales `studioSurface` (chunks `.glsl` más `studioSurface.ts`).
+- `src/audio/`: motor lofi procedural (`lofiEngine.ts`) y su controlador.
+- `src/stores/` y `src/data/`: estado global con Zustand y datos reales de la hoja de vida.
+- `scripts/build-assets.mjs`: pipeline reproducible de modelos (topología, UV2, baking, DRACO y WebP).
 
 ## Comandos
 
 ```bash
 npm install
-npm run assets:build
+npm run assets:build   # regenera modelos, AO horneado, texturas, cubemap y OG
 npm run dev
 npm run typecheck
 npm run lint
 npm run test
-npm run build
+npm run build:pages    # build con base /web3D-project/ para GitHub Pages
 ```
 
 ## Trazabilidad Jira (Sprints 1 y 2)
 
-- `PW3D-7`: Pipeline Vite + React 18 + TypeScript estricto, WebGL2 (`SRGBColorSpace`, `ACESFilmicToneMapping`), DPR `[1, 2]`, resize debounced `<= 16ms`, soporte `.glsl`/`.vert`/`.frag`.
-- `PW3D-8`: `OrbitControls` con `polarAngle` entre `15°` y `85°`, `dampingFactor: 0.05`, iluminación PBR + sombras soft PCF + `Environment` HDR procedural.
-- `PW3D-9`: Cámara cinemática GSAP (`1.8s`, `power3.inOut`), resolución limpia de clics concurrentes, History API (`#sobre-mi`..`#contacto`) y atajos `1`–`5` y `←`/`→`.
-- `PW3D-10`: Raycasting filtrado por `THREE.Layers` (`INTERACTIVE_LAYER = 1`), outline cian selectivo, escala suave `+5%` y cursor `pointer`.
-- `PW3D-11`: Diorama interactivo de experiencia laboral en **Uplanner** (rack + pulsos ETL Airflow/Polars) y **Global System Solutions** (mockup móvil + nodos API REST) con fichas 2.5D.
-- `PW3D-12`: Modelos `.glb` `< 18,000` triángulos por estación, optimizados con DRACO + WebP (`> 95%` de compresión) y decoder local en `public/draco/`.
+- `PW3D-7`: pipeline Vite + React 18 + TypeScript estricto, WebGL2 (`SRGBColorSpace`, `ACESFilmicToneMapping`), DPR adaptativo, resize con debounce y soporte `.glsl`/`.vert`/`.frag`.
+- `PW3D-8`: `OrbitControls` con ángulo polar entre 15° y 85°, damping, iluminación PBR, sombras PCF suaves y cubemap de estudio.
+- `PW3D-9`: cámara cinemática GSAP con arco sinusoidal, resolución de clics concurrentes, History API (`#sobre-mi` a `#contacto`) y atajos de teclado.
+- `PW3D-10`: raycasting filtrado por `THREE.Layers` (`INTERACTIVE_LAYER = 1`), outline cobre selectivo, escala suave y cursor reactivo.
+- `PW3D-11`: diorama de experiencia en **Uplanner** (rack y pulsos ETL) y **Global System Solutions** (app móvil y módulos REST) con fichas 2.5D.
+- `PW3D-12`: modelos `.glb` bajo 18,000 triángulos por estación, DRACO + WebP y decodificador local en `public/draco/`.
 
-## Reemplazo Opcional de Modelos Blender
+## Bitácora después de la entrega de Sprints 1 y 2
 
-Los `.glb` en `public/models-3d/` son funcionales y validados con `gltf-transform`. Si se requiere sustituirlos por modelos esculpidos manualmente en Blender (`.blend` fuente):
+| Semana | Tema | Implementación |
+|---|---|---|
+| 12 | UV Wrapping, Topología y Baking | `scripts/build-assets.mjs`: chaflanes planos de un segmento (44 a 60 triángulos por pieza), fusión de piezas estáticas por material (de 14 a 21 mallas por modelo a 6 a 9), desplegado UV2 por cartas planas empaquetadas en un atlas de 512 px con sonda de visibilidad, y oclusión ambiental horneada con rayos coseno-ponderados contra un BVH (`three-mesh-bvh`) en `TEXCOORD_1`. Modelos de 1.8k a 4.1k triángulos y 85 a 135 KB. |
+| 13 | Shaders y GLSL | `src/shaders/studioSurface*`: extensión `onBeforeCompile` de los materiales PBR con revelado de construcción (y material de profundidad para sombras), banda de escaneo al pasar el cursor, LEDs con ritmo propio (id por LED en UV0) y baliza reactiva al audio. `blueprintGrid.frag` suma un pulso de datum al llegar a cada estación. |
+| 14 | WebGPU y TSL | `src/pages/portfolio/lab/`: laboratorio aislado con `WebGPURenderer` y los dos shaders GLSL portados a nodos TSL. Compila a WGSL en WebGPU y a GLSL en el respaldo WebGL2. Se abre desde la ficha "Arquitectura Web 3D" y su chunk (`three/webgpu`) solo se descarga en ese momento. |
+| 6 | Multimedia 3D | `src/audio/lofiEngine.ts`: lofi procedural (acordes, bajo, batería con swing, vinilo) con planificador sobre el reloj de audio, `AnalyserNode` para visuales reactivos y control de silencio persistido. |
 
-- `public/models-3d/workstation.glb` (`<= 18,000` tris)
-- `public/models-3d/uplanner-datacenter.glb` (`<= 18,000` tris)
-- `public/models-3d/gss-mobile.glb` (`<= 18,000` tris)
-- `public/models-3d/skills-hub.glb` (`<= 18,000` tris)
-- `public/models-3d/projects-stage.glb` (`<= 18,000` tris)
-- `public/models-3d/contact-beacon.glb` (`<= 18,000` tris)
+## Accesibilidad y rendimiento
+
+- Movimiento ambiental pausable desde el panel gráfico y desactivado automáticamente con `prefers-reduced-motion`; la portada muestra la composición sin animación en ese caso.
+- Colapsables del HUD con `inert` cuando están cerrados, objetivos táctiles de 44 px en móvil y sin scroll horizontal en 390, 768 y 1440 px.
+- Chunks separados: `react-vendor`, `three-core`, `r3f-ecosystem`, `three-webgpu` y la página 3D diferida.
+
+## Reemplazo opcional de modelos Blender
+
+Los `.glb` de `public/models-3d/` se generan con `npm run assets:build`. Para sustituir alguno por un modelo esculpido en Blender, mantener los nombres de nodo animables (`pr_ring_outer`, `pr_ring_inner`, `pr_web3d_core`, `ct_beacon_ring`), los materiales emisores (`ledSage`, `ledCopper`, `beaconLens`) y el presupuesto de 18,000 triángulos.

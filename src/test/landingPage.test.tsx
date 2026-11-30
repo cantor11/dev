@@ -45,7 +45,7 @@ describe('2D landing cover', () => {
       expect.stringContaining('cv/Junior_Cantor_CV.pdf'),
     );
     expect(screen.getAllByRole('button', { name: /^Entrar en / })).toHaveLength(5);
-    expect(document.body.textContent).not.toContain('—');
+    expect(document.body.textContent).not.toContain(String.fromCharCode(0x2014));
 
     fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma a inglés/ }));
     expect(screen.getByRole('button', { name: 'View portfolio' })).toBeInTheDocument();
