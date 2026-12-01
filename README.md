@@ -7,7 +7,7 @@ Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementad
 1. **Portada 2D** (`src/pages/landing/`): cubierta grafito con trazo SVG que se desenrolla, titular editorial, render propio de la escena y acceso directo a cada estación. Pesa unos 65 KB gzip de JS: la escena 3D se carga con `React.lazy` y se precarga en tiempo ocioso.
 2. **Loader** (`LoaderPanel`, `LoadingOverlay`): anillos de plano que se dibujan con el progreso real de recursos; al terminar, el grafito se abre en seis persianas que descubren la escena.
 3. **Escena 3D**: un vuelo de introducción recorre el campus mientras las estaciones se "construyen" con un frente de revelado GLSL. Después la escena se navega con cámara cinemática, teclado (`1` a `5`, flechas, `Escape`) y HUD bilingüe ES/EN.
-4. **Fondo de ingeniería** (`src/pages/portfolio/backdrop/`): cielo cubemap por tema, cubo Rubik que se mezcla y se resuelve, horizonte de torres de datos, satélites con enlaces, dos brazos robóticos con IK, radiotelescopio, tren de engranajes y torres de celosía.
+4. **Fondo de ingeniería** (`src/pages/portfolio/backdrop/`): cielo cubemap por tema, cubo Rubik que se mezcla y se resuelve, horizonte de torres de datos con ventanas que se encienden a su propio ritmo, satélites con enlaces, brazo robótico con IK, calculadora gigante que teclea cuentas, abanico de muestras de color, compás que traza un círculo, radiotelescopio, tren de engranajes que engranan de verdad y una torre de celosía. En Equilibrado y Máximo se suman luces empotradas en los caminos y anillos de LED en las plazas.
 5. **Interacción**: Packet Runner (juego original en el monitor del escritorio), asistente con preguntas sugeridas en Contacto y pedidos con física Rapier en GSS. Las fichas se abren con una apertura desde el control que las invoca.
 6. **Sonido** generado en el navegador con Web Audio API: lofi procedural y efectos sintetizados, con un botón que silencia todo en la portada y en el HUD.
 
@@ -63,7 +63,7 @@ npm run build:pages    # build con base /web3D-project/ para GitHub Pages
 
 ## Accesibilidad y rendimiento
 
-- Movimiento ambiental pausable desde el panel gráfico y desactivado automáticamente con `prefers-reduced-motion`; la portada muestra la composición sin animación en ese caso.
+- Movimiento ambiental pausable desde el panel gráfico y desactivado automáticamente con `prefers-reduced-motion`. La elección hecha en el sitio se recuerda y tiene prioridad sobre la del sistema, así que quien tenga las animaciones apagadas en el sistema operativo puede activarlas aquí (portada y escena).
 - Colapsables del HUD con `inert` cuando están cerrados, objetivos táctiles de 44 px en móvil y sin scroll horizontal en 390, 768 y 1440 px.
 - Chunks separados: `react-vendor`, `three-core`, `r3f-ecosystem`, `three-webgpu`, `physics-rapier` y la página 3D diferida. La portada precarga solo `vite-runtime` y `react-vendor`.
 - Fuentes autoalojadas con `@fontsource` (sin hoja bloqueante ni peticiones a terceros) y precarga de la lámina de la portada desde el HTML.
@@ -74,9 +74,9 @@ Telemetría de la escena en Sobre Mí (vista por defecto):
 | Perfil gráfico | Draw calls | Triángulos | Texturas |
 | --- | --- | --- | --- |
 | Antes del plan F1 a F7 (Equilibrado) | 48 | 12.9k | sin medir |
-| Rendimiento | 66 | 17.8k | 41 |
-| Equilibrado | 69 | 17.8k | 57 |
-| Máximo | 69 | 17.8k | 75 |
+| Rendimiento | 67 | 16.4k | 41 |
+| Equilibrado | 73 | 19.8k | 57 |
+| Máximo | 73 | 19.8k | 75 |
 
 El presupuesto del plan era de 80 draw calls y 35k triángulos. La escena se mantiene en 144 FPS (tope de vsync) en una GPU de escritorio; el ajuste automático baja de perfil si los FPS caen.
 

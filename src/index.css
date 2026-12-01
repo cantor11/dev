@@ -816,3 +816,67 @@ dialog.studio-dialog::backdrop {
     transform: none;
   }
 }
+
+/* Landing entrance (after the catalogue study: settling type, line wipe,
+   signal rule). Driven by data-motion from JS, so the in-site motion choice
+   wins over the OS setting; with reduced motion everything is shown at once. */
+.landing-rule {
+  position: relative;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.landing-rule::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent-primary);
+  transform-origin: left center;
+  opacity: 0;
+}
+
+.landing[data-motion='full'] .enter-rise,
+.landing[data-motion='full'] .enter-wipe,
+.landing[data-motion='full'] .enter-fade {
+  transition:
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    clip-path 900ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 650ms ease-out;
+  transition-delay: var(--enter-delay, 0ms);
+}
+
+.landing[data-motion='full'] .enter-rise {
+  transform-origin: left bottom;
+  clip-path: inset(-0.3em -0.15em -0.3em -0.15em);
+}
+
+.landing[data-motion='full'][data-entrance='pending'] .enter-rise {
+  opacity: 0;
+  transform: translateY(0.42em) rotate(1.6deg);
+  clip-path: inset(-0.3em -0.15em 100% -0.15em);
+}
+
+.landing[data-motion='full'] .enter-wipe {
+  clip-path: inset(0 0 0 0);
+}
+
+.landing[data-motion='full'][data-entrance='pending'] .enter-wipe {
+  clip-path: inset(0 100% 0 0);
+}
+
+.landing[data-motion='full'][data-entrance='pending'] .enter-fade {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.landing[data-motion='full'][data-entrance='pending'] .landing-rule::after {
+  opacity: 1;
+  transform: scaleX(0);
+}
+
+.landing[data-motion='full'][data-entrance='in'] .landing-rule::after {
+  transform: scaleX(1);
+  transition:
+    transform 900ms cubic-bezier(0.65, 0, 0.35, 1) var(--enter-delay, 0ms),
+    opacity 700ms ease-out calc(var(--enter-delay, 0ms) + 900ms);
+}

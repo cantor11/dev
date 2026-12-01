@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { readPrefersReducedMotion, saveMotionChoice } from '@/hooks/usePrefersReducedMotion';
 import {
   type InteractiveNodeId,
   type Locale,
@@ -89,7 +90,8 @@ export interface PortfolioState {
   toggleTheme: () => void;
   setQualityPreset: (preset: QualityPreset) => void;
   setAutoQuality: (enabled: boolean) => void;
-  setAmbientMotion: (enabled: boolean) => void;
+  /** `remember: false` for automatic changes that must not become a saved choice. */
+  setAmbientMotion: (enabled: boolean, options?: { remember?: boolean }) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setSfxEnabled: (enabled: boolean) => void;
   setAudioStatus: (status: AudioStatus) => void;
@@ -106,9 +108,8 @@ const initialSection: StationId =
     ? (getStationFromHash(window.location.hash) ?? 'sobre-mi')
     : 'sobre-mi';
 
-const prefersReducedMotion =
-  typeof window !== 'undefined' &&
-  Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+// The visitor's in-site motion choice wins over the OS setting (see the hook)
+const prefersReducedMotion = readPrefersReducedMotion();
 
 const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
 const SFX_PREFERENCE_KEY = 'jc-portfolio-sfx';
@@ -352,7 +353,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({ autoQuality });
   },
 
-  setAmbientMotion: (ambientMotion) => {
+  setAmbientMotion: (ambientMotion, options) => {
+    if (options?.remember !== false) saveMotionChoice(ambientMotion);
     set({ ambientMotion });
   },
 

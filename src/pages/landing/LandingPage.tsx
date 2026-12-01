@@ -1,4 +1,7 @@
+import type { CSSProperties } from 'react';
 import { RollText } from '@/components/motion/RollText';
+import { ScrambleText } from '@/components/motion/ScrambleText';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, Globe, Moon, Sun } from 'lucide-react';
 import { SoundToggle } from '@/components/hud/SoundToggle';
@@ -39,6 +42,13 @@ function scheduleIdle(callback: () => void): () => void {
  * unwinds on first entrance; "Ver portafolio" winds it back and mounts the
  * 3D scene behind the existing loader.
  */
+/** Time from the start of the cover unwind to the page entrance. */
+const ENTRANCE_DELAY_MS = 650;
+
+function enterDelay(ms: number): CSSProperties {
+  return { '--enter-delay': `${ms}ms` } as CSSProperties;
+}
+
 export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const locale = usePortfolioStore((s) => s.locale);
   const theme = usePortfolioStore((s) => s.theme);
@@ -54,6 +64,9 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   // Every load (and refresh) starts covered; reduced motion turns the unwind into a fade
   const [uncovered, setUncovered] = useState(false);
   const [ctaActive, setCtaActive] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  // Page entrance (line settle, wipes, signal rule): starts while the cover unwinds
+  const [entered, setEntered] = useState(false);
 
   // Predecode the plate and wait for web fonts so the unwind reveals a finished page
   useEffect(() => {
@@ -78,6 +91,16 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setEntered(true);
+      return;
+    }
+    if (!assetsReady) return;
+    const id = window.setTimeout(() => setEntered(true), ENTRANCE_DELAY_MS);
+    return () => window.clearTimeout(id);
+  }, [assetsReady, reducedMotion]);
 
   // Once the cover is gone, fetch the 3D chunk in idle time
   useEffect(() => {
@@ -116,6 +139,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
     <div
       className="landing relative h-dvh w-full overflow-x-hidden overflow-y-auto bg-[var(--bg-stage)] text-[var(--text-primary)]"
       data-cta-active={ctaActive ? 'true' : 'false'}
+      data-motion={reducedMotion ? 'reduced' : 'full'}
+      data-entrance={entered ? 'in' : 'pending'}
     >
       <div aria-hidden="true" className="landing-grid pointer-events-none absolute inset-0" />
       <span aria-hidden="true" className="landing-crop landing-crop--tl" />
@@ -184,22 +209,33 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             className="order-2 flex flex-col lg:order-1 lg:col-span-6 xl:col-span-5"
           >
             <p className="font-mono text-xs tracking-wide text-[var(--accent-primary)]">
-              {LANDING_COPY.eyebrow[locale]}
+              {reducedMotion ? (
+                LANDING_COPY.eyebrow[locale]
+              ) : entered ? (
+                <ScrambleText key={locale} text={LANDING_COPY.eyebrow[locale]} animateOnMount />
+              ) : (
+                <span className="invisible">{LANDING_COPY.eyebrow[locale]}</span>
+              )}
             </p>
             <h1
               id="landing-title"
               className="mt-3 font-display text-[clamp(3.25rem,8vw,7.25rem)] leading-[0.92] font-medium tracking-[-0.02em]"
             >
-              <span className="block">Junior</span> <span className="block">Cantor</span>
+              <span className="enter-rise block" style={enterDelay(0)}>
+                Junior
+              </span>{' '}
+              <span className="enter-rise block" style={enterDelay(110)}>
+                Cantor
+              </span>
             </h1>
-            <p className="mt-5 max-w-md text-base text-[var(--text-primary)] sm:text-lg">
+            <p className="enter-wipe mt-5 max-w-md text-base text-[var(--text-primary)] sm:text-lg" style={enterDelay(280)}>
               {LANDING_COPY.role[locale]}
             </p>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="enter-wipe mt-3 max-w-md text-sm leading-relaxed text-[var(--text-secondary)]" style={enterDelay(380)}>
               {PROFILE.summary[locale]}
             </p>
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="enter-fade mt-7 flex flex-col gap-3 sm:flex-row sm:items-center" style={enterDelay(500)}>
               <button
                 type="button"
                 onClick={() => enter()}
@@ -215,17 +251,21 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
               <a
                 href={PROFILE.cvPath}
                 download="Junior_Cantor_CV.pdf"
-                className="landing-link inline-flex items-center justify-center gap-2 rounded-[6px] px-3 py-3 text-sm font-medium text-[var(--text-primary)] sm:justify-start"
+                className="landing-link roll-host inline-flex items-center justify-center gap-2 rounded-[6px] px-3 py-3 text-sm font-medium text-[var(--text-primary)] sm:justify-start"
               >
                 <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{LANDING_COPY.resume[locale]}</span>
+                <RollText text={LANDING_COPY.resume[locale]} />
               </a>
             </div>
-            <p className="mt-2 text-xs text-[var(--text-secondary)]">{LANDING_COPY.ctaHint[locale]}</p>
+            <p className="enter-fade mt-2 text-xs text-[var(--text-secondary)]" style={enterDelay(580)}>
+              {LANDING_COPY.ctaHint[locale]}
+            </p>
 
-            <dl className="mt-8 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-[var(--border-subtle)] pt-5 sm:grid-cols-3">
-              {LANDING_COPY.facts.map((fact) => (
-                <div key={fact.label.es}>
+            {/* Signal rule: a copper line draws across, then settles into the divider */}
+            <div aria-hidden="true" className="landing-rule mt-8" style={enterDelay(640)} />
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 pt-5 sm:grid-cols-3">
+              {LANDING_COPY.facts.map((fact, i) => (
+                <div key={fact.label.es} className="enter-fade" style={enterDelay(760 + i * 80)}>
                   <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{fact.label[locale]}</dt>
                   <dd className="mt-0.5 text-sm text-[var(--text-primary)]">{fact.value[locale]}</dd>
                 </div>
@@ -254,7 +294,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
         </main>
 
         <footer className="border-t border-[var(--border-subtle)] py-4 sm:py-5">
-          <nav aria-label={LANDING_COPY.contents[locale]}>
+          <nav aria-label={LANDING_COPY.contents[locale]} className="enter-fade" style={enterDelay(940)}>
             <div className="flex flex-col items-center gap-2">
               <ol className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
                 {STATIONS.map((station) => (
@@ -263,10 +303,12 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                       type="button"
                       onClick={() => enter(station.id)}
                       aria-label={`${LANDING_COPY.enterStation[locale]} ${station.label[locale]}`}
-                      className="landing-index studio-press inline-flex items-baseline gap-2 rounded-[4px] px-2.5 py-1.5 text-sm text-[var(--text-secondary)]"
+                      className="landing-index roll-host studio-press inline-flex items-baseline gap-2 rounded-[4px] px-2.5 py-1.5 text-sm text-[var(--text-secondary)]"
                     >
                       <span className="font-mono text-[11px] text-[var(--accent-primary)]">0{station.index}</span>
-                      <span className="landing-index__label">{station.label[locale]}</span>
+                      <span className="landing-index__label">
+                        <RollText text={station.label[locale]} />
+                      </span>
                     </button>
                   </li>
                 ))}

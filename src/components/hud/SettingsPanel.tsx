@@ -232,7 +232,11 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
             checked={ambientMotion}
             onChange={() => setAmbientMotion(!ambientMotion)}
             label={es ? 'Movimiento ambiental' : 'Ambient motion'}
-            hint={es ? 'Anillos, LEDs, pulsos y deriva de cámara' : 'Rings, LEDs, pulses and camera drift'}
+            hint={
+              es
+                ? 'Portada y escena animadas; se recuerda aunque el sistema pida menos movimiento'
+                : 'Animated cover and scene; remembered even if your system asks for less motion'
+            }
           />
           <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-[var(--border-subtle)] pt-2.5 font-mono text-[11px] tabular-nums">
             {[
