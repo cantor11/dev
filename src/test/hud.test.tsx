@@ -105,14 +105,14 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     act(() => {
       usePortfolioStore.getState().selectNode('uplanner-rack');
     });
-    expect(screen.getByText(/Practicante de Ingeniería de Software/i)).toBeInTheDocument();
-    expect(screen.getByText(/Airflow utilizando Polars/i)).toBeInTheDocument();
+    expect(screen.getByText(/Practicante de Investigación y Desarrollo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Migración y optimización de pipelines ETL a Airflow con Polars/i)).toBeInTheDocument();
 
     act(() => {
       usePortfolioStore.getState().selectNode('gss-mobile');
     });
     expect(screen.getByText(/Global System Solutions/i)).toBeInTheDocument();
-    expect(screen.getByText(/registro, seguimiento y gestión de pedidos/i)).toBeInTheDocument();
+    expect(screen.getByText(/app móvil para gestión de pedidos/i)).toBeInTheDocument();
 
     expect(NODE_DETAILS['certifications-totem'].highlights.es).toHaveLength(10);
     expect(NODE_DETAILS['certifications-totem'].highlights.en).toHaveLength(10);
@@ -125,9 +125,9 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     expect(screen.getByRole('heading', { name: /Referencias profesionales/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Preparar borrador/i })).not.toBeInTheDocument();
     // The email is a real mailto link with an explicit copy button
-    expect(screen.getByRole('link', { name: /junior\.cantor11@gmail\.com/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /jcantor\.dev@gmail\.com/i })).toHaveAttribute(
       'href',
-      'mailto:junior.cantor11@gmail.com',
+      'mailto:jcantor.dev@gmail.com',
     );
     expect(screen.getByRole('button', { name: /Copiar Correo/i })).toBeInTheDocument();
 
@@ -174,7 +174,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
 
     expect(screen.getByText(/Borrador listo/i)).toBeInTheDocument();
     const mailtoLink = screen.getByRole('link', { name: /Abrir en tu correo/i });
-    expect(mailtoLink.getAttribute('href')).toContain('mailto:junior.cantor11@gmail.com');
+    expect(mailtoLink.getAttribute('href')).toContain('mailto:jcantor.dev@gmail.com');
   });
 
   it('transitions ReactiveCursor between default, hover, and active states (SUB-11)', () => {

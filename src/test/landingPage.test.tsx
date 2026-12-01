@@ -94,9 +94,9 @@ describe('2D landing cover', () => {
   it('offers direct contact and the version without 3D from the cover', () => {
     mockReducedMotion(true);
     render(<LandingPage onPrefetch={vi.fn()} />);
-    expect(screen.getByRole('link', { name: 'junior.cantor11@gmail.com' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'jcantor.dev@gmail.com' })).toHaveAttribute(
       'href',
-      'mailto:junior.cantor11@gmail.com',
+      'mailto:jcantor.dev@gmail.com',
     );
     expect(screen.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute('target', '_blank');
     fireEvent.click(screen.getByRole('button', { name: 'Ver sin 3D' }));

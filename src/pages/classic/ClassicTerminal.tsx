@@ -45,7 +45,7 @@ const TEXT = {
     no3d: 'Este navegador no tiene WebGL2: el recorrido 3D no está disponible aquí.',
     theme: 'Tema cambiado.',
     lang: 'Language switched to English.',
-    sudo: 'sudo: permiso denegado. Mejor escríbeme a junior.cantor11@gmail.com',
+    sudo: 'sudo: permiso denegado. Mejor escríbeme a jcantor.dev@gmail.com',
     goTo: (s: string) => `→ Ver la sección ${s} abajo.`,
   },
   en: {
@@ -71,7 +71,7 @@ const TEXT = {
     no3d: 'This browser has no WebGL2: the 3D tour is not available here.',
     theme: 'Theme switched.',
     lang: 'Idioma cambiado a español.',
-    sudo: 'sudo: permission denied. Better email me at junior.cantor11@gmail.com',
+    sudo: 'sudo: permission denied. Better email me at jcantor.dev@gmail.com',
     goTo: (s: string) => `→ See the ${s} section below.`,
   },
 } as const;

@@ -59,7 +59,7 @@ const COPY = {
     home: 'Portada',
     open3d: 'Ver en 3D',
     resume: 'Hoja de vida',
-    status: 'Trabajo de grado por sustentar · Abierto a roles de software, datos e IA',
+    status: 'Noveno semestre aprobado · Software, datos y agentes de IA',
     hello: 'Hola, soy',
     viewProjects: 'Ver proyectos',
     downloadCv: 'Descargar hoja de vida',
@@ -108,7 +108,7 @@ const COPY = {
     home: 'Cover',
     open3d: 'View in 3D',
     resume: 'Resume',
-    status: 'Thesis defense pending · Open to software, data and AI roles',
+    status: '9th semester completed · Software, data and AI agents',
     hello: "Hi, I'm",
     viewProjects: 'View projects',
     downloadCv: 'Download resume',
@@ -668,7 +668,7 @@ export function ClassicPage() {
                     {t.open3d}
                   </button>
                 )}
-                <OutLink href="https://github.com/cantor11/web3D-project" locale={locale} className={SMALL_BUTTON}>
+                <OutLink href={PROFILE.repoUrl} locale={locale} className={SMALL_BUTTON}>
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.repo}
                   <span className="sr-only">: {t.thisSite}</span>

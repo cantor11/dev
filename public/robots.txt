@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://cantor11.github.io/web3D-project/sitemap.xml
+Sitemap: https://cantor11.github.io/dev/sitemap.xml

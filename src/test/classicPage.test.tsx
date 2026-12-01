@@ -36,18 +36,19 @@ describe('Classic portfolio page (no 3D)', () => {
       expect(screen.getByRole('heading', { level: 3, name: group.title.es })).toBeInTheDocument();
     }
     // Both jobs in the experience timeline
-    expect(screen.getByRole('article', { name: 'Practicante de Ingeniería de Software' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Practicante de Investigación y Desarrollo' })).toBeInTheDocument();
   });
 
   it('keeps contact one step away and leads back to the cover', () => {
     render(<ClassicPage />);
     const contact = screen.getByRole('region', { name: 'Trabajemos juntos' });
-    expect(within(contact).getByRole('link', { name: 'junior.cantor11@gmail.com' })).toHaveAttribute(
+    expect(within(contact).getByRole('link', { name: 'jcantor.dev@gmail.com' })).toHaveAttribute(
       'href',
-      'mailto:junior.cantor11@gmail.com',
+      'mailto:jcantor.dev@gmail.com',
     );
     expect(within(contact).getByRole('link', { name: /Hoja de vida/ })).toHaveAttribute('download');
-    expect(within(contact).getByText('Anderson Alban Angulo')).toBeInTheDocument();
+    expect(within(contact).getByText('Eric Blandon')).toBeInTheDocument();
+    expect(within(contact).getByText('Anderson Alban')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /volver a la portada/ }));
     expect(usePortfolioStore.getState().appPhase).toBe('landing');

@@ -66,7 +66,7 @@ describe('Assistant panel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '¿Cómo lo contacto?' }));
     expect(within(log).getByText('¿Cómo lo contacto?')).toBeTruthy();
-    expect(within(log).getAllByText(/junior\.cantor11@gmail\.com/).length).toBeGreaterThan(0);
+    expect(within(log).getAllByText(/jcantor\.dev@gmail\.com/).length).toBeGreaterThan(0);
 
     fireEvent.click(within(log).getByRole('button', { name: 'Redactar correo' }));
     expect(onCompose).toHaveBeenCalledTimes(1);

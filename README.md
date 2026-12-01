@@ -1,6 +1,6 @@
 # Portafolio Web 3D Interactivo · Junior Orlando Cantor Arévalo
 
-**En vivo:** https://cantor11.github.io/web3D-project/ (GitHub Pages) · preparado para Vercel con funciones serverless (ver "Despliegue en Vercel").
+**En vivo:** https://cantor11.github.io/dev/ (GitHub Pages) · preparado para Vercel con funciones serverless (ver "Despliegue en Vercel").
 
 ![Portada del portafolio](public/og-cover.png)
 
@@ -58,7 +58,7 @@ npm run typecheck
 npm run lint           # incluye reglas de accesibilidad (jsx-a11y)
 npm run test           # Vitest + Testing Library (jsdom)
 npm run test:coverage  # con umbral mínimo de cobertura
-npm run build:pages    # build con base /web3D-project/ para GitHub Pages
+npm run build:pages    # build con base /dev/ para GitHub Pages
 npm run check:bundle   # techos gzip por chunk y precargas de la portada
 npm run test:e2e       # Playwright + axe contra el build (después de build:pages)
 ```

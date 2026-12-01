@@ -184,18 +184,19 @@ export const PROFILE = {
     en: 'Systems Eng. · Software, data and AI',
   },
   university: 'Universidad del Valle, Cali',
-  email: 'junior.cantor11@gmail.com',
+  email: 'jcantor.dev@gmail.com',
   location: 'Cali, Colombia',
   languages: {
     es: 'Español nativo, inglés B2',
     en: 'Spanish native, English B2',
   },
   githubUrl: 'https://github.com/cantor11',
+  repoUrl: 'https://github.com/cantor11/dev',
   linkedinUrl: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
   cvPath: withBase('cv/Junior_Cantor_CV.pdf'),
   summary: {
-    es: 'Estudiante de Ingeniería de Sistemas en la Universidad del Valle, a la espera de sustentar mi trabajo de grado tras terminar mis prácticas en Uplanner. Desarrollo software full-stack, pipelines de datos con Apache Airflow y Polars, y aplicaciones de inteligencia artificial.',
-    en: 'Systems Engineering student at Universidad del Valle, awaiting my thesis defense after completing my internship at Uplanner. I build full-stack software, data pipelines with Apache Airflow and Polars, and applied AI.',
+    es: 'Estudiante de noveno semestre de Ingeniería de Sistemas en la Universidad del Valle, enfocado en el desarrollo de software, la ingeniería de datos y la integración de agentes de IA. Experiencia en soluciones full-stack, optimización de pipelines de datos y automatización de procesos bajo metodologías ágiles y estándares de calidad.',
+    en: 'Ninth-semester Systems Engineering student at Universidad del Valle focused on software development, data engineering, and AI agent integration. Experienced in full-stack solutions, data pipeline optimization, and process automation under agile methodologies and quality standards.',
   },
 };
 
@@ -217,27 +218,27 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       en: 'Junior Orlando Cantor Arévalo',
     },
     organization: {
-      es: 'Universidad del Valle (trabajo de grado por sustentar)',
-      en: 'Universidad del Valle (thesis defense pending)',
+      es: 'Universidad del Valle (noveno semestre aprobado)',
+      en: 'Universidad del Valle (9th semester completed)',
     },
     period: { es: 'Cali, Colombia', en: 'Cali, Colombia' },
     summary: PROFILE.summary,
     highlights: {
       es: [
-        'Desarrollo de servicios backend y aplicaciones web con Python (FastAPI, Django) y TypeScript (React, Angular).',
-        'Migración y optimización de flujos ETL en Apache Airflow con procesamiento columnar en Polars y Pandas.',
-        'Contenerización y despliegue en AWS y GCP usando Docker, Kubernetes, GitHub Actions y Jenkins.',
-        'Modelado espacial e interfaces interactivas WebGL2 con Three.js y React Three Fiber.',
+        'Desarrollo full-stack y de algoritmos e integración de agentes de IA con Python (FastAPI, Django) y JavaScript/TypeScript (React, Angular).',
+        'Ingeniería de datos y optimización de pipelines ETL/ELT en Apache Airflow, dbt, Polars, Pandas y Databricks.',
+        'Infraestructura Cloud y DevOps en AWS y GCP con Docker, Kubernetes y CI/CD en GitHub Actions y Jenkins.',
+        'Desarrollo Web 3D con Three.js y React Three Fiber, fundamentos UX/UI, SCRUM y Spec-Driven Development.',
       ],
       en: [
-        'Backend services and web interfaces in Python (FastAPI, Django) and TypeScript (React, Angular).',
-        'ETL pipeline migration and tuning on Apache Airflow using Polars and Pandas.',
-        'Containerized deployments on AWS and GCP with Docker, Kubernetes, GitHub Actions, and Jenkins.',
-        'Interactive WebGL2 scenes built with Three.js and React Three Fiber.',
+        'Full-stack development, algorithms, and AI agent integration using Python (FastAPI, Django) and JavaScript/TypeScript (React, Angular).',
+        'Data engineering and ETL/ELT pipeline optimization with Apache Airflow, dbt, Polars, Pandas, and Databricks.',
+        'Cloud and DevOps on AWS and GCP using Docker, Kubernetes, and CI/CD with GitHub Actions and Jenkins.',
+        'Web 3D development with Three.js and React Three Fiber, UX/UI fundamentals, SCRUM, and Spec-Driven Development.',
       ],
     },
     highlightsTitle: { es: 'Líneas de trabajo', en: 'Lines of work' },
-    stack: ['Python', 'TypeScript', 'React', 'Three.js', 'Apache Airflow', 'Polars', 'AWS', 'GCP'],
+    stack: ['Python', 'TypeScript', 'React', 'Three.js', 'Apache Airflow', 'Polars', 'AI Agents', 'AWS', 'GCP'],
     sceneContext: {
       es: 'Escritorio de ingeniería con monitor de código, pantalla de telemetría sobre su propio poste, torre ventilada, teclado por filas, lámpara de arquitecto y una pila de libros de estudio.',
       en: 'Engineering desk with a code monitor, a telemetry display on its own post, a vented tower, row-by-row keyboard, architect lamp and a stack of study books.',
@@ -245,7 +246,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     facts: [
       {
         label: { es: 'Nivel académico', en: 'Academic status' },
-        value: { es: 'Trabajo de grado por sustentar', en: 'Thesis defense pending' },
+        value: { es: 'Noveno semestre aprobado', en: '9th semester completed' },
       },
       {
         label: { es: 'Idiomas', en: 'Languages' },
@@ -253,7 +254,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'Áreas de trabajo', en: 'Focus areas' },
-        value: { es: 'Datos, Full-Stack y Web 3D', en: 'Data, Full-Stack & Web 3D' },
+        value: { es: 'Software, Datos y Agentes de IA', en: 'Software, Data & AI Agents' },
       },
     ],
     focusCameraPosition: [0, 2.55, 5.2],
@@ -262,8 +263,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       {
         label: { es: 'Descargar hoja de vida (PDF)', en: 'Download resume (PDF)' },
         href: withBase('cv/Junior_Cantor_CV.pdf'),
-        external: true,
         primary: true,
+        external: true,
       },
       {
         label: { es: 'LinkedIn', en: 'LinkedIn' },
@@ -285,35 +286,35 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
   'uplanner-rack': {
     id: 'uplanner-rack',
     stationId: 'experiencia',
-    category: { es: 'Experiencia laboral · Datos', en: 'Work experience · Data' },
+    category: { es: 'Experiencia laboral · I+D y Datos', en: 'Work experience · R&D & Data' },
     actionLabel: { es: 'Ficha Uplanner', en: 'Uplanner dossier' },
     title: {
-      es: 'Practicante de Ingeniería de Software',
-      en: 'Software Engineering Intern',
+      es: 'Practicante de Investigación y Desarrollo',
+      en: 'Research & Development Intern',
     },
     organization: { es: 'Uplanner', en: 'Uplanner' },
-    period: { es: 'May 2026 a Dic 2026 · Prácticas finalizadas', en: 'May 2026 to Dec 2026 · Internship completed' },
+    period: { es: 'May 2026 a Nov 2026', en: 'May 2026 to Nov 2026' },
     summary: {
-      es: 'Prácticas en infraestructura de datos y aplicaciones internas: migré procesos ETL heredados a DAGs orquestados en Apache Airflow con ejecución sobre Polars y validación automática de paridad.',
-      en: 'Internship on internal data infrastructure and corporate web tools: I migrated legacy ETL jobs into orchestrated Apache Airflow DAGs powered by Polars with automated data parity checks.',
+      es: 'Prácticas de Investigación y Desarrollo en algoritmos, agentes de IA, soluciones full-stack y pipelines ETL en Apache Airflow con Polars para validación, modelado y aplicaciones en Streamlit.',
+      en: 'Research and Development internship building algorithms, AI agents, full-stack solutions, and Apache Airflow ETL pipelines with Polars for data validation, modeling, and Streamlit apps.',
     },
     highlights: {
       es: [
-        'Migración y optimización de pipelines ETL a Apache Airflow utilizando Polars.',
-        'Desarrollo de flujos automatizados para validación y auditoría de paridad de datos.',
-        'Modelado de datos, migración de esquemas y gestión de reglas de negocio.',
-        'Implementación y auditoría técnica de aplicaciones web en entorno corporativo.',
-        'Construcción de interfaces analíticas en Streamlit a partir de mockups funcionales.',
+        'Desarrollo de algoritmos, agentes de IA y soluciones full-stack.',
+        'Migración y optimización de pipelines ETL a Airflow con Polars.',
+        'Implementación de flujos para validación y auditoría de datos.',
+        'Modelado de datos, migración de esquemas y gestión de reglas.',
+        'Construcción de aplicaciones web e interfaces en Streamlit.',
       ],
       en: [
-        'Migration and optimization of ETL pipelines into Apache Airflow using Polars.',
-        'Automated data parity validation and auditing workflows across sources.',
-        'Data modeling, schema migrations, and governance rule maintenance.',
-        'Implementation and technical auditing of internal web applications.',
-        'Analytical Streamlit interfaces translated from functional UI mockups.',
+        'Development of algorithms, AI agents, and full-stack solutions.',
+        'Migration and optimization of ETL pipelines to Apache Airflow with Polars.',
+        'Implementation of workflows for data validation and auditing.',
+        'Data modeling, schema migrations, and business rules governance.',
+        'Construction of web applications and interactive interfaces in Streamlit.',
       ],
     },
-    stack: ['Apache Airflow', 'Polars', 'Python', 'SQL / NoSQL', 'Streamlit', 'ETL/ELT'],
+    stack: [{ es: 'Agentes de IA', en: 'AI Agents' }, 'Apache Airflow', 'Polars', 'Python', 'SQL / NoSQL', 'Streamlit', 'ETL/ELT'],
     sceneContext: {
       es: 'Rack con una cuchilla por tarea del pipeline, consola de Streamlit sostenida por su poste y una unidad de paridad con columnas idénticas de origen y destino, unidas por ductos GLSL.',
       en: 'Rack with one blade per pipeline task, a Streamlit console on its post and a parity unit with identical source and target columns, linked by GLSL conduits.',
@@ -352,16 +353,16 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     highlights: {
       es: [
-        'Desarrollo de aplicación móvil para registro, seguimiento y gestión de pedidos.',
-        'Integración con backend existente mediante consumo y sincronización de APIs REST.',
-        'Diseño de interfaz de usuario responsiva y flujo de autenticación segura.',
-        'Pruebas funcionales en equipo y acompañamiento hasta el despliegue en producción.',
+        'Arquitectura y desarrollo de app móvil para gestión de pedidos.',
+        'Integración de servicios y sincronización mediante APIs REST.',
+        'Diseño de interfaz UX/UI y flujos de autenticación segura.',
+        'Aseguramiento de calidad (QA) y despliegue a producción.',
       ],
       en: [
-        'Built mobile application for order registration, tracking, and lifecycle management.',
-        'Integrated with existing backend services through RESTful API synchronization.',
-        'Implemented responsive UI flows alongside authenticated access control.',
-        'Participated in functional QA cycles through production release.',
+        'Architecture and development of a mobile app for order management.',
+        'Service integration and synchronization through REST APIs.',
+        'UX/UI interface design and secure authentication flows.',
+        'Quality assurance (QA) and production deployment.',
       ],
     },
     stack: [
@@ -474,23 +475,23 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     highlights: {
       es: [
-        '2026 · Ingeniería de Sistemas (trabajo de grado por sustentar) en Universidad del Valle.',
-        '2026 · Inteligencia Artificial (Samsung Innovation Campus) en Universidad del Rosario.',
+        '2026 · Ingeniería de Sistemas (Noveno semestre aprobado) en Universidad del Valle.',
+        '2026 · Inteligencia Artificial - Samsung Innovation Campus en Universidad del Rosario.',
         '2026 · Bootcamp en Análisis de Datos en MinTIC (TalentoTech).',
-        '2026 · Track Qversity (más de 20 cursos) en DataCamp.',
-        '2025 · Cloud Foundations y Data Engineering en AWS Academy.',
+        '2026 · Track Qversity: 20+ Cursos en DataCamp.',
+        '2025 · Cloud Foundations & Data Engineering en AWS Academy.',
         '2024 · Fundamentos de Computación en la Nube GCP en Universidad del Valle.',
         '2023 · Lenguaje de Programación JavaScript en Universidad Distrital Francisco José de Caldas.',
-        '2023 · Fundamentos de Programación para Aplicaciones Móviles en Alcaldía de Santiago de Cali.',
+        '2023 · Fund. de Programación para Aplicaciones Móviles en Alcaldía de Santiago de Cali.',
         '2022 · Fundamentos en Analítica de Datos en Correlation One.',
         '2021 · Fundamentos de Programación en Universidad Tecnológica de Pereira.',
       ],
       en: [
-        '2026 · Systems Engineering (thesis defense pending) at Universidad del Valle.',
-        '2026 · Artificial Intelligence (Samsung Innovation Campus) at Universidad del Rosario.',
+        '2026 · Systems Engineering (9th semester completed) at Universidad del Valle.',
+        '2026 · Artificial Intelligence - Samsung Innovation Campus at Universidad del Rosario.',
         '2026 · Data Analytics Bootcamp at MinTIC (TalentoTech).',
-        '2026 · Qversity Track (20+ courses) on DataCamp.',
-        '2025 · Cloud Foundations and Data Engineering at AWS Academy.',
+        '2026 · Track Qversity: 20+ Courses on DataCamp.',
+        '2025 · Cloud Foundations & Data Engineering at AWS Academy.',
         '2024 · GCP Cloud Computing Foundations at Universidad del Valle.',
         '2023 · JavaScript Programming Language at Universidad Distrital Francisco José de Caldas.',
         '2023 · Mobile Application Programming Foundations at Alcaldía de Santiago de Cali.',
@@ -585,7 +586,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     links: [
       {
         label: { es: 'Ver repositorio en GitHub', en: 'View repository on GitHub' },
-        href: 'https://github.com/cantor11/web3D-project',
+        href: 'https://github.com/cantor11/dev',
         external: true,
         primary: true,
       },
@@ -808,14 +809,14 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     highlights: {
       es: [
-        'Anderson Alban Angulo · Software Analyst en Global System Solutions.',
-        'Jhonny Esteban Cantor · Implementation Analyst en Double V Partners.',
-        'Christian Hoyos Salazar · Front-End Developer en Smarthink Consulting Group.',
+        'Eric Blandon · Staff Research Scientist en Uplanner.',
+        'Anderson Alban · Software Analyst en Global System Solutions.',
+        'Christian Hoyos · Front-End Developer en Red Colsa.',
       ],
       en: [
-        'Anderson Alban Angulo · Software Analyst at Global System Solutions.',
-        'Jhonny Esteban Cantor · Implementation Analyst at Double V Partners.',
-        'Christian Hoyos Salazar · Front-End Developer at Smarthink Consulting Group.',
+        'Eric Blandon · Staff Research Scientist at Uplanner.',
+        'Anderson Alban · Software Analyst at Global System Solutions.',
+        'Christian Hoyos · Front-End Developer at Red Colsa.',
       ],
     },
     highlightsFooterNote: {
@@ -834,8 +835,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'Correo', en: 'Email' },
-        value: { es: 'junior.cantor11@gmail.com', en: 'junior.cantor11@gmail.com' },
-        href: 'mailto:junior.cantor11@gmail.com',
+        value: { es: 'jcantor.dev@gmail.com', en: 'jcantor.dev@gmail.com' },
+        href: 'mailto:jcantor.dev@gmail.com',
         copyable: true,
       },
       {
@@ -860,7 +861,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         external: true,
       },
       {
-        label: { es: 'Descargar CV (PDF)', en: 'Download resume (PDF)' },
+        label: { es: 'Hoja de vida (PDF)', en: 'Resume (PDF)' },
         href: withBase('cv/Junior_Cantor_CV.pdf'),
         external: true,
       },
@@ -898,12 +899,12 @@ export const SKILL_GROUPS: { id: string; title: LocalizedText; items: string[] }
   {
     id: 'cloud',
     title: { es: 'Nube, DevOps e IA', en: 'Cloud, DevOps and AI' },
-    items: ['AWS', 'GCP', 'Docker', 'Kubernetes', 'GitHub Actions', 'Jenkins', 'Machine Learning', 'NLP'],
+    items: ['AWS', 'GCP', 'Docker', 'Kubernetes', 'GitHub Actions', 'Jenkins', 'Machine Learning', 'NLP', 'AI Agents'],
   },
   {
     id: 'web3d',
     title: { es: 'Web 3D y UX/UI', en: 'Web 3D and UX/UI' },
-    items: ['Three.js', 'React Three Fiber', 'GLSL', 'WebGPU / TSL', 'Fundamentos UX/UI'],
+    items: ['Three.js', 'React Three Fiber', 'GLSL', 'WebGPU / TSL', 'UX/UI'],
   },
   {
     id: 'methods',

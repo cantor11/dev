@@ -122,7 +122,9 @@ describe('Portfolio spatial configuration & state machine', () => {
     expect(getStationFromHash('#experiencia')).toBe('experiencia');
     expect(getStationFromHash('#invalid')).toBeNull();
 
-    expect(PROFILE.email).toBe('junior.cantor11@gmail.com');
+    expect(PROFILE.email).toBe('jcantor.dev@gmail.com');
+    expect(PROFILE.cvUrls.es).toContain('drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2');
+    expect(PROFILE.cvUrls.en).toContain('drive.google.com/file/d/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2');
     expect(PROFILE.linkedinUrl).toBe('https://www.linkedin.com/in/junior-cantor-arevalo/');
     expect(
       NODE_DETAILS['contact-terminal'].links?.some(

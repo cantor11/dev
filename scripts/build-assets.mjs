@@ -175,21 +175,21 @@ function renderContactCvSvg() {
     <line x1="58" y1="214" x2="582" y2="214" stroke="#161513" stroke-width="2"/>
 
     <text x="58" y="262" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">EXPERIENCIA PROFESIONAL</text>
-    <text x="58" y="298" fill="#161513" font-family="sans-serif" font-size="20" font-weight="600">Uplanner · Practicante de Ingeniería de Software</text>
-    <text x="58" y="326" fill="#57524A" font-family="monospace" font-size="15">Apache Airflow · Polars · Parity Audit · Streamlit</text>
+    <text x="58" y="298" fill="#161513" font-family="sans-serif" font-size="19" font-weight="600">Uplanner · Practicante de Investigación y Desarrollo</text>
+    <text x="58" y="326" fill="#57524A" font-family="monospace" font-size="15">Agentes de IA · Airflow · Polars · Streamlit</text>
 
-    <text x="58" y="380" fill="#161513" font-family="sans-serif" font-size="20" font-weight="600">Global System Solutions · Desarrollador Móvil</text>
-    <text x="58" y="408" fill="#57524A" font-family="monospace" font-size="15">Gestión de pedidos · APIs REST · Auth · QA</text>
+    <text x="58" y="380" fill="#161513" font-family="sans-serif" font-size="20" font-weight="600">Global System Solutions · Servicios profesionales</text>
+    <text x="58" y="408" fill="#57524A" font-family="monospace" font-size="15">App móvil de pedidos · APIs REST · Auth · QA</text>
     <line x1="58" y1="444" x2="582" y2="444" stroke="#D5CEBF" stroke-width="2"/>
 
     <text x="58" y="492" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">FORMACIÓN Y COMPETENCIAS</text>
     <text x="58" y="528" fill="#161513" font-family="sans-serif" font-size="18">Universidad del Valle (9.º semestre aprobado)</text>
     <text x="58" y="560" fill="#57524A" font-family="sans-serif" font-size="17">Python · TypeScript · React · Three.js · Docker · AWS · GCP</text>
-    <text x="58" y="594" fill="#57524A" font-family="sans-serif" font-size="17">10 certificaciones verificables (2021 a 2026)</text>
+    <text x="58" y="594" fill="#57524A" font-family="sans-serif" font-size="17">10 formaciones y certificaciones (2021 a 2026)</text>
     <line x1="58" y1="636" x2="582" y2="636" stroke="#D5CEBF" stroke-width="2"/>
 
     <text x="58" y="684" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">CONTACTO DIRECTO</text>
-    <text x="58" y="722" fill="#161513" font-family="monospace" font-size="19" font-weight="600">junior.cantor11@gmail.com</text>
+    <text x="58" y="722" fill="#161513" font-family="monospace" font-size="19" font-weight="600">jcantor.dev@gmail.com</text>
     <text x="58" y="758" fill="#57524A" font-family="monospace" font-size="16">linkedin.com/in/junior-cantor-arevalo</text>
     <text x="58" y="794" fill="#57524A" font-family="monospace" font-size="15">github.com/cantor11 · Remoto / Híbrido</text>
     <text x="58" y="826" fill="#57524A" font-family="monospace" font-size="14">Teléfono directo y referencias en CV PDF</text>
@@ -1075,9 +1075,9 @@ async function generateOgCoverCard() {
 
     <g transform="translate(96, 356)">
       <rect width="312" height="124" rx="6" fill="#1E1D1A" stroke="#34312B" stroke-width="2"/>
-      <text x="24" y="42" fill="#EB8647" font-family="monospace" font-size="15">01 EXPERIENCIA EN DATOS</text>
+      <text x="24" y="42" fill="#EB8647" font-family="monospace" font-size="15">01 I+D Y DATOS</text>
       <text x="24" y="76" fill="#F3EFE6" font-family="sans-serif" font-size="22" font-weight="600">Uplanner</text>
-      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">Airflow · Polars · Streamlit</text>
+      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">Agentes IA · Airflow · Polars</text>
     </g>
 
     <g transform="translate(444, 356)">
@@ -1094,7 +1094,7 @@ async function generateOgCoverCard() {
       <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">React · Three.js · AWS · GCP</text>
     </g>
 
-    <text x="96" y="542" fill="#B5AFA4" font-family="monospace" font-size="17">linkedin.com/in/junior-cantor-arevalo · github.com/cantor11 · junior.cantor11@gmail.com</text>
+    <text x="96" y="542" fill="#B5AFA4" font-family="monospace" font-size="17">linkedin.com/in/junior-cantor-arevalo · github.com/cantor11 · jcantor.dev@gmail.com</text>
   </svg>`;
 
   await sharp(Buffer.from(ogSvg))

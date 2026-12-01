@@ -24,9 +24,9 @@ test.describe('2D cover', () => {
     await page.goto('./');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Junior\s*Cantor/);
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'junior.cantor11@gmail.com' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: 'jcantor.dev@gmail.com' })).toHaveAttribute(
       'href',
-      'mailto:junior.cantor11@gmail.com',
+      'mailto:jcantor.dev@gmail.com',
     );
     await expect(page.getByRole('link', { name: /Descargar hoja de vida/ })).toHaveAttribute('download', /\.pdf$/);
     await expectNoAxeViolations(page);

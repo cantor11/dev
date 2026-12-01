@@ -39,7 +39,7 @@ export const LANDING_COPY = {
     },
     {
       label: { es: 'Actualidad', en: 'Currently' },
-      value: { es: 'Trabajo de grado por sustentar', en: 'Thesis defense pending' },
+      value: { es: 'Noveno semestre aprobado', en: '9th semester completed' },
     },
   ] satisfies { label: LocalizedText; value: LocalizedText }[],
 } as const;
