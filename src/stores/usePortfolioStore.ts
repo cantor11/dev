@@ -68,6 +68,10 @@ export interface PortfolioState {
   startArcade: () => void;
   exitArcade: () => void;
   setArcadeHud: (hud: Partial<ArcadeHud>) => void;
+  /** GSS physics demo: orders dropped into the tray during this visit. */
+  ordersPlaced: number;
+  placeOrder: () => void;
+  resetOrders: () => void;
   enterPortfolio: (section?: StationId) => void;
   navigateTo: (
     section: StationId,
@@ -180,6 +184,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   dracoInitMs: null,
   raycastTimeMs: 0,
   arcadeActive: false,
+  ordersPlaced: 0,
   arcadeHud: { phase: 'ready', score: 0, best: typeof window === 'undefined' ? 0 : readArcadeBest() },
 
   startArcade: () => {
@@ -191,6 +196,12 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       initialModalView: 'overview',
       arcadeHud: { ...get().arcadeHud, phase: 'ready', score: 0 },
     });
+  },
+
+  placeOrder: () => set({ ordersPlaced: get().ordersPlaced + 1 }),
+
+  resetOrders: () => {
+    if (get().ordersPlaced !== 0) set({ ordersPlaced: 0 });
   },
 
   exitArcade: () => {

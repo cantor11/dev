@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { GlbModel } from '@/components/canvas/GlbModel';
@@ -10,9 +10,20 @@ import { studioUniforms } from '@/shaders/studioSurface';
 import { StationLabel } from '@/pages/portfolio/world/StationLabel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
+/** Rapier and its WASM load only after the first "Registrar pedido". */
+const OrderDrop = lazy(() => import('@/pages/portfolio/world/gss/OrderDrop'));
+
 export function ExperienceDiorama() {
   const station = getStationById('experiencia');
   const locale = usePortfolioStore((s) => s.locale);
+  const ordersPlaced = usePortfolioStore((s) => s.ordersPlaced);
+  const isHere = usePortfolioStore((s) => s.currentSection === 'experiencia');
+  const resetOrders = usePortfolioStore((s) => s.resetOrders);
+
+  // Leaving the station unmounts the physics world, so the count starts over
+  useEffect(() => {
+    if (!isHere) resetOrders();
+  }, [isHere, resetOrders]);
 
   const pulseMatPrimary = useRef<THREE.ShaderMaterial>(null);
   const pulseMatSecondary = useRef<THREE.ShaderMaterial>(null);
@@ -140,6 +151,12 @@ export function ExperienceDiorama() {
           />
         </mesh>
       </group>
+
+      {ordersPlaced > 0 && isHere && (
+        <Suspense fallback={null}>
+          <OrderDrop />
+        </Suspense>
+      )}
 
       <StationLabel
         position={[-1.45, 2.86, -0.15]}

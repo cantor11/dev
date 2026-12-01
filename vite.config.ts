@@ -39,6 +39,10 @@ export default defineConfig({
           }
           // The WebGPU build (TSL lab) is a separate, on-demand chunk
           if (id.includes('node_modules/three/build/three.webgpu')) return 'three-webgpu';
+          // Rapier (WASM inlined) only loads when the GSS order drop is opened
+          if (id.includes('node_modules/@react-three/rapier/') || id.includes('node_modules/@dimforge/')) {
+            return 'physics-rapier';
+          }
           if (id.includes('node_modules/three/')) return 'three-core';
           if (
             id.includes('node_modules/@react-three/') ||

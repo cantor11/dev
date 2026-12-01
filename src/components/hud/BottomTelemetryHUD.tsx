@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Mail, MessageSquare } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Mail, MessageSquare, PackagePlus } from 'lucide-react';
 import {
   getStationById,
   NODE_DETAILS,
@@ -18,6 +18,8 @@ export function BottomTelemetryHUD() {
   const selectNode = usePortfolioStore((s) => s.selectNode);
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
   const startArcade = usePortfolioStore((s) => s.startArcade);
+  const ordersPlaced = usePortfolioStore((s) => s.ordersPlaced);
+  const placeOrder = usePortfolioStore((s) => s.placeOrder);
 
   const station = getStationById(targetSection || currentSection);
 
@@ -92,6 +94,33 @@ export function BottomTelemetryHUD() {
               </button>
             );
           })}
+
+          {station.id === 'experiencia' && (
+            <button
+              type="button"
+              onClick={placeOrder}
+              disabled={currentSection !== 'experiencia'}
+              aria-describedby="orders-status"
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control disabled:opacity-50"
+            >
+              <PackagePlus className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <span>{locale === 'es' ? 'Registrar pedido' : 'Place order'}</span>
+              {ordersPlaced > 0 && (
+                <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                  {String(ordersPlaced).padStart(2, '0')}
+                </span>
+              )}
+            </button>
+          )}
+          {station.id === 'experiencia' && (
+            <span id="orders-status" className="sr-only" aria-live="polite">
+              {ordersPlaced > 0
+                ? locale === 'es'
+                  ? `${ordersPlaced} pedidos registrados. Haz clic en un paquete para empujarlo.`
+                  : `${ordersPlaced} orders placed. Click a parcel to push it.`
+                : ''}
+            </span>
+          )}
 
           {station.id === 'sobre-mi' && (
             <button
