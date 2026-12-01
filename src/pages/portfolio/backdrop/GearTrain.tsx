@@ -46,8 +46,9 @@ function gearGeometry(teeth: number, holeRadius: number): THREE.BufferGeometry {
 }
 
 /**
- * Open gear train on the left flank: a 20-tooth driver turns two 10-tooth
- * pinions, and one pinion drives a 14-tooth idler. Every wheel is phased from
+ * Open gear train on the left flank, floating free against the sky (no
+ * backing plate): a 20-tooth driver turns two 10-tooth pinions, and one
+ * pinion drives a 14-tooth idler. Every wheel is phased from
  * its driver (see utils/gears) so the teeth really mesh while they turn.
  */
 export function GearTrain({
@@ -77,16 +78,14 @@ export function GearTrain({
     return { pinions, idler };
   }, []);
 
-  const geo = useMemo(() => {
-    const plate = new THREE.BoxGeometry(15.2, 9.2, 0.3);
-    plate.translate(1.1, -0.45, -0.55);
-    return {
+  const geo = useMemo(
+    () => ({
       driver: gearGeometry(DRIVER_TEETH, 0.45),
       pinion: gearGeometry(PINION_TEETH, 0.25),
       idler: gearGeometry(IDLER_TEETH, 0.32),
-      plate,
-    };
-  }, []);
+    }),
+    [],
+  );
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const pose = (driverAngle: number) => {
@@ -129,9 +128,6 @@ export function GearTrain({
 
   return (
     <group position={position} rotation-y={rotationY} scale={scale} name="backdrop-gears">
-      <mesh geometry={geo.plate}>
-        <meshStandardMaterial color={isDark ? '#1f1d1a' : '#cfc7b8'} metalness={0.3} roughness={0.7} />
-      </mesh>
       <mesh ref={driverRef} geometry={geo.driver}>
         <meshStandardMaterial color={isDark ? '#b8683a' : '#a65a2e'} metalness={0.6} roughness={0.38} />
       </mesh>
