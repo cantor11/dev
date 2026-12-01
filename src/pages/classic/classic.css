@@ -604,3 +604,13 @@
 :root[data-motion='reduced'] .classic-terminal__caret {
   animation: none;
 }
+
+/* Contact form honeypot: off-screen, not display:none (some bots skip hidden inputs) */
+.classic-honeypot {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
