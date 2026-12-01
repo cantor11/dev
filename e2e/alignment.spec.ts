@@ -1,5 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
+// Force Chromium smooth scrolling across platforms so Windows matches Linux CI
+test.use({ launchOptions: { args: ['--enable-smooth-scrolling'] } });
+
 /**
  * Layout guard for the 2D body (cover and the version without 3D). It measures
  * the rendered page instead of comparing screenshots, so it survives copy and
@@ -225,15 +228,28 @@ async function openClassic(page: Page, goto = true) {
   if (goto) await page.goto('./');
   await page.getByRole('button', { name: /^(Ver sin 3D|View without 3D)$/ }).click();
   await expect(page.locator('#clasica-contacto-title')).toBeVisible();
-  // Walk the scroller once so every reveal has run before measuring
+  // Walk the scroller once with instant jumps so smooth scroll never swallows
+  // programmatic steps and IntersectionObserver marks every .reveal block
   await page.evaluate(async () => {
-    const scroller = document.querySelector('.classic');
+    const scroller = document.querySelector<HTMLElement>('.classic');
     if (!scroller) return;
-    for (let y = 0; y <= scroller.scrollHeight; y += 600) {
-      scroller.scrollTop = y;
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+    const step = Math.max(240, Math.floor(scroller.clientHeight * 0.6));
+    const waitFrames = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const previousBehavior = scroller.style.scrollBehavior;
+    scroller.style.scrollBehavior = 'auto';
+    try {
+      for (let y = 0; y < scroller.scrollHeight; y += step) {
+        scroller.scrollTo({ top: y, behavior: 'instant' });
+        await waitFrames();
+      }
+      scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
+      await waitFrames();
+      scroller.scrollTo({ top: 0, behavior: 'instant' });
+      await waitFrames();
+    } finally {
+      scroller.style.scrollBehavior = previousBehavior;
     }
-    scroller.scrollTop = 0;
   });
 }
 
@@ -263,5 +279,14 @@ test('the same holds in English and in the light theme', async ({ page }) => {
   await expect(page.getByRole('button', { name: /View portfolio|Ver portafolio/ })).toBeVisible();
   await expectAligned(page);
   await openClassic(page, false);
+  await expectAligned(page);
+});
+
+test('version without 3D settles and aligns with full motion enabled', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('jc-portfolio-motion', 'on');
+  });
+  await openClassic(page);
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'full');
   await expectAligned(page);
 });

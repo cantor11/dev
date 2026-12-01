@@ -19,7 +19,9 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}${BASE}`,
     locale: 'es-CO',
-    reducedMotion: 'reduce',
+    contextOptions: {
+      reducedMotion: 'reduce',
+    },
     trace: 'retain-on-failure',
   },
   webServer: {
