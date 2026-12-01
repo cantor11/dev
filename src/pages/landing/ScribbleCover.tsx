@@ -13,7 +13,9 @@ import {
 
 /** Technical-pen copper line drawn along the centre of the graphite ribbon. */
 const LINE_COLOR = '#eb8647';
-const REDUCED_MOTION_FADE_MS = 520;
+const REDUCED_MOTION_FADE_MS = 700;
+/** With reduced motion the finished scribble is held still before it fades. */
+const REDUCED_MOTION_HOLD_MS = 650;
 
 interface ScribbleCoverProps {
   direction: ScribbleDirection;
@@ -105,14 +107,20 @@ export function ScribbleCover({
       // Reduced motion: no travelling stroke, the cover simply fades away
       const root = rootRef.current;
       if (direction === 'uncover' && root) {
-        root.style.transition = `opacity ${REDUCED_MOTION_FADE_MS}ms ease-out`;
-        root.style.opacity = '0';
-        const id = window.setTimeout(() => {
+        // The cover stays readable for a moment (no motion), then cross-fades
+        const holdId = window.setTimeout(() => {
+          root.style.transition = `opacity ${REDUCED_MOTION_FADE_MS}ms ease-out`;
+          root.style.opacity = '0';
+        }, REDUCED_MOTION_HOLD_MS);
+        const doneId = window.setTimeout(() => {
           stateRef.current = { progress: 1, holdLeftMs: 0, markOpacity: 0 };
           paint(stateRef.current);
           onSettledRef.current(direction);
-        }, REDUCED_MOTION_FADE_MS);
-        return () => window.clearTimeout(id);
+        }, REDUCED_MOTION_HOLD_MS + REDUCED_MOTION_FADE_MS);
+        return () => {
+          window.clearTimeout(holdId);
+          window.clearTimeout(doneId);
+        };
       }
       stateRef.current = {
         progress: direction === 'uncover' ? 1 : 0,

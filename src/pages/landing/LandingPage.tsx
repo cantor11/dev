@@ -94,7 +94,9 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
 
   const enter = (station?: StationId) => {
     if (direction === 'cover') return;
-    pendingStationRef.current = station ?? targetSection;
+    // The main call to action always starts the tour at Sobre Mi; the station
+    // links of the footer still jump straight to their station
+    pendingStationRef.current = station ?? 'sobre-mi';
     onEnterIntent?.();
     onPrefetch();
     if (readPrefersReducedMotion()) {
