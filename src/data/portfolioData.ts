@@ -203,6 +203,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Interactive WebGL2 scenes built with Three.js and React Three Fiber.',
       ],
     },
+    highlightsTitle: { es: 'Líneas de trabajo', en: 'Lines of work' },
     stack: ['Python', 'TypeScript', 'React', 'Three.js', 'Apache Airflow', 'Polars', 'AWS', 'GCP'],
     sceneContext: {
       es: 'Escritorio de ingeniería con monitor de código, pantalla de telemetría sobre su propio poste, torre ventilada, teclado por filas, lámpara de arquitecto y una pila de libros de estudio.',
@@ -226,11 +227,6 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     focusCameraTarget: [0, 1.15, 0],
     links: [
       {
-        label: { es: 'Jugar en el PC', en: 'Play on the PC' },
-        href: '#sobre-mi',
-        action: 'play-arcade',
-      },
-      {
         label: { es: 'Descargar hoja de vida (PDF)', en: 'Download resume (PDF)' },
         href: withBase('cv/Junior_Cantor_CV.pdf'),
         external: true,
@@ -245,6 +241,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         label: { es: 'GitHub', en: 'GitHub' },
         href: 'https://github.com/cantor11',
         external: true,
+      },
+      {
+        label: { es: 'Jugar en el PC', en: 'Play on the PC' },
+        href: '#sobre-mi',
+        action: 'play-arcade',
       },
     ],
   },
@@ -466,7 +467,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     facts: [
       {
         label: { es: 'Registros', en: 'Records' },
-        value: { es: '10 certificaciones verificables', en: '10 verifiable credentials' },
+        value: { es: '10 formaciones, 2021 a 2026', en: '10 programs, 2021 to 2026' },
       },
       {
         label: { es: 'Especialización', en: 'Specialization' },
@@ -474,7 +475,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'DataCamp Qversity', en: 'DataCamp Qversity' },
-        value: { es: 'Más de 20 cursos aprobados', en: '20+ completed courses' },
+        value: { es: 'Más de 20 cursos', en: '20+ courses' },
       },
     ],
     focusCameraPosition: [-14, 2.6, 3.6],
@@ -507,6 +508,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Topología achaflanada low-poly, desplegado UV2 propio y oclusión ambiental horneada por modelo en el pipeline de build.',
         'Extensión GLSL de los materiales PBR: revelado de construcción, escaneo al pasar el cursor y LEDs con ritmo propio.',
         'Laboratorio WebGPU con los shaders portados a TSL, con respaldo automático a WebGL2.',
+        'Física con Rapier cargada bajo demanda, un juego propio en canvas sobre el monitor y un asistente con respuestas predefinidas.',
       ],
       en: [
         'Orbital controls constrained between 15 and 85 degrees (damping 0.05) paired with adaptive GSAP camera flights.',
@@ -516,9 +518,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Chamfered low-poly topology, custom UV2 unwrapping and per-model baked ambient occlusion in the build pipeline.',
         'GLSL extension of the PBR materials: construction reveal, hover scan band and LEDs with their own rhythm.',
         'WebGPU lab with the shaders ported to TSL and an automatic WebGL2 fallback.',
+        'Rapier physics loaded on demand, an original canvas game on the monitor and an assistant with predefined answers.',
       ],
     },
-    stack: ['React 18', 'TypeScript', 'R3F', 'Three.js', 'GSAP', 'GLSL', 'TSL', 'WebGPU', 'gltf-transform', 'DRACO'],
+    highlightsTitle: { es: 'Decisiones técnicas', en: 'Technical decisions' },
+    stack: ['React 18', 'TypeScript', 'R3F', 'Three.js', 'GSAP', 'GLSL', 'TSL', 'WebGPU', 'Rapier', 'gltf-transform', 'DRACO'],
     sceneContext: {
       es: 'Escultura poliédrica sobre un soporte cardán cuyos anillos giran en tiempo real, más rápido al pasar el cursor.',
       en: 'Faceted polyhedral piece on a gimbal cradle whose rings turn in real time, faster on hover.',
@@ -526,11 +530,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     facts: [
       {
         label: { es: 'Presupuesto de malla', en: 'Polygon budget' },
-        value: { es: '1.8k a 4.1k tris por modelo', en: '1.8k to 4.1k tris per model' },
+        value: { es: '2.0k a 4.3k tris por modelo', en: '2.0k to 4.3k tris per model' },
       },
       {
         label: { es: 'Compresión GLB', en: 'GLB compression' },
-        value: { es: 'DRACO + WebP (>85% ahorro)', en: 'DRACO + WebP (>85% smaller)' },
+        value: { es: 'DRACO + WebP (más de 90% menos)', en: 'DRACO + WebP (over 90% smaller)' },
       },
       {
         label: { es: 'AO horneado', en: 'Baked AO' },
@@ -583,6 +587,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Reproducible Docker environments alongside CI/CD pipelines in GitHub Actions and Jenkins.',
       ],
     },
+    highlightsTitle: { es: 'Decisiones técnicas', en: 'Technical decisions' },
     stack: ['Python', 'Polars', 'Apache Airflow', 'FastAPI', 'Docker', 'PostgreSQL', 'Redis'],
     sceneContext: {
       es: 'Ensamblaje modular derecho de tres etapas conectadas por tuberías de cobre que ilustra ingesta, transformación y entrega API.',
@@ -666,11 +671,6 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     focusCameraTarget: [-10.5, 1.18, -14.5],
     links: [
       {
-        label: { es: 'Preguntar al asistente', en: 'Ask the assistant' },
-        href: '#contacto',
-        action: 'open-assistant',
-      },
-      {
         label: { es: 'Escribir correo', en: 'Write email' },
         href: '#redactar-correo',
         external: false,
@@ -691,6 +691,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         label: { es: 'GitHub', en: 'GitHub' },
         href: 'https://github.com/cantor11',
         external: true,
+      },
+      {
+        label: { es: 'Preguntar al asistente', en: 'Ask the assistant' },
+        href: '#contacto',
+        action: 'open-assistant',
       },
     ],
   },

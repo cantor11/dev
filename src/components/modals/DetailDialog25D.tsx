@@ -912,9 +912,14 @@ export function DetailDialog25D() {
                   </div>
                 )}
 
-                <p className="border-t border-[var(--border-subtle)] pt-3 text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {detail.sceneContext[locale]}
-                </p>
+                <div className="border-t border-[var(--border-subtle)] pt-3">
+                  <h2 className="font-mono text-[11px] text-[var(--accent-primary)]">
+                    {locale === 'es' ? 'En la escena' : 'In the scene'}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {detail.sceneContext[locale]}
+                  </p>
+                </div>
               </div>
 
               <div className="space-y-6 p-5 sm:p-6">
@@ -943,15 +948,11 @@ export function DetailDialog25D() {
                   )}
                 </div>
 
+                {/* The contact card lists its channels as links already */}
+                {detail.id !== 'contact-terminal' && (
                 <div>
                   <h2 className="text-xs font-semibold text-[var(--text-secondary)]">
-                    {detail.id === 'contact-terminal'
-                      ? locale === 'es'
-                        ? 'Canales disponibles'
-                        : 'Available channels'
-                      : locale === 'es'
-                        ? 'Tecnologías aplicadas'
-                        : 'Technologies used'}
+                    {locale === 'es' ? 'Tecnologías aplicadas' : 'Technologies used'}
                   </h2>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {detail.stack.map((tech) => (
@@ -964,6 +965,7 @@ export function DetailDialog25D() {
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             </div>
           )}
