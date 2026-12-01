@@ -142,13 +142,9 @@ export function TopNavHUD() {
                 aria-keyshortcuts="Escape"
                 aria-label={es ? 'Volver a la portada' : 'Back to the cover'}
                 title={es ? 'Volver a la portada (Esc)' : 'Back to the cover (Esc)'}
-                className="home-exit studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
+                className="home-exit studio-control studio-press inline-flex h-9 w-9 items-center justify-center rounded-[6px]"
               >
-                <ArrowLeft className="home-exit__icon h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span className="hidden sm:inline">{es ? 'Inicio' : 'Home'}</span>
-                <kbd className="hidden rounded-[3px] border border-[var(--border-control)] px-1 font-mono text-[10px] leading-4 text-[var(--text-secondary)] lg:inline">
-                  Esc
-                </kbd>
+                <ArrowLeft className="home-exit__icon h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
               </button>
               <div className="min-w-0">
                 <p className="whitespace-nowrap font-display text-base font-medium tracking-tight text-[var(--text-primary)] sm:text-lg">
@@ -254,7 +250,7 @@ export function TopNavHUD() {
 
             {/* Actions: master mute, settings gear and resume */}
             <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-3">
-              <SoundToggle compact />
+              <SoundToggle />
               <button
                 ref={settingsToggleRef}
                 type="button"
@@ -266,10 +262,10 @@ export function TopNavHUD() {
                 aria-controls="hud-settings-panel"
                 aria-label={es ? 'Abrir ajustes de sonido, apariencia y gráficos' : 'Open sound, appearance and graphics settings'}
                 data-open={settingsOpen ? 'true' : 'false'}
-                className="settings-trigger studio-control inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
+                title={es ? 'Ajustes' : 'Settings'}
+                className="settings-trigger studio-control inline-flex h-9 w-9 items-center justify-center rounded-[6px]"
               >
                 <Settings className="settings-trigger__icon h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span className="hidden xl:inline">{es ? 'Ajustes' : 'Settings'}</span>
               </button>
 
               <span ref={resumeMagnetRef} className="magnetic">

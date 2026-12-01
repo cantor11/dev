@@ -219,7 +219,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-landing-controls>
-            <SoundToggle compact />
+            <SoundToggle />
             <ThemeToggle />
             <LocaleToggle />
           </div>

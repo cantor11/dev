@@ -1,9 +1,7 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Hand, Mail, MessageSquare, PackagePlus } from 'lucide-react';
-import { NewTabHint } from '@/components/a11y/NewTabHint';
+import { ChevronLeft, ChevronRight, Gamepad2, Hand, Mail, MessageSquare, PackagePlus, RotateCcw } from 'lucide-react';
 import {
   getStationById,
   NODE_DETAILS,
-  PROFILE,
   type InteractiveNodeId,
 } from '@/data/portfolioData';
 import { ScrambleText } from '@/components/motion/ScrambleText';
@@ -25,6 +23,7 @@ export function BottomTelemetryHUD() {
   const placeOrder = usePortfolioStore((s) => s.placeOrder);
   const physicsStatus = usePortfolioStore((s) => s.physicsStatus);
   const pushParcels = usePortfolioStore((s) => s.pushParcels);
+  const resetOrders = usePortfolioStore((s) => s.resetOrders);
 
   const station = getStationById(targetSection || currentSection);
 
@@ -143,6 +142,16 @@ export function BottomTelemetryHUD() {
               <span>{locale === 'es' ? 'Empujar paquetes' : 'Push parcels'}</span>
             </button>
           )}
+          {station.id === 'experiencia' && ordersPlaced > 0 && (
+            <button
+              type="button"
+              onClick={resetOrders}
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <span>{locale === 'es' ? 'Reiniciar pedidos' : 'Reset orders'}</span>
+            </button>
+          )}
           {station.id === 'experiencia' && (
             <span id="orders-status" className="sr-only" aria-live="polite">
               {physicsStatus === 'failed'
@@ -198,16 +207,6 @@ export function BottomTelemetryHUD() {
                 <span>{locale === 'es' ? 'Escribir correo' : 'Write email'}</span>
               </button>
 
-              <a
-                href={PROFILE.linkedinUrl}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
-              >
-                <span>LinkedIn</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                <NewTabHint locale={locale} />
-              </a>
             </>
           )}
         </div>

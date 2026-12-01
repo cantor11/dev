@@ -23,16 +23,16 @@ export function ThemeToggle() {
             ? 'Cambiar a tema oscuro'
             : 'Switch to dark theme'
       }
-      className={CONTROL}
+      title={
+        theme === 'dark' ? (es ? 'Tema claro' : 'Light theme') : es ? 'Tema oscuro' : 'Dark theme'
+      }
+      className="icon-tilt studio-control studio-press inline-flex h-9 w-9 items-center justify-center rounded-[6px]"
     >
       {theme === 'dark' ? (
-        <Sun className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+        <Sun className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
       ) : (
-        <Moon className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+        <Moon className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
       )}
-      <span className="hidden sm:inline">
-        {theme === 'dark' ? (es ? 'Claro' : 'Light') : es ? 'Oscuro' : 'Dark'}
-      </span>
     </button>
   );
 }
