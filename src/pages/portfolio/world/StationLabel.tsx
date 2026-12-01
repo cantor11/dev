@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Text } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
@@ -16,15 +16,27 @@ interface StationLabelProps {
   fontSize?: number;
 }
 
+/**
+ * Labels fade with their distance to the orbit target, so only the station in
+ * focus is captioned and far captions never stack over it (zoom independent).
+ */
+const LABEL_FADE_NEAR = 7;
+const LABEL_FADE_FAR = 11;
+
 /** 3D station caption that fades in once the construction reveal reaches the top. */
 export function StationLabel({ position, text, fontSize = 0.15 }: StationLabelProps) {
   const isDark = usePortfolioStore((s) => s.theme === 'dark');
   const textRef = useRef<TroikaText>(null);
+  const worldPosition = useMemo(() => new THREE.Vector3(), []);
 
-  useFrame(() => {
+  useFrame(({ camera, controls }) => {
     const label = textRef.current;
     if (!label) return;
-    const opacity = THREE.MathUtils.smoothstep(studioUniforms.uStudioReveal.value, 0.55, 0.95);
+    const focus = (controls as { target?: THREE.Vector3 } | null)?.target ?? camera.position;
+    const distance = label.getWorldPosition(worldPosition).distanceTo(focus);
+    const reveal = THREE.MathUtils.smoothstep(studioUniforms.uStudioReveal.value, 0.55, 0.95);
+    const nearness = 1 - THREE.MathUtils.smoothstep(distance, LABEL_FADE_NEAR, LABEL_FADE_FAR);
+    const opacity = Math.round(reveal * nearness * 100) / 100;
     if (label.fillOpacity !== opacity) {
       label.fillOpacity = opacity;
       label.visible = opacity > 0.001;

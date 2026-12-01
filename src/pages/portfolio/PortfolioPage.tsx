@@ -4,6 +4,7 @@ import { LoadingOverlay } from '@/components/hud/LoadingOverlay';
 import { ReactiveCursor } from '@/components/hud/ReactiveCursor';
 import { TopNavHUD } from '@/components/hud/TopNavHUD';
 import { DetailDialog25D } from '@/components/modals/DetailDialog25D';
+import { Backdrop } from '@/pages/portfolio/backdrop/Backdrop';
 import { CameraRig } from '@/pages/portfolio/controls/CameraRig';
 import { PortfolioLights } from '@/pages/portfolio/lights/PortfolioLights';
 import { PortfolioPostProcessing } from '@/pages/portfolio/postprocessing/PortfolioPostProcessing';
@@ -38,6 +39,7 @@ export function PortfolioPage() {
         <SceneCanvas>
           <StudioTimeline />
           <PortfolioStaging />
+          <Backdrop />
           <PortfolioLights />
           <CameraRig />
           <StationsWorld />

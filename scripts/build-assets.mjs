@@ -1103,8 +1103,119 @@ async function generateOgCoverCard() {
   console.log('[seo] Generated 1200x630 Open Graph cover at public/og-cover.png');
 }
 
+/**
+ * Visible sky cubemaps (scene background), one per theme. Side faces share
+ * the same vertical gradient so the horizon is seamless; the horizon tone is
+ * also the fog colour, so distant set pieces melt into it.
+ */
+const SKY_THEMES = {
+  dark: {
+    zenith: '#0b0a09',
+    upper: '#13110f',
+    horizon: '#2a1f17',
+    glow: '#4a2a17',
+    below: '#11100e',
+    line: '#eb8647',
+    lineOpacity: 0.07,
+    stars: true,
+  },
+  light: {
+    zenith: '#f6f3ec',
+    upper: '#eee9df',
+    horizon: '#e2d9c9',
+    glow: '#dcc6ad',
+    below: '#eae5da',
+    line: '#8c867b',
+    lineOpacity: 0.18,
+    stars: false,
+  },
+};
+
+function skySideSvg(theme, seed) {
+  const t = SKY_THEMES[theme];
+  let rand = seed >>> 0;
+  const random = () => {
+    rand = (rand * 1664525 + 1013904223) >>> 0;
+    return rand / 4294967296;
+  };
+  let stars = '';
+  if (t.stars) {
+    for (let i = 0; i < 90; i++) {
+      const x = random() * 1024;
+      const y = random() * 430;
+      const r = random() < 0.12 ? 1.6 : 0.9;
+      const o = (0.25 + random() * 0.55) * (1 - y / 520);
+      stars += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#f3efe6" fill-opacity="${o.toFixed(2)}"/>`;
+    }
+  }
+  // Survey lines: faint drafting meridians and a few parallels above the horizon
+  let lines = '';
+  for (let i = 1; i < 8; i++) {
+    lines += `<line x1="${i * 128}" y1="0" x2="${i * 128}" y2="512" stroke="${t.line}" stroke-opacity="${t.lineOpacity * 0.6}" stroke-width="1"/>`;
+  }
+  for (const y of [180, 300, 400, 470]) {
+    lines += `<line x1="0" y1="${y}" x2="1024" y2="${y}" stroke="${t.line}" stroke-opacity="${t.lineOpacity}" stroke-width="1"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${t.zenith}"/>
+        <stop offset="32%" stop-color="${t.upper}"/>
+        <stop offset="47%" stop-color="${t.horizon}"/>
+        <stop offset="50%" stop-color="${t.glow}"/>
+        <stop offset="53%" stop-color="${t.horizon}"/>
+        <stop offset="64%" stop-color="${t.below}"/>
+        <stop offset="100%" stop-color="${t.below}"/>
+      </linearGradient>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#sky)"/>
+    ${stars}
+    ${lines}
+    <line x1="0" y1="512" x2="1024" y2="512" stroke="${t.line}" stroke-opacity="${t.lineOpacity * 2.2}" stroke-width="1.5"/>
+  </svg>`;
+}
+
+function skyCapSvg(theme, top) {
+  const t = SKY_THEMES[theme];
+  if (!top) return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="${t.below}"/></svg>`;
+  // Dome: concentric survey circles and radial meridians, very faint
+  let rings = '';
+  for (const r of [140, 280, 420]) {
+    rings += `<circle cx="512" cy="512" r="${r}" fill="none" stroke="${t.line}" stroke-opacity="${t.lineOpacity * 0.7}" stroke-width="1"/>`;
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    rings += `<line x1="512" y1="512" x2="${(512 + Math.cos(a) * 724).toFixed(1)}" y2="${(512 + Math.sin(a) * 724).toFixed(1)}" stroke="${t.line}" stroke-opacity="${t.lineOpacity * 0.5}" stroke-width="1"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"><rect width="1024" height="1024" fill="${t.zenith}"/>${rings}</svg>`;
+}
+
+async function generateSkyCubemaps() {
+  for (const theme of Object.keys(SKY_THEMES)) {
+    const dir = path.join(ROOT, 'public', 'cubemap', `sky-${theme}`);
+    fs.mkdirSync(dir, { recursive: true });
+    const faces = {
+      px: skySideSvg(theme, 11),
+      nx: skySideSvg(theme, 23),
+      pz: skySideSvg(theme, 37),
+      nz: skySideSvg(theme, 53),
+      py: skyCapSvg(theme, true),
+      ny: skyCapSvg(theme, false),
+    };
+    for (const [name, svg] of Object.entries(faces)) {
+      await sharp(Buffer.from(svg)).webp({ quality: 88 }).toFile(path.join(dir, `${name}.webp`));
+    }
+  }
+  console.log('[cubemap] Generated visible sky cubemaps (dark and light) in public/cubemap/sky-*/');
+}
+
 async function main() {
+  if (process.argv.includes('--sky-only')) {
+    await generateSkyCubemaps();
+    return;
+  }
   copyDracoDecoders();
+  await generateSkyCubemaps();
   await generateStudioCubemap();
   await generateFloorStonePbr();
   await generateOgCoverCard();

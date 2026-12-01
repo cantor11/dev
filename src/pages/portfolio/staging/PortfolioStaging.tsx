@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Environment, useTexture } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { Environment, useCubeTexture, useTexture } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
 import { STATIONS, getStationById, type StationId } from '@/data/portfolioData';
 import blueprintVert from '@/shaders/blueprintGrid.vert';
 import blueprintFrag from '@/shaders/blueprintGrid.frag';
@@ -11,6 +11,11 @@ import { withBase } from '@/utils/assetUrl';
 
 const CAMPUS_HUB: [number, number, number] = [0, 0.012, 0];
 const CUBEMAP_FILES = ['px.png', 'nx.png', 'py.png', 'ny.png', 'pz.png', 'nz.png'];
+const SKY_FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
+const SKY_DARK_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-dark/${face}.webp`));
+const SKY_LIGHT_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-light/${face}.webp`));
+/** Fog matches the sky horizon tone so distant set pieces melt into it. */
+const FOG = { dark: '#231b15', light: '#e4dccd', near: 30, far: 130 } as const;
 
 function freezeMatrix(obj: THREE.Object3D) {
   obj.updateMatrix();
@@ -67,7 +72,27 @@ export function PortfolioStaging() {
   const stoneInstancesRef = useRef<THREE.InstancedMesh>(null);
 
   const isDark = theme === 'dark';
-  const stageBg = isDark ? '#11100e' : '#eae5da';
+  const fogColor = isDark ? FOG.dark : FOG.light;
+
+  // Full URLs: useCubeTexture caches by file list only (the path option is not
+  // part of the key), so bare names would hand both themes the same texture.
+  const skyDark = useCubeTexture(SKY_DARK_FILES, { path: '' });
+  const skyLight = useCubeTexture(SKY_LIGHT_FILES, { path: '' });
+  useMemo(() => {
+    skyDark.colorSpace = THREE.SRGBColorSpace;
+    skyLight.colorSpace = THREE.SRGBColorSpace;
+  }, [skyDark, skyLight]);
+
+  // Set imperatively: swapping an attached <primitive> lets the old one's
+  // detach restore its previous value over the new sky on theme changes.
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    const previous = scene.background;
+    scene.background = isDark ? skyDark : skyLight;
+    return () => {
+      scene.background = previous;
+    };
+  }, [scene, isDark, skyDark, skyLight]);
 
   const stoneTextures = useTexture({
     map: withBase('textures/pbr/stone-albedo.webp'),
@@ -103,6 +128,9 @@ export function PortfolioStaging() {
       uPulseOrigin: { value: new THREE.Vector2(0, 0) },
       uPulseAge: { value: -1 },
       uPulseColor: { value: new THREE.Color('#eb8647') },
+      uFogColor: { value: new THREE.Color(FOG.dark) },
+      uFogNear: { value: FOG.near },
+      uFogFar: { value: FOG.far },
     }),
     [],
   );
@@ -131,6 +159,7 @@ export function PortfolioStaging() {
     gridUniforms.uGridColor.value.set(isDark ? '#23201b' : '#d6cfc0');
     gridUniforms.uMajorColor.value.set(isDark ? '#423c33' : '#afa796');
     gridUniforms.uPulseColor.value.set(isDark ? '#eb8647' : '#b84a14');
+    gridUniforms.uFogColor.value.set(isDark ? FOG.dark : FOG.light);
   }, [isDark, gridUniforms]);
 
   const connectors = useMemo(() => buildConnectorSegments(), []);
@@ -198,8 +227,7 @@ export function PortfolioStaging() {
 
   return (
     <>
-      <color attach="background" args={[stageBg]} />
-      <fog attach="fog" args={[stageBg, 24, 58]} />
+      <fog attach="fog" args={[fogColor, FOG.near, FOG.far]} />
 
       {/* 6-Face Architectural Studio Cubemap IBL (Skyshield staging pattern) */}
       <Environment
@@ -215,7 +243,7 @@ export function PortfolioStaging() {
         rotation-x={-Math.PI / 2}
         onUpdate={freezeMatrix}
       >
-        <planeGeometry args={[120, 120]} />
+        <planeGeometry args={[400, 400]} />
         <shaderMaterial
           ref={gridMatRef}
           vertexShader={blueprintVert}

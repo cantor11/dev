@@ -7,8 +7,12 @@ uniform float uFadeDistance;
 uniform vec2 uPulseOrigin;
 uniform float uPulseAge;
 uniform vec3 uPulseColor;
+uniform vec3 uFogColor;
+uniform float uFogNear;
+uniform float uFogFar;
 
 varying vec3 vWorldPosition;
+varying float vViewDistance;
 
 float gridLine(vec2 coord, float scale, float lineWidth) {
   vec2 scaled = coord / scale;
@@ -41,6 +45,8 @@ void main() {
   color = mix(color, uGridColor, minorGrid * 0.16 * radialFade);
   color = mix(color, uMajorColor, majorGrid * 0.34 * radialFade);
   color = mix(color, uPulseColor, datumPulse(xz) * 0.55);
+  // Same fog as the scene so the floor melts into the sky horizon
+  color = mix(color, uFogColor, smoothstep(uFogNear, uFogFar, vViewDistance));
 
   gl_FragColor = vec4(color, 1.0);
   #include <tonemapping_fragment>
