@@ -81,6 +81,15 @@ test.describe('3D view', () => {
     if (await stationHeading.isVisible()) {
       await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 75_000 });
       await expect(page.getByRole('region', { name: /Sobre Mí/ })).toBeVisible();
+
+      // On a phone the card scrolls inside its panel only: the dialog box never grows
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole('button', { name: 'Inspeccionar perfil' }).click();
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog).toBeVisible();
+      const sizes = await dialog.evaluate((d) => ({ scroll: d.scrollHeight, client: d.clientHeight, wide: d.scrollWidth - d.clientWidth }));
+      expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 1);
+      expect(sizes.wide).toBeLessThanOrEqual(0);
     }
   });
 

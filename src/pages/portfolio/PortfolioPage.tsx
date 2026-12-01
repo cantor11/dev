@@ -37,9 +37,6 @@ export function PortfolioPage() {
       >
         {locale === 'es' ? 'Saltar a las acciones de la estación' : 'Skip to the station actions'}
       </button>
-      <h1 className="sr-only">
-        {locale === 'es' ? 'Junior Cantor, portafolio 3D' : 'Junior Cantor, 3D portfolio'}
-      </h1>
       <TopNavHUD />
 
       {/* Only the stage blocks text selection (drag to orbit); cards and HUD stay copyable */}
@@ -51,6 +48,9 @@ export function PortfolioPage() {
             : 'Interactive 3D portfolio stage for Junior Cantor'
         }
       >
+        <h1 className="sr-only">
+          {locale === 'es' ? 'Junior Cantor, portafolio 3D' : 'Junior Cantor, 3D portfolio'}
+        </h1>
         <SceneCanvas>
           <StudioTimeline />
           <PortfolioStaging />

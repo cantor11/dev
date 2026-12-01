@@ -421,7 +421,7 @@ export function DetailDialog25D() {
       onPointerDown={(e) => e.stopPropagation()}
     >
       {detail && (
-        <article className="flex max-h-[86dvh] flex-col overflow-hidden">
+        <article className="relative flex max-h-[86dvh] flex-col overflow-hidden">
           <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex items-start justify-between gap-4">
               <div
@@ -493,7 +493,7 @@ export function DetailDialog25D() {
                 aria-label={
                   locale === 'es' ? 'Modelos de esta estación' : 'Models in this station'
                 }
-                className="flex flex-wrap items-center gap-1.5 pt-1"
+                className="detail-tabs -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pt-1"
               >
                 {siblingNodes.map((node) => {
                   const isCurrent = node.id === detail.id;
@@ -508,7 +508,7 @@ export function DetailDialog25D() {
                       tabIndex={isCurrent ? 0 : -1}
                       onKeyDown={handleTabKeyDown}
                       onClick={() => selectNode(node.id)}
-                      className={`rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                      className={`shrink-0 whitespace-nowrap rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                         isCurrent
                           ? 'border border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
                           : 'studio-control text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
