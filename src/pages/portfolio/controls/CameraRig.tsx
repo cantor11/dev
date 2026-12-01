@@ -141,6 +141,10 @@ export function CameraRig() {
       const target = event.target as HTMLElement | null;
       // Packet Runner owns the keyboard while it is being played
       if (usePortfolioStore.getState().arcadeActive) return;
+      // Single-key shortcuts can be turned off (WCAG 2.1.4), and never steal
+      // browser combos such as Alt+Left (back) or Ctrl+1 (first tab)
+      if (!usePortfolioStore.getState().keyboardShortcuts) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (
         target &&
         (target.tagName === 'INPUT' ||

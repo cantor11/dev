@@ -1165,3 +1165,44 @@ dialog.studio-dialog::backdrop {
     text-decoration-color: var(--accent-primary);
   }
 }
+
+/* ---------- HUD safe areas (notch, rounded corners, home indicator) ---------- */
+.hud-safe-top {
+  padding-block-start: max(0.75rem, env(safe-area-inset-top));
+  padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+}
+
+.hud-safe-bottom {
+  padding-block-end: max(0.75rem, env(safe-area-inset-bottom));
+  padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 640px) {
+  .hud-safe-top {
+    padding-block-start: max(1rem, env(safe-area-inset-top));
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  }
+
+  .hud-safe-bottom {
+    padding-block-end: max(1rem, env(safe-area-inset-bottom));
+    padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  }
+}
+
+/* The settings panel never runs off a short (landscape phone) screen */
+.settings-panel {
+  max-block-size: calc(100dvh - 6.5rem - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The arcade surface takes focus from the keyboard: show where it is */
+.arcade-surface {
+  outline: none;
+}
+
+.arcade-surface:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -8px;
+  border-radius: 12px;
+}

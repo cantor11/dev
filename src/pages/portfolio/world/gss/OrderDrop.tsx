@@ -99,21 +99,37 @@ function Parcels() {
     if (mesh && mesh.count > 0) mesh.computeBoundingSphere();
   });
 
-  const nudge = (event: ThreeEvent<PointerEvent>) => {
-    event.stopPropagation();
-    const id = event.instanceId;
-    const body = id === undefined ? null : bodies.current?.[id];
-    if (!body) return;
+  const kick = (body: RapierRigidBody, seed: number) => {
     const mass = body.mass();
-    const seed = performance.now();
     // Impulse = mass x velocity change, so the kick does not depend on density
     body.applyImpulse(
       { x: mass * (orderRandom(seed, 1) - 0.5) * 1.6, y: mass * 3.4, z: mass * (orderRandom(seed, 2) - 0.2) * 1.4 },
       true,
     );
     body.applyTorqueImpulse({ x: mass * 0.02, y: mass * 0.015, z: -mass * 0.02 }, true);
+  };
+
+  const nudge = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    const id = event.instanceId;
+    const body = id === undefined ? null : bodies.current?.[id];
+    if (!body) return;
+    kick(body, performance.now());
     playSfx('select');
   };
+
+  // Keyboard and screen reader path: "Empujar paquetes" in the HUD kicks them all
+  const parcelPushes = usePortfolioStore((s) => s.parcelPushes);
+  const pushesHandled = useRef(parcelPushes);
+  useEffect(() => {
+    if (parcelPushes === pushesHandled.current) return;
+    pushesHandled.current = parcelPushes;
+    const seed = performance.now();
+    bodies.current?.forEach((body, index) => {
+      if (body) kick(body, seed + index * 17);
+    });
+    playSfx('select');
+  }, [parcelPushes]);
 
   return (
     <InstancedRigidBodies

@@ -128,7 +128,7 @@ export function TopNavHUD() {
   return (
     <header
       data-transitioning={isTransitioning ? 'true' : 'false'}
-      className="pointer-events-none fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-5 sm:pt-4"
+      className="hud-safe-top pointer-events-none fixed inset-x-0 top-0 z-40"
       onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="pointer-events-auto relative mx-auto max-w-7xl">

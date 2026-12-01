@@ -90,7 +90,7 @@ export function ArcadeOverlay() {
         tabIndex={-1}
         role="application"
         aria-label={t.region}
-        className="fixed inset-0 z-20 cursor-pointer touch-none outline-none"
+        className="arcade-surface fixed inset-0 z-20 cursor-pointer touch-none"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.preventDefault();
@@ -102,7 +102,7 @@ export function ArcadeOverlay() {
         {announcement}
       </p>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-3 sm:px-5 sm:pb-4">
+      <div className="hud-safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-40">
         <div className="studio-surface pointer-events-auto mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 rounded-[6px] px-3.5 py-2.5 sm:px-5">
           <div className="min-w-0">
             <p className="text-sm font-medium text-[var(--text-primary)]">

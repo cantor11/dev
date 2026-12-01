@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Mail, MessageSquare, PackagePlus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Hand, Mail, MessageSquare, PackagePlus } from 'lucide-react';
+import { NewTabHint } from '@/components/a11y/NewTabHint';
 import {
   getStationById,
   NODE_DETAILS,
@@ -23,6 +24,7 @@ export function BottomTelemetryHUD() {
   const ordersPlaced = usePortfolioStore((s) => s.ordersPlaced);
   const placeOrder = usePortfolioStore((s) => s.placeOrder);
   const physicsStatus = usePortfolioStore((s) => s.physicsStatus);
+  const pushParcels = usePortfolioStore((s) => s.pushParcels);
 
   const station = getStationById(targetSection || currentSection);
 
@@ -34,10 +36,18 @@ export function BottomTelemetryHUD() {
   if (arcadeActive) return null;
 
   return (
-    <footer
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-5 sm:pb-4"
+    <section
+      id="station-actions"
+      aria-labelledby="station-heading"
+      className="hud-safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-30"
       onPointerDown={(e) => e.stopPropagation()}
     >
+      {/* Announced once the camera arrives, not on every keystroke of the scramble */}
+      <p className="sr-only" aria-live="polite">
+        {locale === 'es'
+          ? `Estación ${getStationById(currentSection).index} de 5: ${getStationById(currentSection).label.es}`
+          : `Station ${getStationById(currentSection).index} of 5: ${getStationById(currentSection).label.en}`}
+      </p>
       <div className="pointer-events-auto mx-auto flex max-w-7xl flex-col gap-2.5 rounded-[6px] px-3.5 py-2.5 studio-surface sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex shrink-0 items-center gap-1">
@@ -64,12 +74,16 @@ export function BottomTelemetryHUD() {
             key={station.id}
             className={`${navDirection === 1 ? 'swap-forward' : 'swap-back'} min-w-0`}
           >
-            <p className="truncate text-sm font-medium text-[var(--text-primary)]">
+            <h2
+              id="station-heading"
+              tabIndex={-1}
+              className="truncate text-sm font-medium text-[var(--text-primary)] outline-none"
+            >
               <span className="mr-2 font-mono text-xs text-[var(--accent-primary)]">
                 0{station.index} / 05
               </span>
               <ScrambleText text={station.shortLabel[locale]} animateOnMount />
-            </p>
+            </h2>
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {station.subtitle[locale]}
             </p>
@@ -116,6 +130,17 @@ export function BottomTelemetryHUD() {
                   {String(ordersPlaced).padStart(2, '0')}
                 </span>
               )}
+            </button>
+          )}
+          {station.id === 'experiencia' && ordersPlaced > 0 && physicsStatus === 'idle' && (
+            <button
+              type="button"
+              onClick={pushParcels}
+              disabled={currentSection !== 'experiencia'}
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control disabled:opacity-50"
+            >
+              <Hand className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <span>{locale === 'es' ? 'Empujar paquetes' : 'Push parcels'}</span>
             </button>
           )}
           {station.id === 'experiencia' && (
@@ -181,11 +206,12 @@ export function BottomTelemetryHUD() {
               >
                 <span>LinkedIn</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                <NewTabHint locale={locale} />
               </a>
             </>
           )}
         </div>
       </div>
-    </footer>
+    </section>
   );
 }

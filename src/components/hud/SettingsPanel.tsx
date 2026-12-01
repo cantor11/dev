@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useLayoutEffect } from 'react';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { ensureAudioBus, resumeAudioBus } from '@/audio/audioBus';
 import { playSfx } from '@/audio/sfx';
@@ -122,9 +122,26 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
   const setAutoQuality = usePortfolioStore((s) => s.setAutoQuality);
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
   const openClassic = usePortfolioStore((s) => s.openClassic);
+  const keyboardShortcuts = usePortfolioStore((s) => s.keyboardShortcuts);
+  const setKeyboardShortcuts = usePortfolioStore((s) => s.setKeyboardShortcuts);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
 
   const es = locale === 'es';
+
+  // The header wraps to two rows on narrow or landscape screens, so the panel
+  // measures where it really starts and never runs past the viewport
+  useLayoutEffect(() => {
+    if (!open) return;
+    const fit = () => {
+      const panel = document.getElementById(id);
+      if (!panel) return;
+      const top = panel.getBoundingClientRect().top;
+      panel.style.maxHeight = `${Math.max(160, Math.floor(window.innerHeight - top - 12))}px`;
+    };
+    fit();
+    window.addEventListener('resize', fit, { passive: true });
+    return () => window.removeEventListener('resize', fit);
+  }, [open, id]);
 
   // Runs inside the click, so enabling effects can unlock the audio context
   const toggleSfx = () => {
@@ -191,6 +208,12 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
               { id: 'dark', label: es ? 'Oscuro' : 'Dark' },
               { id: 'light', label: es ? 'Claro' : 'Light' },
             ]}
+          />
+          <StudioSwitch
+            checked={keyboardShortcuts}
+            onChange={() => setKeyboardShortcuts(!keyboardShortcuts)}
+            label={es ? 'Atajos de teclado' : 'Keyboard shortcuts'}
+            hint={es ? 'Teclas 1 a 5 y flechas para cambiar de estación' : 'Keys 1 to 5 and arrows to change station'}
           />
           <Segmented
             label={es ? 'Idioma' : 'Language'}

@@ -29,8 +29,10 @@ describe('Lofi mute control', () => {
 
   it('mutes music and effects together and persists both preferences', () => {
     render(<SoundToggle />);
-    const mute = screen.getByRole('button', { name: 'Silenciar sonido' });
+    // One stable name; the state is aria-pressed and the tooltip says what a click does
+    const mute = screen.getByRole('button', { name: 'Sonido' });
     expect(mute).toHaveAttribute('aria-pressed', 'true');
+    expect(mute).toHaveAttribute('title', 'Silenciar sonido');
     expect(mute).toHaveAttribute('data-playing', 'false');
 
     fireEvent.click(mute);
@@ -39,8 +41,9 @@ describe('Lofi mute control', () => {
     expect(window.localStorage.getItem('jc-portfolio-sound')).toBe('off');
     expect(window.localStorage.getItem('jc-portfolio-sfx')).toBe('off');
 
-    const unmute = screen.getByRole('button', { name: 'Activar sonido' });
+    const unmute = screen.getByRole('button', { name: 'Sonido' });
     expect(unmute).toHaveAttribute('aria-pressed', 'false');
+    expect(unmute).toHaveAttribute('title', 'Activar sonido');
     fireEvent.click(unmute);
     expect(window.localStorage.getItem('jc-portfolio-sound')).toBe('on');
     expect(window.localStorage.getItem('jc-portfolio-sfx')).toBe('on');
@@ -49,13 +52,13 @@ describe('Lofi mute control', () => {
   it('still counts as audible when only the effects are on', () => {
     usePortfolioStore.setState({ soundEnabled: false, sfxEnabled: true });
     render(<SoundToggle />);
-    fireEvent.click(screen.getByRole('button', { name: 'Silenciar sonido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sonido' }));
     expect(usePortfolioStore.getState().sfxEnabled).toBe(false);
   });
 
   it('only animates the level bars while audio is really playing', () => {
     usePortfolioStore.setState({ audioStatus: 'playing' });
     render(<SoundToggle />);
-    expect(screen.getByRole('button', { name: 'Silenciar sonido' })).toHaveAttribute('data-playing', 'true');
+    expect(screen.getByRole('button', { name: 'Sonido' })).toHaveAttribute('data-playing', 'true');
   });
 });

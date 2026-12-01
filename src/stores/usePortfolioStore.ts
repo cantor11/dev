@@ -65,6 +65,12 @@ export interface PortfolioState {
   soundEnabled: boolean;
   /** Interface sound effects (persisted, independent from the music). */
   sfxEnabled: boolean;
+  /** Single-key station shortcuts (1 to 5, arrows). Can be turned off (WCAG 2.1.4). */
+  keyboardShortcuts: boolean;
+  setKeyboardShortcuts: (enabled: boolean) => void;
+  /** Bumped by the "Empujar paquetes" button: the physics demo kicks every parcel. */
+  parcelPushes: number;
+  pushParcels: () => void;
   audioStatus: AudioStatus;
   renderStats: RenderTelemetryStats;
   isAssetReady: boolean;
@@ -158,6 +164,9 @@ const prefersReducedMotion = readPrefersReducedMotion();
 
 const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
 const SFX_PREFERENCE_KEY = 'jc-portfolio-sfx';
+const SHORTCUTS_PREFERENCE_KEY = 'jc-portfolio-shortcuts';
+const LOCALE_KEY = 'jc-portfolio-locale';
+const THEME_KEY = 'jc-portfolio-theme';
 const ARCADE_BEST_KEY = 'jc-portfolio-packet-best';
 
 function readArcadeBest(): number {
@@ -193,6 +202,37 @@ function persistOnOffPreference(key: string, enabled: boolean): void {
   }
 }
 
+function persistValue(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Blocked storage: the choice lasts for this visit only
+  }
+}
+
+/** Saved choice first; on a first visit, the browser language (Spanish or English). */
+function readInitialLocale(): Locale {
+  try {
+    const saved = window.localStorage.getItem(LOCALE_KEY);
+    if (saved === 'es' || saved === 'en') return saved;
+  } catch {
+    // Fall through to the browser language
+  }
+  const language = typeof navigator === 'undefined' ? 'es' : (navigator.language ?? 'es');
+  return language.toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+
+/** Saved choice first; on a first visit, the system color scheme (dark by default). */
+function readInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // Fall through to the system preference
+  }
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
 const DOCUMENT_TITLE: Record<Locale, string> = {
   es: 'Junior Cantor · Portafolio Web 3D, Sistemas y Datos',
   en: 'Junior Cantor · Web 3D Portfolio, Systems and Data',
@@ -211,6 +251,12 @@ function syncDocumentTheme(theme: ThemeMode): void {
   }
 }
 
+const initialLocale: Locale = typeof window === 'undefined' ? 'es' : readInitialLocale();
+const initialTheme: ThemeMode = typeof window === 'undefined' ? 'dark' : readInitialTheme();
+// Applied before the first render so neither the language nor the theme flashes
+syncDocumentLocale(initialLocale);
+syncDocumentTheme(initialTheme);
+
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   appPhase: initialPhase,
   classicNotice: 'none',
@@ -224,13 +270,15 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   selectedNodeId: null,
   focusedNodeId: null,
   initialModalView: 'overview',
-  locale: 'es',
-  theme: 'dark',
+  locale: initialLocale,
+  theme: initialTheme,
   qualityPreset: 'balanced',
   autoQuality: true,
   ambientMotion: !prefersReducedMotion,
   soundEnabled: readOnOffPreference(SOUND_PREFERENCE_KEY),
   sfxEnabled: readOnOffPreference(SFX_PREFERENCE_KEY),
+  keyboardShortcuts: readOnOffPreference(SHORTCUTS_PREFERENCE_KEY),
+  parcelPushes: 0,
   audioStatus: 'idle',
   renderStats: {
     fps: 60,
@@ -412,25 +460,30 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
 
   setLocale: (locale) => {
     syncDocumentLocale(locale);
+    persistValue(LOCALE_KEY, locale);
     set({ locale });
   },
 
   toggleLocale: () => {
-    const next: Locale = get().locale === 'es' ? 'en' : 'es';
-    syncDocumentLocale(next);
-    set({ locale: next });
+    get().setLocale(get().locale === 'es' ? 'en' : 'es');
   },
 
   setTheme: (theme) => {
     syncDocumentTheme(theme);
+    persistValue(THEME_KEY, theme);
     set({ theme });
   },
 
   toggleTheme: () => {
-    const next: ThemeMode = get().theme === 'dark' ? 'light' : 'dark';
-    syncDocumentTheme(next);
-    set({ theme: next });
+    get().setTheme(get().theme === 'dark' ? 'light' : 'dark');
   },
+
+  setKeyboardShortcuts: (keyboardShortcuts) => {
+    persistOnOffPreference(SHORTCUTS_PREFERENCE_KEY, keyboardShortcuts);
+    set({ keyboardShortcuts });
+  },
+
+  pushParcels: () => set({ parcelPushes: get().parcelPushes + 1 }),
 
   setQualityPreset: (qualityPreset) => {
     set({ qualityPreset, autoQuality: false });

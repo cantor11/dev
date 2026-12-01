@@ -20,7 +20,10 @@ export function SoundToggle({ compact = false }: SoundToggleProps) {
   const audible = soundEnabled || sfxEnabled;
   const playing = soundEnabled && audioStatus === 'playing';
 
-  const label = audible
+  // A toggle keeps one name and reports its state with aria-pressed; the
+  // tooltip says what a click will do
+  const name = locale === 'es' ? 'Sonido' : 'Sound';
+  const hint = audible
     ? locale === 'es'
       ? 'Silenciar sonido'
       : 'Mute sound'
@@ -33,8 +36,8 @@ export function SoundToggle({ compact = false }: SoundToggleProps) {
       type="button"
       onClick={toggleAllSound}
       aria-pressed={audible}
-      aria-label={label}
-      title={label}
+      aria-label={name}
+      title={hint}
       data-playing={playing ? 'true' : 'false'}
       className="studio-control studio-press sound-toggle inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
     >

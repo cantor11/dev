@@ -29,6 +29,17 @@ export function PortfolioPage() {
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-[var(--bg-stage)]">
+      {/* A button, not a #link: the hash is the station route */}
+      <button
+        type="button"
+        className="skip-link"
+        onClick={() => document.getElementById('station-heading')?.focus()}
+      >
+        {locale === 'es' ? 'Saltar a las acciones de la estación' : 'Skip to the station actions'}
+      </button>
+      <h1 className="sr-only">
+        {locale === 'es' ? 'Junior Cantor, portafolio 3D' : 'Junior Cantor, 3D portfolio'}
+      </h1>
       <TopNavHUD />
 
       {/* Only the stage blocks text selection (drag to orbit); cards and HUD stay copyable */}

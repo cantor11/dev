@@ -1,5 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 
+// jsdom reports en-US; the suite is written against the Spanish copy
+if (typeof window !== 'undefined') window.localStorage.setItem('jc-portfolio-locale', 'es');
+
 if (typeof window !== 'undefined' && !window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,

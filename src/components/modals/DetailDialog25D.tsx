@@ -258,6 +258,12 @@ export function DetailDialog25D() {
       setClosingNodeId(null);
       setView('overview');
       closeModal();
+      // The dialog returns focus to its opener; when that control is gone (the
+      // station changed, the HUD re-rendered) focus would fall to <body>
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body) document.getElementById('station-heading')?.focus();
+      });
     };
 
     const onCancel = (e: Event) => {
@@ -462,15 +468,39 @@ export function DetailDialog25D() {
                   locale === 'es' ? 'Modelos de esta estación' : 'Models in this station'
                 }
                 className="flex flex-wrap items-center gap-1.5 pt-1"
+                onKeyDown={(event) => {
+                  // Tabs pattern: arrows move between tabs, Home and End jump to the ends
+                  const index = siblingNodes.findIndex((node) => node.id === detail.id);
+                  const last = siblingNodes.length - 1;
+                  const next =
+                    event.key === 'ArrowRight'
+                      ? (index + 1) % siblingNodes.length
+                      : event.key === 'ArrowLeft'
+                        ? (index - 1 + siblingNodes.length) % siblingNodes.length
+                        : event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? last
+                            : -1;
+                  if (next < 0) return;
+                  event.preventDefault();
+                  const target = siblingNodes[next];
+                  setView('overview');
+                  selectNode(target.id);
+                  requestAnimationFrame(() => document.getElementById(`detail-tab-${target.id}`)?.focus());
+                }}
               >
                 {siblingNodes.map((node) => {
                   const isCurrent = node.id === detail.id;
                   return (
                     <button
                       key={node.id}
+                      id={`detail-tab-${node.id}`}
                       type="button"
                       role="tab"
                       aria-selected={isCurrent}
+                      aria-controls="detail-tabpanel"
+                      tabIndex={isCurrent ? 0 : -1}
                       onClick={() => selectNode(node.id)}
                       className={`rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                         isCurrent
@@ -486,6 +516,12 @@ export function DetailDialog25D() {
             )}
           </div>
 
+          <div
+            id="detail-tabpanel"
+            role={siblingNodes.length > 1 ? 'tabpanel' : undefined}
+            aria-labelledby={siblingNodes.length > 1 ? `detail-tab-${detail.id}` : undefined}
+            className="flex min-h-0 flex-col"
+          >
           {isComposerView ? (
             <div
               key="contact-composer-view"
@@ -1023,6 +1059,7 @@ export function DetailDialog25D() {
               </div>
             </div>
           )}
+          </div>
         </article>
       )}
     </dialog>

@@ -36,11 +36,19 @@ export function LoaderPanel({ progress, detail, leaving = false }: LoaderPanelPr
 
   return (
     <div
-      role="status"
-      aria-live="polite"
       data-state={leaving ? 'leaving' : 'visible'}
       className="theme-graphite loader-overlay fixed inset-0 z-50 flex items-center justify-center px-6 text-[var(--text-primary)]"
     >
+      {/* Only the start and the end are announced, not every asset */}
+      <p role="status" className="sr-only">
+        {leaving
+          ? locale === 'es'
+            ? 'Escena lista'
+            : 'Scene ready'
+          : locale === 'es'
+            ? 'Cargando la escena 3D'
+            : 'Loading the 3D scene'}
+      </p>
       <div aria-hidden="true" className="loader-blinds">
         {Array.from({ length: BLINDS }, (_, i) => (
           <span key={i} className="loader-blind" style={{ '--blind': i } as CSSProperties} />
