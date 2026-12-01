@@ -39,6 +39,20 @@ export function readPrefersReducedMotion(): boolean {
   return readSystemReducedMotion();
 }
 
+/**
+ * Mirrors the effective preference on <html data-motion="full|reduced"> so the
+ * stylesheet follows the in-site choice as well, not only the OS media query.
+ */
+export function installMotionAttribute(): void {
+  if (typeof document === 'undefined') return;
+  const apply = () => {
+    document.documentElement.dataset.motion = readPrefersReducedMotion() ? 'reduced' : 'full';
+  };
+  apply();
+  window.matchMedia?.(QUERY).addEventListener?.('change', apply);
+  window.addEventListener(MOTION_EVENT, apply);
+}
+
 /** Live value that follows both the OS setting and the in-site choice. */
 export function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(readPrefersReducedMotion);

@@ -218,9 +218,8 @@ export function CameraRig() {
       tweenRef.current = null;
     }
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // The in-site motion choice wins over the OS setting, like everywhere else
+    const prefersReducedMotion = readPrefersReducedMotion();
 
     const duration = prefersReducedMotion
       ? isStationNavigation
