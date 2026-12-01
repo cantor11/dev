@@ -168,7 +168,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             <button
               type="button"
               onClick={toggleLocale}
-              aria-label={locale === 'es' ? 'Cambiar idioma a inglés' : 'Switch language to Spanish'}
+              // The visible code (ES or EN) starts the accessible name (WCAG 2.5.3)
+              aria-label={locale === 'es' ? 'ES · Cambiar idioma a inglés' : 'EN · Switch language to Spanish'}
               className="studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 font-mono text-xs font-medium"
             >
               <Globe className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />

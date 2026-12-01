@@ -6,7 +6,8 @@ import { studioUniforms } from '@/shaders/studioSurface';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { withBase } from '@/utils/assetUrl';
 
-export const STATION_LABEL_FONT = withBase('fonts/Roboto-Bold.ttf');
+// Same family as the HUD; troika reads WOFF (not WOFF2), latin subset
+export const STATION_LABEL_FONT = withBase('fonts/IBMPlexSans-SemiBold.woff');
 
 type TroikaText = THREE.Mesh & { fillOpacity: number };
 

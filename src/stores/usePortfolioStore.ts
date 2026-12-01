@@ -147,6 +147,18 @@ function persistOnOffPreference(key: string, enabled: boolean): void {
   }
 }
 
+const DOCUMENT_TITLE: Record<Locale, string> = {
+  es: 'Junior Cantor · Portafolio Web 3D, Sistemas y Datos',
+  en: 'Junior Cantor · Web 3D Portfolio, Systems and Data',
+};
+
+/** Keeps <html lang> and the tab title in the language the visitor picked. */
+function syncDocumentLocale(locale: Locale): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.lang = locale;
+  document.title = DOCUMENT_TITLE[locale];
+}
+
 function syncDocumentTheme(theme: ThemeMode): void {
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = theme;
@@ -310,10 +322,15 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     });
   },
 
-  setLocale: (locale) => set({ locale }),
+  setLocale: (locale) => {
+    syncDocumentLocale(locale);
+    set({ locale });
+  },
 
   toggleLocale: () => {
-    set((state) => ({ locale: state.locale === 'es' ? 'en' : 'es' }));
+    const next: Locale = get().locale === 'es' ? 'en' : 'es';
+    syncDocumentLocale(next);
+    set({ locale: next });
   },
 
   setTheme: (theme) => {

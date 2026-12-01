@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#11100e" media="(prefers-color-scheme: dark)" />
@@ -15,12 +17,15 @@
     />
     <meta
       name="description"
-      content="Portafolio Web 3D interactivo de Junior Orlando Cantor Arévalo. Ingeniería de Sistemas en Universidad del Valle, Ingeniería de Datos con Apache Airflow y Polars (Uplanner), desarrollo móvil y APIs REST (Global System Solutions) y arquitectura WebGL2."
+      content="Portafolio 3D de Junior Cantor, estudiante de Ingeniería de Sistemas en Univalle: datos con Airflow y Polars, apps móviles con APIs REST y WebGL2."
     />
     <link rel="canonical" href="https://cantor11.github.io/web3D-project/" />
 
     <!-- Open Graph / LinkedIn / WhatsApp -->
     <meta property="og:type" content="profile" />
+    <meta property="profile:first_name" content="Junior" />
+    <meta property="profile:last_name" content="Cantor Arévalo" />
+    <meta property="profile:username" content="cantor11" />
     <meta property="og:site_name" content="Junior Cantor · Portafolio Web 3D" />
     <meta property="og:title" content="Junior Orlando Cantor Arévalo · Ingeniería de Sistemas, Datos y Web 3D" />
     <meta
@@ -43,14 +48,18 @@
       content="Portafolio espacial WebGL2: Ingeniería de Datos (Airflow, Polars), Software Full-Stack (Python, React, TypeScript) y Cloud (AWS, GCP)."
     />
     <meta name="twitter:image" content="https://cantor11.github.io/web3D-project/og-cover.png" />
+    <meta name="twitter:image:alt" content="Portafolio Web 3D de Junior Orlando Cantor Arévalo" />
 
-    <title>Junior Cantor - Portafolio Web 3D | Ingeniería de Sistemas y Datos</title>
+    <title>Junior Cantor · Portafolio Web 3D, Sistemas y Datos</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- LCP: the landing plate, discoverable before the JS runs (same srcset and sizes as the img) -->
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="image"
+      href="./images/landing/estudio-setup-1600.webp"
+      imagesrcset="./images/landing/estudio-setup-800.webp 800w, ./images/landing/estudio-setup-1600.webp 1600w"
+      imagesizes="(min-width: 1280px) 50vw, (min-width: 1024px) 46vw, 100vw"
+      fetchpriority="high"
     />
 
     <!-- Structured Data (Schema.org Person & ProfilePage) -->
@@ -58,11 +67,18 @@
       {
         "@context": "https://schema.org",
         "@type": "ProfilePage",
+        "url": "https://cantor11.github.io/web3D-project/",
+        "name": "Junior Cantor · Portafolio Web 3D",
+        "inLanguage": ["es", "en"],
+        "dateModified": "2026-11-30",
         "mainEntity": {
           "@type": "Person",
           "name": "Junior Orlando Cantor Arévalo",
           "alternateName": "Junior Cantor",
-          "jobTitle": "Ingeniero de Sistemas · Software, Datos e IA",
+          "jobTitle": "Practicante de Ingeniería de Software",
+          "description": "Estudiante de Ingeniería de Sistemas (noveno semestre aprobado) en la Universidad del Valle. Desarrollo full-stack, ingeniería de datos con Apache Airflow y Polars, y gráficos Web 3D.",
+          "image": "https://cantor11.github.io/web3D-project/og-cover.png",
+          "knowsLanguage": ["es", "en"],
           "email": "mailto:junior.cantor11@gmail.com",
           "address": {
             "@type": "PostalAddress",
@@ -77,7 +93,7 @@
             "@type": "Organization",
             "name": "Uplanner"
           },
-          "url": "https://portafolio-junior-cantor.vercel.app/",
+          "url": "https://cantor11.github.io/web3D-project/",
           "sameAs": [
             "https://www.linkedin.com/in/junior-cantor-arevalo/",
             "https://github.com/cantor11"
@@ -111,7 +127,7 @@
           <li>LinkedIn: <a href="https://www.linkedin.com/in/junior-cantor-arevalo/">linkedin.com/in/junior-cantor-arevalo</a></li>
           <li>GitHub: <a href="https://github.com/cantor11">github.com/cantor11</a></li>
           <li>Correo: <a href="mailto:junior.cantor11@gmail.com">junior.cantor11@gmail.com</a></li>
-          <li>Hoja de vida PDF: <a href="/cv/Junior_Cantor_CV.pdf">Descargar CV</a></li>
+          <li>Hoja de vida PDF: <a href="./cv/Junior_Cantor_CV.pdf">Descargar CV</a></li>
         </ul>
       </main>
     </noscript>
