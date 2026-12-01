@@ -878,6 +878,40 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
   },
 };
 
+/** Skills grouped as in the resume (one entry per tool it names), for the classic view. */
+export const SKILL_GROUPS: { id: string; title: LocalizedText; items: string[] }[] = [
+  {
+    id: 'languages',
+    title: { es: 'Lenguajes y frameworks', en: 'Languages and frameworks' },
+    items: ['Python', 'FastAPI', 'Django', 'JavaScript', 'TypeScript', 'React', 'Angular'],
+  },
+  {
+    id: 'data',
+    title: { es: 'Ingeniería de datos', en: 'Data engineering' },
+    items: ['Apache Airflow', 'dbt', 'Polars', 'Pandas', 'Databricks', 'ETL / ELT'],
+  },
+  {
+    id: 'storage',
+    title: { es: 'Bases de datos y BI', en: 'Databases and BI' },
+    items: ['SQL', 'NoSQL', 'Redis', 'Power BI', 'Tableau', 'Looker'],
+  },
+  {
+    id: 'cloud',
+    title: { es: 'Nube, DevOps e IA', en: 'Cloud, DevOps and AI' },
+    items: ['AWS', 'GCP', 'Docker', 'Kubernetes', 'GitHub Actions', 'Jenkins', 'Machine Learning', 'NLP'],
+  },
+  {
+    id: 'web3d',
+    title: { es: 'Web 3D y UX/UI', en: 'Web 3D and UX/UI' },
+    items: ['Three.js', 'React Three Fiber', 'GLSL', 'WebGPU / TSL', 'Fundamentos UX/UI'],
+  },
+  {
+    id: 'methods',
+    title: { es: 'Metodologías', en: 'Methodologies' },
+    items: ['SCRUM', 'Spec-Driven Development'],
+  },
+];
+
 export function getStationById(id: StationId): StationConfig {
   return STATIONS.find((s) => s.id === id) ?? STATIONS[0];
 }

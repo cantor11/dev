@@ -43,15 +43,15 @@ test.describe('Classic view', () => {
     await page.goto('./');
     await page.getByRole('button', { name: 'Ver sin 3D' }).click();
     await expect(page).toHaveURL(/#clasica$/);
-    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5);
-    await expect(page.getByRole('link', { name: /Repositorio/ }).first()).toHaveAttribute('href', /github\.com\/cantor11\//);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(6);
+    await expect(page.getByRole('link', { name: /^Código/ }).first()).toHaveAttribute('href', /github\.com\/cantor11\//);
     await expect(page.locator('canvas')).toHaveCount(0);
     await expectNoAxeViolations(page);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page, '.classic');
 
-    await page.getByRole('button', { name: /Volver a la portada/ }).click();
+    await page.getByRole('button', { name: /volver a la portada/ }).click();
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
   });
 

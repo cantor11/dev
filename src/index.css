@@ -1125,7 +1125,114 @@ dialog.studio-dialog::backdrop {
 }
 
 .classic {
-  scroll-padding-block-start: 88px;
+  scroll-padding-block-start: 120px;
+  scroll-behavior: smooth;
+}
+
+:root[data-motion='reduced'] .classic {
+  scroll-behavior: auto;
+}
+
+@media (min-width: 1024px) {
+  .classic {
+    scroll-padding-block-start: 84px;
+  }
+}
+
+.classic-section {
+  padding-block: 4.5rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.classic-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 var(--control-highlight);
+  transition: border-color 200ms ease, transform 200ms var(--ease-out-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .classic-card:hover {
+    border-color: var(--border-control);
+  }
+}
+
+/* Section links: the current one gets the copper rule */
+.classic-nav-link {
+  position: relative;
+  color: var(--text-secondary);
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.classic-nav-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-muted);
+}
+
+.classic-nav-link[aria-current='true'] {
+  color: var(--text-primary);
+}
+
+.classic-nav-link[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 2px;
+  block-size: 2px;
+  border-radius: 1px;
+  background: var(--accent-primary);
+}
+
+.classic-nav-strip {
+  scrollbar-width: none;
+}
+
+.classic-nav-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.classic-status-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--status-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-ok) 22%, transparent);
+}
+
+.classic-result {
+  border-inline-start: 2px solid var(--accent-primary);
+  padding-inline-start: 10px;
+}
+
+.classic-timeline-item {
+  border-inline-start: 1px solid var(--border-control);
+  padding-inline-start: 20px;
+  position: relative;
+}
+
+.classic-timeline-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -5px;
+  inset-block-start: 6px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+  background: var(--bg-stage);
+  border: 2px solid var(--accent-primary);
+}
+
+/* Blocks rise in once as they reach the viewport (full motion only) */
+:root[data-motion='full'] .classic .reveal {
+  transition:
+    opacity 520ms var(--ease-out-strong),
+    transform 520ms var(--ease-out-strong);
+}
+
+:root[data-motion='full'] .classic .reveal:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(14px);
 }
 
 .classic-header {
@@ -1207,4 +1314,10 @@ dialog.studio-dialog::backdrop {
   outline: 2px solid var(--accent-primary);
   outline-offset: -8px;
   border-radius: 12px;
+}
+
+/* Headings and regions that only receive focus from script (tabindex="-1")
+   move the screen reader cursor; they do not need a visible ring */
+[tabindex='-1']:not(.arcade-surface):focus {
+  outline: none;
 }

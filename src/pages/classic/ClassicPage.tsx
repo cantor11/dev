@@ -1,62 +1,160 @@
-import { useEffect, useRef } from 'react';
-import { ArrowLeft, Box, Download, Mail } from 'lucide-react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Award,
+  Box,
+  Briefcase,
+  Download,
+  FolderGit,
+  Github,
+  GraduationCap,
+  Languages,
+  Layers,
+  Linkedin,
+  Mail,
+  MapPin,
+  Sparkles,
+} from 'lucide-react';
 import { NewTabHint } from '@/components/a11y/NewTabHint';
-import { CaseStudyCard } from '@/components/cases/CaseStudyCard';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { LocaleToggle, ThemeToggle } from '@/components/ui/PageToggles';
 import {
-  type InteractiveNodeId,
+  type CaseStudy,
   type Locale,
-  type NodeDetail,
   NODE_DETAILS,
   PROFILE,
-  STATIONS,
+  SKILL_GROUPS,
   stackLabel,
 } from '@/data/portfolioData';
 import { type ClassicNotice, usePortfolioStore } from '@/stores/usePortfolioStore';
+import { withBase } from '@/utils/assetUrl';
 import { reloadInto3d } from '@/utils/recovery';
 import { detectWebGLSupport } from '@/utils/webglSupport';
+
+type SectionId = 'sobre-mi' | 'experiencia' | 'proyectos' | 'habilidades' | 'formacion' | 'contacto';
+
+const SECTIONS: { id: SectionId; label: Record<Locale, string> }[] = [
+  { id: 'sobre-mi', label: { es: 'Sobre mí', en: 'About' } },
+  { id: 'experiencia', label: { es: 'Experiencia', en: 'Experience' } },
+  { id: 'proyectos', label: { es: 'Proyectos', en: 'Projects' } },
+  { id: 'habilidades', label: { es: 'Habilidades', en: 'Skills' } },
+  { id: 'formacion', label: { es: 'Formación', en: 'Education' } },
+  { id: 'contacto', label: { es: 'Contacto', en: 'Contact' } },
+];
 
 const COPY = {
   es: {
     skip: 'Saltar al contenido',
-    eyebrow: 'Versión clásica, sin 3D',
-    home: 'Volver a la portada',
+    nav: 'Secciones',
+    home: 'Portada',
     open3d: 'Ver en 3D',
-    contents: 'Contenido',
-    contact: 'Contacto directo',
+    resume: 'Hoja de vida',
+    status: 'Trabajo de grado por sustentar · Abierto a roles de software, datos e IA',
+    hello: 'Hola, soy',
+    viewProjects: 'Ver proyectos',
+    downloadCv: 'Descargar hoja de vida',
+    stats: [
+      { value: '2', label: 'experiencias profesionales' },
+      { value: '6', label: 'proyectos con código público' },
+      { value: '10', label: 'formaciones entre 2021 y 2026' },
+      { value: 'B2', label: 'nivel de inglés' },
+    ],
+    aboutTitle: 'Sobre mí',
+    aboutLead: 'Ingeniería de Sistemas con foco en software, datos e inteligencia artificial.',
+    linesTitle: 'Líneas de trabajo',
+    expTitle: 'Experiencia',
+    expLead: 'Prácticas y servicios profesionales, del pipeline de datos a la app móvil.',
+    projectsTitle: 'Proyectos',
+    projectsLead: 'Casos con código abierto: problema, rol, qué construí y resultado.',
+    featured: 'Proyecto destacado',
+    thisSite: 'Este portafolio',
+    role: 'Rol',
+    built: 'Qué construí',
+    result: 'Resultado',
+    repo: 'Código',
+    demo: 'Demo',
+    moreRepos: 'Más repositorios en GitHub',
+    skillsTitle: 'Habilidades',
+    skillsLead: 'Las herramientas que nombra la hoja de vida, agrupadas por dominio.',
+    eduTitle: 'Formación',
+    eduLead: 'Universidad, bootcamps y certificaciones, del más reciente al más antiguo.',
+    contactTitle: 'Contacto',
+    contactLead: 'La forma más rápida es el correo. También estoy en LinkedIn.',
+    write: 'Escribir correo',
+    subject: 'Contacto desde tu portafolio',
+    info: 'Información',
     email: 'Correo',
-    resume: 'Descargar hoja de vida (PDF)',
-    stack: 'Tecnologías',
-    footer: 'Misma información que el recorrido 3D, en HTML accesible.',
-    code: 'Código de este sitio',
+    location: 'Ubicación',
+    modalityValue: 'remoto o híbrido',
+    references: 'Referencias profesionales',
+    referencesNote: 'Sus teléfonos están en la hoja de vida en PDF.',
+    footer: 'Versión sin 3D del portafolio; la misma información vive en el recorrido 3D.',
+    code: 'Código del sitio',
+    technologies: 'Tecnologías',
   },
   en: {
     skip: 'Skip to content',
-    eyebrow: 'Classic version, no 3D',
-    home: 'Back to the cover',
+    nav: 'Sections',
+    home: 'Cover',
     open3d: 'View in 3D',
-    contents: 'Contents',
-    contact: 'Direct contact',
+    resume: 'Resume',
+    status: 'Thesis defense pending · Open to software, data and AI roles',
+    hello: "Hi, I'm",
+    viewProjects: 'View projects',
+    downloadCv: 'Download resume',
+    stats: [
+      { value: '2', label: 'professional roles' },
+      { value: '6', label: 'projects with public code' },
+      { value: '10', label: 'programs from 2021 to 2026' },
+      { value: 'B2', label: 'English level' },
+    ],
+    aboutTitle: 'About',
+    aboutLead: 'Systems Engineering focused on software, data and artificial intelligence.',
+    linesTitle: 'Lines of work',
+    expTitle: 'Experience',
+    expLead: 'Internship and professional services, from data pipelines to a mobile app.',
+    projectsTitle: 'Projects',
+    projectsLead: 'Open-source cases: problem, role, what I built and the result.',
+    featured: 'Featured project',
+    thisSite: 'This portfolio',
+    role: 'Role',
+    built: 'What I built',
+    result: 'Result',
+    repo: 'Code',
+    demo: 'Demo',
+    moreRepos: 'More repositories on GitHub',
+    skillsTitle: 'Skills',
+    skillsLead: 'The tools named in the resume, grouped by domain.',
+    eduTitle: 'Education',
+    eduLead: 'University, bootcamps and certifications, newest first.',
+    contactTitle: 'Contact',
+    contactLead: 'Email is the fastest way. I am also on LinkedIn.',
+    write: 'Write an email',
+    subject: 'Contact from your portfolio',
+    info: 'Information',
     email: 'Email',
-    resume: 'Download resume (PDF)',
-    stack: 'Technologies',
-    footer: 'The same information as the 3D tour, in accessible HTML.',
-    code: 'Source code of this site',
+    location: 'Location',
+    modalityValue: 'remote or hybrid',
+    references: 'Professional references',
+    referencesNote: 'Their phone numbers are in the PDF resume.',
+    footer: 'Version without 3D of the portfolio; the same information lives in the 3D tour.',
+    code: 'Site source code',
+    technologies: 'Technologies',
   },
 } as const;
 
 const NOTICES: Record<Exclude<ClassicNotice, 'none'>, { text: Record<Locale, string>; action?: Record<Locale, string> }> = {
   'no-webgl': {
     text: {
-      es: 'Este navegador no ofrece WebGL2, por eso se abrió la versión clásica. El contenido es el mismo.',
-      en: 'This browser does not offer WebGL2, so the classic version opened instead. The content is the same.',
+      es: 'Este navegador no ofrece WebGL2, por eso se abrió la versión sin 3D. El contenido es el mismo.',
+      en: 'This browser does not offer WebGL2, so the version without 3D opened instead. The content is the same.',
     },
   },
   software: {
     text: {
-      es: 'Este equipo dibujaría la escena 3D sin aceleración gráfica y se sentiría lenta, por eso se abrió la versión clásica.',
-      en: 'This device would draw the 3D scene without graphics acceleration and it would feel slow, so the classic version opened instead.',
+      es: 'Este equipo dibujaría la escena 3D sin aceleración gráfica y se sentiría lenta, por eso se abrió la versión sin 3D.',
+      en: 'This device would draw the 3D scene without graphics acceleration and it would feel slow, so the version without 3D opened instead.',
     },
     action: { es: 'Abrir el 3D de todos modos', en: 'Open the 3D view anyway' },
   },
@@ -69,152 +167,222 @@ const NOTICES: Record<Exclude<ClassicNotice, 'none'>, { text: Record<Locale, str
   },
 };
 
-/** Profile links already shown in the header block, so node sections do not repeat them. */
-const PROFILE_HREFS = new Set<string>([PROFILE.linkedinUrl, PROFILE.githubUrl, PROFILE.cvPath]);
+const sectionDomId = (id: SectionId) => `clasica-${id}`;
 
-function sectionId(stationId: string): string {
-  return `clasica-${stationId}`;
+/** "2026 · Programa en Institución." into year and text. */
+function splitYear(entry: string): { year: string; text: string } {
+  const [year, ...rest] = entry.split(' · ');
+  return { year, text: rest.join(' · ').replace(/\.$/, '') };
 }
 
-function NodeBlock({ detail, locale }: { detail: NodeDetail; locale: Locale }) {
-  const links = (detail.links ?? []).filter(
-    (link) => !link.action && link.href.startsWith('http') && !PROFILE_HREFS.has(link.href),
-  );
-  const isProfile = detail.id === 'workstation-hero';
+/** "Nombre · Cargo en Empresa." into name and detail. */
+function splitReference(entry: string): { name: string; detail: string } {
+  const [name, ...rest] = entry.split(' · ');
+  return { name, detail: rest.join(' · ').replace(/\.$/, '') };
+}
+
+function SectionHeading({ id, index, title, lead }: { id: SectionId; index: number; title: string; lead: string }) {
   return (
-    <article aria-labelledby={`classic-${detail.id}`} className="classic-node">
-      <p className="font-mono text-[11px] text-[var(--accent-primary)]">{detail.category[locale]}</p>
-      <h3 id={`classic-${detail.id}`} className="mt-1 font-display text-2xl font-medium leading-tight">
-        {isProfile ? PROFILE.fullName : detail.title[locale]}
-      </h3>
-      <p className="mt-1 text-sm text-[var(--text-secondary)]">
-        {detail.organization[locale]} · {detail.period[locale]}
+    <header className="reveal mb-10 max-w-2xl">
+      <p className="font-mono text-xs text-[var(--accent-primary)]">0{index}</p>
+      <h2 id={`${sectionDomId(id)}-title`} className="mt-1 font-display text-4xl font-medium tracking-tight sm:text-5xl">
+        {title}
+      </h2>
+      <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{lead}</p>
+    </header>
+  );
+}
+
+function Chips({ items, label }: { items: string[]; label: string }) {
+  return (
+    <ul className="flex flex-wrap gap-1.5" aria-label={label}>
+      {items.map((item) => (
+        <li
+          key={item}
+          className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
+        >
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function OutLink({ href, children, locale, className }: { href: string; children: ReactNode; locale: Locale; className: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener" className={className}>
+      {children}
+      <NewTabHint locale={locale} />
+    </a>
+  );
+}
+
+const SMALL_BUTTON = 'studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium';
+
+function ProjectCard({ study, locale }: { study: CaseStudy; locale: Locale }) {
+  const t = COPY[locale];
+  return (
+    <article aria-labelledby={`proj-${study.id}`} className="classic-card reveal flex flex-col p-5 sm:p-6">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
+        <span className="text-[var(--accent-primary)]">{study.kind[locale]}</span>
+        <span aria-hidden="true">·</span>
+        <span>{study.year}</span>
       </p>
-      {!isProfile && <p className="mt-4 max-w-[68ch] leading-relaxed">{detail.summary[locale]}</p>}
-
-      {detail.highlights[locale].length > 0 && (
-        <>
-          <h4 className="mt-5 text-xs font-semibold text-[var(--text-secondary)]">
-            {detail.highlightsTitle?.[locale] ??
-              (locale === 'es' ? 'Aportes y responsabilidades' : 'Work and responsibilities')}
-          </h4>
-          <ul className="mt-2 max-w-[68ch] space-y-2 leading-relaxed">
-            {detail.highlights[locale].map((item) => (
-              <li key={item} className="classic-bullet">
-                {item}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {detail.highlightsFooterNote && (
-        <p className="mt-3 max-w-[68ch] text-sm text-[var(--text-secondary)]">{detail.highlightsFooterNote[locale]}</p>
-      )}
-
-      {detail.cases && detail.cases.length > 0 && (
-        <ol className="mt-5 space-y-3">
-          {detail.cases.map((study, idx) => (
-            <CaseStudyCard key={study.id} study={study} index={idx} locale={locale} variant="full" headingLevel="h4" />
-          ))}
-        </ol>
-      )}
-
-      <dl className="mt-5 grid max-w-[68ch] grid-cols-1 gap-x-6 gap-y-2 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-3">
-        {detail.facts.map((fact) => (
-          <div key={fact.label.en}>
-            <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{fact.label[locale]}</dt>
-            <dd className="mt-0.5 flex items-center gap-1.5 text-sm">
-              {fact.href ? (
-                <a
-                  href={fact.href}
-                  target={fact.href.startsWith('http') ? '_blank' : undefined}
-                  rel={fact.href.startsWith('http') ? 'noreferrer noopener' : undefined}
-                  className="underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]"
-                >
-                  {fact.value[locale]}
-                  {fact.href.startsWith('http') && <NewTabHint locale={locale} />}
-                </a>
-              ) : (
-                fact.value[locale]
-              )}
-              {fact.copyable && <CopyValueButton value={fact.value[locale]} label={fact.label[locale]} locale={locale} />}
-            </dd>
-          </div>
-        ))}
+      <h3 id={`proj-${study.id}`} className="mt-2 font-display text-2xl font-medium leading-snug">
+        {study.title[locale]}
+      </h3>
+      <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{study.context[locale]}</p>
+      <dl className="mt-4 space-y-3 text-sm leading-relaxed">
+        <div>
+          <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{t.role}</dt>
+          <dd className="mt-0.5">{study.role[locale]}</dd>
+        </div>
+        <div>
+          <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{t.built}</dt>
+          <dd className="mt-0.5">{study.approach[locale]}</dd>
+        </div>
+        <div className="classic-result">
+          <dt className="font-mono text-[11px] text-[var(--accent-primary)]">{t.result}</dt>
+          <dd className="mt-0.5">{study.outcome[locale]}</dd>
+        </div>
       </dl>
-
-      {detail.id !== 'contact-terminal' && (
-        <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={COPY[locale].stack}>
-          {detail.stack.map((tech) => (
-            <li
-              key={stackLabel(tech, 'en')}
-              className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[11px]"
-            >
-              {stackLabel(tech, locale)}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {links.length > 0 && (
-        <p className="mt-4 flex flex-wrap gap-2">
-          {links.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
-            >
-              {link.label[locale]}
-              <NewTabHint locale={locale} />
-            </a>
-          ))}
-        </p>
-      )}
+      <div className="mt-5">
+        <Chips items={study.stack} label={t.technologies} />
+      </div>
+      <div className="mt-auto flex flex-wrap gap-2 pt-5">
+        <OutLink href={study.repoUrl} locale={locale} className={SMALL_BUTTON}>
+          <Github className="h-3.5 w-3.5" aria-hidden="true" />
+          {t.repo}
+          <span className="sr-only">: {study.title[locale]}</span>
+        </OutLink>
+        {study.demoUrl && (
+          <OutLink href={study.demoUrl} locale={locale} className={SMALL_BUTTON}>
+            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            {t.demo}
+            <span className="sr-only">: {study.title[locale]}</span>
+          </OutLink>
+        )}
+      </div>
     </article>
   );
 }
 
 /**
- * The whole portfolio as semantic HTML: no WebGL, no canvas, one h1, an h2
- * per station and the same data the 3D cards use. It is the fallback when
- * WebGL2 is missing or the scene fails, and a direct path for anyone who
- * just wants to read (recruiters in a hurry, screen readers, slow devices).
+ * The portfolio as a conventional one-page site, for anyone who prefers to
+ * read (recruiters in a hurry, screen readers, devices without WebGL2):
+ * sticky navigation that follows the current section, hero with calls to
+ * action and key figures, about, experience timeline, project cards, skills
+ * by domain, education and contact. Everything comes from the same data as
+ * the 3D cards, so both versions always say the same thing.
  */
 export function ClassicPage() {
   const locale = usePortfolioStore((s) => s.locale);
   const notice = usePortfolioStore((s) => s.classicNotice);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [active, setActive] = useState<SectionId>('sobre-mi');
   const t = COPY[locale];
   const canTry3d = detectWebGLSupport() !== 'none';
+  const noticeInfo = notice === 'none' ? null : NOTICES[notice];
+
+  const profile = NODE_DETAILS['workstation-hero'];
+  const experience = [NODE_DETAILS['uplanner-rack'], NODE_DETAILS['gss-mobile']];
+  const site = NODE_DETAILS['projects-web3d'];
+  const cases = NODE_DETAILS['projects-data'].cases ?? [];
+  const education = NODE_DETAILS['certifications-totem'].highlights[locale].map(splitYear);
+  const references = NODE_DETAILS['contact-terminal'].highlights[locale].map(splitReference);
+  const mailto = `mailto:${PROFILE.email}?subject=${encodeURIComponent(t.subject)}`;
+  const socials = [
+    { href: PROFILE.githubUrl, label: 'GitHub', Icon: Github },
+    { href: PROFILE.linkedinUrl, label: 'LinkedIn', Icon: Linkedin },
+  ];
 
   // Arriving here is a change of context: move focus to the page heading
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
 
-  const nodesFor = (stationId: string): NodeDetail[] =>
-    (Object.keys(NODE_DETAILS) as InteractiveNodeId[])
-      .map((id) => NODE_DETAILS[id])
-      .filter((detail) => detail.stationId === stationId);
+  // The nav follows the section in view, and blocks reveal quietly as they arrive
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    const revealables = Array.from(root.querySelectorAll<HTMLElement>('.reveal'));
+    if (typeof IntersectionObserver === 'undefined') {
+      revealables.forEach((el) => {
+        el.dataset.shown = 'true';
+      });
+      return;
+    }
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          (entry.target as HTMLElement).dataset.shown = 'true';
+          reveal.unobserve(entry.target);
+        }
+      },
+      { root, rootMargin: '0px 0px -8% 0px' },
+    );
+    revealables.forEach((el) => reveal.observe(el));
+    return () => reveal.disconnect();
+  }, []);
 
-  const noticeInfo = notice === 'none' ? null : NOTICES[notice];
+  // Current section: the last one whose top has passed 40% of the viewport
+  // (the first one while the hero is in view), recomputed once per frame
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = root.getBoundingClientRect().top + root.clientHeight * 0.4;
+      let current: SectionId = SECTIONS[0].id;
+      for (const section of SECTIONS) {
+        const el = document.getElementById(sectionDomId(section.id));
+        if (el && el.getBoundingClientRect().top <= line) current = section.id;
+      }
+      setActive(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      root.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  const navLinks = (className: string) =>
+    SECTIONS.map((section) => (
+      <li key={section.id} className="shrink-0">
+        <a
+          href={`#${sectionDomId(section.id)}`}
+          aria-current={active === section.id ? 'true' : undefined}
+          className={className}
+        >
+          {section.label[locale]}
+        </a>
+      </li>
+    ));
 
   return (
-    <div className="classic h-dvh w-full overflow-y-auto bg-[var(--bg-stage)] text-[var(--text-primary)]">
+    <div ref={scrollerRef} className="classic h-dvh w-full overflow-y-auto bg-[var(--bg-stage)] text-[var(--text-primary)]">
       <a href="#clasica-contenido" className="skip-link">
         {t.skip}
       </a>
 
+      {/* ---------- Navigation ---------- */}
       <header className="classic-header sticky top-0 z-20 border-b border-[var(--border-subtle)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <button
             type="button"
             onClick={returnToLanding}
-            className="studio-press flex min-w-0 items-center gap-3 rounded-[6px] text-left"
+            aria-label={`${PROFILE.shortName}, ${locale === 'es' ? 'volver a la portada' : 'back to the cover'}`}
+            className="studio-press flex min-w-0 items-center gap-2.5 rounded-[6px] text-left"
           >
             <span
               aria-hidden="true"
@@ -222,14 +390,15 @@ export function ClassicPage() {
             >
               JC
             </span>
-            <span className="min-w-0">
-              <span className="block truncate font-display text-base font-medium tracking-tight">{PROFILE.shortName}</span>
-              <span className="flex items-center gap-1 whitespace-nowrap text-xs text-[var(--text-secondary)]">
-                <ArrowLeft className="h-3 w-3" aria-hidden="true" />
-                {t.home}
-              </span>
+            <span className="hidden truncate font-display text-base font-medium tracking-tight sm:block">
+              {PROFILE.shortName}
             </span>
           </button>
+
+          <nav aria-label={t.nav} className="hidden lg:block">
+            <ul className="flex items-center gap-1">{navLinks('classic-nav-link rounded-[4px] px-2.5 py-1.5 text-sm')}</ul>
+          </nav>
+
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {canTry3d && notice !== 'software' && notice !== 'scene-error' && (
               <button
@@ -246,10 +415,17 @@ export function ClassicPage() {
             <LocaleToggle />
           </div>
         </div>
+
+        {/* Narrow screens: the same sections as a strip that scrolls sideways */}
+        <nav aria-label={`${t.nav} (${locale === 'es' ? 'móvil' : 'mobile'})`} className="lg:hidden">
+          <ul className="classic-nav-strip mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 sm:px-8">
+            {navLinks('classic-nav-link block rounded-[4px] px-2.5 py-1.5 text-sm')}
+          </ul>
+        </nav>
       </header>
 
       {noticeInfo && (
-        <div role="status" className="mx-auto mt-6 max-w-5xl px-4 sm:px-8">
+        <div role="status" className="mx-auto mt-6 max-w-6xl px-4 sm:px-8">
           <p className="flex flex-col gap-3 rounded-[6px] border border-[var(--border-control)] bg-[var(--bg-surface)] px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <span>{noticeInfo.text[locale]}</span>
             {noticeInfo.action && canTry3d && (
@@ -266,103 +442,371 @@ export function ClassicPage() {
         </div>
       )}
 
-      <main id="clasica-contenido" tabIndex={-1} className="mx-auto max-w-5xl px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
-        <p className="font-mono text-xs text-[var(--accent-primary)]">{t.eyebrow}</p>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="mt-3 font-display text-[clamp(2.75rem,7vw,5rem)] leading-[0.95] font-medium tracking-[-0.02em] outline-none"
-        >
-          {PROFILE.shortName}
-        </h1>
-        <p className="mt-4 text-lg">{PROFILE.role[locale]}</p>
-        <p className="mt-3 max-w-[64ch] leading-relaxed text-[var(--text-secondary)]">{PROFILE.summary[locale]}</p>
+      <main id="clasica-contenido" tabIndex={-1} className="mx-auto max-w-6xl px-4 outline-none sm:px-8">
+        {/* ---------- Hero ---------- */}
+        <section aria-labelledby="clasica-titulo" className="grid items-center gap-10 pt-12 pb-12 sm:pt-16 lg:grid-cols-12 lg:pb-16">
+          <div className="lg:col-span-7">
+            <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border-control)] px-3 py-1 text-xs text-[var(--text-secondary)]">
+              <span aria-hidden="true" className="classic-status-dot" />
+              {t.status}
+            </p>
+            <p className="mt-6 font-mono text-sm text-[var(--accent-primary)]">{t.hello}</p>
+            <h1
+              id="clasica-titulo"
+              ref={headingRef}
+              tabIndex={-1}
+              className="mt-2 font-display text-[clamp(3rem,8vw,5.75rem)] leading-[0.95] font-medium tracking-[-0.02em] outline-none"
+            >
+              {PROFILE.shortName}
+            </h1>
+            <p className="mt-5 text-lg sm:text-xl">{PROFILE.role[locale]}</p>
+            <p className="mt-3 max-w-[60ch] leading-relaxed text-[var(--text-secondary)]">{PROFILE.summary[locale]}</p>
 
-        <section aria-label={t.contact} className="mt-6 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-[var(--border-subtle)] py-1 pl-3 pr-1 text-sm">
-            <Mail className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-            <a href={`mailto:${PROFILE.email}`} className="underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]">
-              {PROFILE.email}
-            </a>
-            <CopyValueButton value={PROFILE.email} label={t.email.toLowerCase()} locale={locale} />
-          </span>
-          <a
-            href={PROFILE.linkedinUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="studio-control studio-press inline-flex items-center rounded-[6px] px-3 py-1.5 text-xs font-medium"
-          >
-            LinkedIn
-            <NewTabHint locale={locale} />
-          </a>
-          <a
-            href={PROFILE.githubUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="studio-control studio-press inline-flex items-center rounded-[6px] px-3 py-1.5 text-xs font-medium"
-          >
-            GitHub
-            <NewTabHint locale={locale} />
-          </a>
-          <a
-            href={PROFILE.cvPath}
-            download="Junior_Cantor_CV.pdf"
-            className="studio-cta studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            {t.resume}
-          </a>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href={`#${sectionDomId('proyectos')}`}
+                className="studio-cta studio-press inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-semibold"
+              >
+                {t.viewProjects}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+              <a
+                href={PROFILE.cvPath}
+                download="Junior_Cantor_CV.pdf"
+                className="studio-control studio-press inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-medium"
+              >
+                <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                {t.downloadCv}
+              </a>
+              <span className="flex items-center gap-1.5">
+                {socials.map(({ href, label, Icon }) => (
+                  <OutLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only">{label}</span>
+                  </OutLink>
+                ))}
+                <a href={mailto} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  <span className="sr-only">{t.email}</span>
+                </a>
+              </span>
+            </div>
+          </div>
+
+          <figure className="lg:col-span-5">
+            <img
+              src={withBase('images/landing/estudio-setup-800.webp')}
+              srcSet={`${withBase('images/landing/estudio-setup-800.webp')} 800w, ${withBase('images/landing/estudio-setup-1600.webp')} 1600w`}
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              width={1600}
+              height={1184}
+              alt={
+                locale === 'es'
+                  ? 'Render del escritorio del portafolio 3D: monitor con código, pantalla de telemetría y lámpara de arquitecto.'
+                  : 'Render of the 3D portfolio desk: code monitor, telemetry display and architect lamp.'
+              }
+              className="h-auto w-full"
+              decoding="async"
+            />
+            <figcaption className="mt-2 text-center font-mono text-[11px] text-[var(--text-secondary)]">
+              {locale === 'es' ? 'Estación 01 del recorrido 3D' : 'Station 01 of the 3D tour'}
+            </figcaption>
+          </figure>
+
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-4 lg:col-span-12">
+            {t.stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse bg-[var(--bg-surface)] px-5 py-4">
+                <dt className="mt-1 text-xs text-[var(--text-secondary)]">{stat.label}</dt>
+                <dd className="font-display text-3xl font-medium sm:text-4xl">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
-        <nav aria-label={t.contents} className="mt-10 border-y border-[var(--border-subtle)] py-4">
-          <ol className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {STATIONS.map((station) => (
-              <li key={station.id}>
-                <a
-                  href={`#${sectionId(station.id)}`}
-                  className="underline-offset-4 hover:underline"
-                >
-                  <span className="mr-1.5 font-mono text-xs text-[var(--accent-primary)]">0{station.index}</span>
-                  {station.label[locale]}
-                </a>
+        {/* ---------- About ---------- */}
+        <section id={sectionDomId('sobre-mi')} aria-labelledby="clasica-sobre-mi-title" className="classic-section">
+          <SectionHeading id="sobre-mi" index={1} title={t.aboutTitle} lead={t.aboutLead} />
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="reveal space-y-4 leading-relaxed lg:col-span-5">
+              <p>{PROFILE.summary[locale]}</p>
+              <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
+                <li className="flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                  {profile.organization[locale]}
+                </li>
+                <li className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                  {PROFILE.location}
+                </li>
+                <li className="flex items-center gap-2">
+                  <Languages className="h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
+                  {PROFILE.languages[locale]}
+                </li>
+              </ul>
+            </div>
+            <div className="lg:col-span-7">
+              <h3 className="reveal font-mono text-xs text-[var(--text-secondary)]">{t.linesTitle}</h3>
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+                {profile.highlights[locale].map((line, idx) => (
+                  <li key={line} className="classic-card reveal p-4 text-sm leading-relaxed">
+                    <span aria-hidden="true" className="mb-2 block font-mono text-xs text-[var(--accent-primary)]">
+                      0{idx + 1}
+                    </span>
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------- Experience ---------- */}
+        <section id={sectionDomId('experiencia')} aria-labelledby="clasica-experiencia-title" className="classic-section">
+          <SectionHeading id="experiencia" index={2} title={t.expTitle} lead={t.expLead} />
+          <ol className="space-y-12">
+            {experience.map((job) => (
+              <li key={job.id} className="reveal grid gap-3 sm:grid-cols-[11rem_1fr] sm:gap-8">
+                <p className="font-mono text-xs text-[var(--text-secondary)] sm:pt-1.5">{job.period[locale]}</p>
+                <article aria-labelledby={`job-${job.id}`} className="classic-timeline-item">
+                  <p className="flex items-center gap-2 text-sm text-[var(--accent-primary)]">
+                    <Briefcase className="h-4 w-4" aria-hidden="true" />
+                    {job.organization[locale]}
+                  </p>
+                  <h3 id={`job-${job.id}`} className="mt-1 font-display text-2xl font-medium">
+                    {job.title[locale]}
+                  </h3>
+                  <p className="mt-3 max-w-[70ch] leading-relaxed text-[var(--text-secondary)]">{job.summary[locale]}</p>
+                  <ul className="mt-4 max-w-[70ch] space-y-2 text-sm leading-relaxed">
+                    {job.highlights[locale].map((item) => (
+                      <li key={item} className="classic-bullet">
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4">
+                    <Chips items={job.stack.map((tech) => stackLabel(tech, locale))} label={t.technologies} />
+                  </div>
+                </article>
               </li>
             ))}
           </ol>
-        </nav>
+        </section>
 
-        {STATIONS.map((station) => (
-          <section
-            key={station.id}
-            id={sectionId(station.id)}
-            aria-labelledby={`${sectionId(station.id)}-title`}
-            className="classic-section border-b border-[var(--border-subtle)] py-12 last:border-b-0"
-          >
-            <p className="font-mono text-xs text-[var(--accent-primary)]">0{station.index} / 05</p>
-            <h2 id={`${sectionId(station.id)}-title`} className="mt-1 font-display text-3xl font-medium sm:text-4xl">
-              {station.label[locale]}
-            </h2>
-            <p className="mt-2 max-w-[68ch] text-[var(--text-secondary)]">{station.subtitle[locale]}</p>
-            <div className="mt-8 space-y-12">
-              {nodesFor(station.id).map((detail) => (
-                <NodeBlock key={detail.id} detail={detail} locale={locale} />
-              ))}
+        {/* ---------- Projects ---------- */}
+        <section id={sectionDomId('proyectos')} aria-labelledby="clasica-proyectos-title" className="classic-section">
+          <SectionHeading id="proyectos" index={3} title={t.projectsTitle} lead={t.projectsLead} />
+
+          <article aria-labelledby="proj-this-site" className="classic-card reveal mb-6 grid overflow-hidden lg:grid-cols-2">
+            <img
+              src={withBase('og-cover.png')}
+              width={1200}
+              height={630}
+              alt={locale === 'es' ? 'Portada del portafolio Web 3D' : 'Cover of the Web 3D portfolio'}
+              loading="lazy"
+              decoding="async"
+              className="h-auto w-full self-center"
+            />
+            <div className="flex flex-col p-5 sm:p-7">
+              <p className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent-primary)]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {t.featured} · 2026
+              </p>
+              <h3 id="proj-this-site" className="mt-2 font-display text-2xl font-medium leading-snug sm:text-3xl">
+                {t.thisSite}: {site.title[locale]}
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{site.summary[locale]}</p>
+              <ul className="mt-4 space-y-1.5 text-sm leading-relaxed">
+                {site.highlights[locale].slice(0, 4).map((item) => (
+                  <li key={item} className="classic-bullet">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-5">
+                <Chips items={site.stack.map((tech) => stackLabel(tech, locale))} label={t.technologies} />
+              </div>
+              <div className="mt-auto flex flex-wrap gap-2 pt-5">
+                {canTry3d && (
+                  <button
+                    type="button"
+                    onClick={() => enterPortfolio('proyectos')}
+                    className="studio-cta studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-1.5 text-xs font-semibold"
+                  >
+                    <Box className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t.open3d}
+                  </button>
+                )}
+                <OutLink href="https://github.com/cantor11/web3D-project" locale={locale} className={SMALL_BUTTON}>
+                  <Github className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t.repo}
+                  <span className="sr-only">: {t.thisSite}</span>
+                </OutLink>
+              </div>
             </div>
-          </section>
-        ))}
+          </article>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {cases.map((study) => (
+              <ProjectCard key={study.id} study={study} locale={locale} />
+            ))}
+          </div>
+
+          <p className="reveal mt-8 text-center">
+            <OutLink
+              href="https://github.com/cantor11?tab=repositories"
+              locale={locale}
+              className="landing-text-link inline-flex items-center gap-1.5 text-sm font-medium"
+            >
+              <FolderGit className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+              {t.moreRepos}
+            </OutLink>
+          </p>
+        </section>
+
+        {/* ---------- Skills ---------- */}
+        <section id={sectionDomId('habilidades')} aria-labelledby="clasica-habilidades-title" className="classic-section">
+          <SectionHeading id="habilidades" index={4} title={t.skillsTitle} lead={t.skillsLead} />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SKILL_GROUPS.map((group) => (
+              <div key={group.id} className="classic-card reveal p-5">
+                <h3 className="flex items-center gap-2 font-medium">
+                  <Layers className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                  {group.title[locale]}
+                </h3>
+                <div className="mt-3">
+                  <Chips items={group.items} label={group.title[locale]} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------- Education ---------- */}
+        <section id={sectionDomId('formacion')} aria-labelledby="clasica-formacion-title" className="classic-section">
+          <SectionHeading id="formacion" index={5} title={t.eduTitle} lead={t.eduLead} />
+          <ol className="grid gap-3 md:grid-cols-2">
+            {education.map((entry, idx) => (
+              <li key={entry.text} className="classic-card reveal flex gap-4 p-4">
+                <span className="font-mono text-sm text-[var(--accent-primary)]">{entry.year}</span>
+                <span className="flex items-start gap-2 text-sm leading-relaxed">
+                  {idx === 0 ? (
+                    <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+                  ) : (
+                    <Award className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
+                  )}
+                  {entry.text}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* ---------- Contact ---------- */}
+        <section id={sectionDomId('contacto')} aria-labelledby="clasica-contacto-title" className="classic-section">
+          <SectionHeading id="contacto" index={6} title={t.contactTitle} lead={t.contactLead} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="classic-card reveal p-5 sm:p-6">
+              <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.info}</h3>
+              <dl className="mt-3 divide-y divide-[var(--border-subtle)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <Mail className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    {t.email}
+                  </dt>
+                  <dd className="flex items-center gap-1.5 text-sm">
+                    <a href={`mailto:${PROFILE.email}`} className="landing-text-link">
+                      {PROFILE.email}
+                    </a>
+                    <CopyValueButton value={PROFILE.email} label={t.email.toLowerCase()} locale={locale} />
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <Linkedin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    LinkedIn
+                  </dt>
+                  <dd className="text-sm">
+                    <OutLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link">
+                      /in/junior-cantor-arevalo
+                    </OutLink>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <Github className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    GitHub
+                  </dt>
+                  <dd className="text-sm">
+                    <OutLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link">
+                      /cantor11
+                    </OutLink>
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <MapPin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    {t.location}
+                  </dt>
+                  <dd className="text-sm">
+                    {PROFILE.location}, {t.modalityValue}
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <a href={mailto} className="studio-cta studio-press inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                  {t.write}
+                </a>
+                <a
+                  href={PROFILE.cvPath}
+                  download="Junior_Cantor_CV.pdf"
+                  className="studio-control studio-press inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-medium"
+                >
+                  <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                  {t.resume} (PDF)
+                </a>
+              </div>
+            </div>
+
+            <div className="classic-card reveal p-5 sm:p-6">
+              <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.references}</h3>
+              <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
+                {references.map((ref) => (
+                  <li key={ref.name} className="py-3">
+                    <p className="font-medium">{ref.name}</p>
+                    <p className="text-sm text-[var(--text-secondary)]">{ref.detail}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-[var(--text-secondary)]">{t.referencesNote}</p>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)]">
-        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-6 text-xs text-[var(--text-secondary)] sm:flex-row sm:justify-between sm:px-8">
-          <p>{t.footer}</p>
-          <a
-            href="https://github.com/cantor11/web3D-project"
-            target="_blank"
-            rel="noreferrer noopener"
-            className="underline underline-offset-4 hover:text-[var(--text-primary)]"
-          >
-            {t.code}
-            <NewTabHint locale={locale} />
-          </a>
+      {/* ---------- Footer ---------- */}
+      <footer className="mt-8 border-t border-[var(--border-subtle)]">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <div>
+            <p className="font-display text-base text-[var(--text-primary)]">{PROFILE.shortName}</p>
+            <p className="mt-1 text-xs">
+              © 2026 {PROFILE.fullName}. {t.footer}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={returnToLanding} className="landing-text-link text-xs">
+              {t.home}
+            </button>
+            <OutLink href="https://github.com/cantor11/web3D-project" locale={locale} className="landing-text-link text-xs">
+              {t.code}
+            </OutLink>
+            {socials.map(({ href, label, Icon }) => (
+              <OutLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-9 w-9 place-items-center rounded-[6px]">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">{label}</span>
+              </OutLink>
+            ))}
+          </div>
         </div>
       </footer>
     </div>

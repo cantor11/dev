@@ -25,7 +25,8 @@ const BUDGET_KB = {
   'react-vendor.js': 52,
   'vite-runtime.js': 3,
   'PortfolioPage.js': 56,
-  'ClassicPage.js': 5,
+  // Full one-page portfolio since 2026-12-01 (hero, timeline, cards, skills, contact)
+  'ClassicPage.js': 9,
   'gsap-motion.js': 30,
   'three-core.js': 190,
   'r3f-ecosystem.js': 226,
