@@ -35,7 +35,7 @@ describe('Detail dialog lab view', () => {
       locale: 'es',
       selectedNodeId: null,
       focusedNodeId: null,
-      openComposerOnModal: false,
+      initialModalView: 'overview',
     });
     HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
       this.setAttribute('open', '');

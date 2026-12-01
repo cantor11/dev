@@ -19,7 +19,7 @@ describe('Portfolio spatial configuration & state machine', () => {
       hoveredNodeId: null,
       selectedNodeId: null,
       focusedNodeId: null,
-      openComposerOnModal: false,
+      initialModalView: 'overview',
       locale: 'es',
       theme: 'dark',
       qualityPreset: 'balanced',

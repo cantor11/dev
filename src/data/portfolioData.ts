@@ -42,7 +42,7 @@ export interface NodeLink {
   href: string;
   external?: boolean;
   primary?: boolean;
-  action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade';
+  action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade' | 'open-assistant';
 }
 
 export interface NodeDetail {
@@ -665,6 +665,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     focusCameraPosition: [-10.5, 2.55, -8.9],
     focusCameraTarget: [-10.5, 1.18, -14.5],
     links: [
+      {
+        label: { es: 'Preguntar al asistente', en: 'Ask the assistant' },
+        href: '#contacto',
+        action: 'open-assistant',
+      },
       {
         label: { es: 'Escribir correo', en: 'Write email' },
         href: '#redactar-correo',

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Mail } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Mail, MessageSquare } from 'lucide-react';
 import {
   getStationById,
   NODE_DETAILS,
@@ -109,7 +109,18 @@ export function BottomTelemetryHUD() {
             <>
               <button
                 type="button"
-                onClick={() => selectNode('contact-terminal', { openComposer: true })}
+                onClick={() => selectNode('contact-terminal', { view: 'assistant' })}
+                className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+              >
+                <MessageSquare
+                  className="h-3.5 w-3.5 text-[var(--accent-primary)]"
+                  aria-hidden="true"
+                />
+                <span>{locale === 'es' ? 'Preguntar al asistente' : 'Ask the assistant'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => selectNode('contact-terminal', { view: 'composer' })}
                 className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
               >
                 <Mail

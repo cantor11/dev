@@ -19,7 +19,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
       hoveredNodeId: null,
       selectedNodeId: null,
       focusedNodeId: null,
-      openComposerOnModal: false,
+      initialModalView: 'overview',
       locale: 'es',
       theme: 'dark',
       qualityPreset: 'balanced',

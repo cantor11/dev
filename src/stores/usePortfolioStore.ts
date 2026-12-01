@@ -14,6 +14,9 @@ export type AudioStatus = 'idle' | 'playing' | 'paused';
 /** `landing`: 2D cover. `world`: 3D portfolio (mounted lazily). */
 export type AppPhase = 'landing' | 'world';
 
+/** Which view the detail dialog opens on (contact card: composer or assistant). */
+export type ModalView = 'overview' | 'composer' | 'assistant';
+
 export type ArcadePhase = 'ready' | 'running' | 'over' | 'paused';
 
 /** Mirror of the desk arcade for the DOM overlay (updated on changes only). */
@@ -44,7 +47,7 @@ export interface PortfolioState {
   hoveredNodeId: InteractiveNodeId | null;
   selectedNodeId: InteractiveNodeId | null;
   focusedNodeId: InteractiveNodeId | null;
-  openComposerOnModal: boolean;
+  initialModalView: ModalView;
   locale: Locale;
   theme: ThemeMode;
   qualityPreset: QualityPreset;
@@ -74,7 +77,7 @@ export interface PortfolioState {
   stepStation: (direction: -1 | 1) => void;
   completeTransition: (section: StationId, requestId: number) => void;
   setHoveredNode: (nodeId: InteractiveNodeId | null) => void;
-  selectNode: (nodeId: InteractiveNodeId | null, options?: { openComposer?: boolean }) => void;
+  selectNode: (nodeId: InteractiveNodeId | null, options?: { view?: ModalView }) => void;
   closeModal: () => void;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
@@ -157,7 +160,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   hoveredNodeId: null,
   selectedNodeId: null,
   focusedNodeId: null,
-  openComposerOnModal: false,
+  initialModalView: 'overview',
   locale: 'es',
   theme: 'dark',
   qualityPreset: 'balanced',
@@ -185,7 +188,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       selectedNodeId: null,
       focusedNodeId: null,
       hoveredNodeId: null,
-      openComposerOnModal: false,
+      initialModalView: 'overview',
       arcadeHud: { ...get().arcadeHud, phase: 'ready', score: 0 },
     });
   },
@@ -247,7 +250,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       navDirection,
       selectedNodeId: null,
       focusedNodeId: null,
-      openComposerOnModal: false,
+      initialModalView: 'overview',
       arcadeActive: false,
     });
   },
@@ -284,7 +287,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({
       selectedNodeId: nodeId,
       focusedNodeId: nodeId,
-      openComposerOnModal: Boolean(options?.openComposer),
+      initialModalView: options?.view ?? 'overview',
     });
   },
 
@@ -292,7 +295,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({
       selectedNodeId: null,
       focusedNodeId: null,
-      openComposerOnModal: false,
+      initialModalView: 'overview',
     });
   },
 

@@ -8,7 +8,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Gamepad2, Mail, Send, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Gamepad2, Mail, MessageSquare, Send, X } from 'lucide-react';
+import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import {
   type InteractiveNodeId,
   NODE_DETAILS,
@@ -59,6 +60,8 @@ const SUBJECT_PRESETS = {
   ],
 } as const;
 
+type DialogView = 'overview' | 'composer' | 'assistant' | 'lab';
+
 export function DetailDialog25D() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pressedOutsideRef = useRef(false);
@@ -70,14 +73,14 @@ export function DetailDialog25D() {
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
 
   const selectedNodeId = usePortfolioStore((s) => s.selectedNodeId);
-  const openComposerOnModal = usePortfolioStore((s) => s.openComposerOnModal);
+  const initialModalView = usePortfolioStore((s) => s.initialModalView);
   const locale = usePortfolioStore((s) => s.locale);
   const selectNode = usePortfolioStore((s) => s.selectNode);
   const closeModal = usePortfolioStore((s) => s.closeModal);
   const startArcade = usePortfolioStore((s) => s.startArcade);
 
   const [closingNodeId, setClosingNodeId] = useState<InteractiveNodeId | null>(null);
-  const [secondaryView, setSecondaryView] = useState(false);
+  const [view, setView] = useState<DialogView>('overview');
   const [values, setValues] = useState<ComposerValues>({
     name: '',
     email: '',
@@ -103,8 +106,9 @@ export function DetailDialog25D() {
 
   const activeNodeId = selectedNodeId ?? closingNodeId;
   const detail = activeNodeId ? NODE_DETAILS[activeNodeId] : null;
-  const isComposerView = detail?.id === 'contact-terminal' && secondaryView;
-  const isLabView = detail?.id === 'projects-web3d' && secondaryView;
+  const isComposerView = detail?.id === 'contact-terminal' && view === 'composer';
+  const isAssistantView = detail?.id === 'contact-terminal' && view === 'assistant';
+  const isLabView = detail?.id === 'projects-web3d' && view === 'lab';
 
   const validateField = useCallback(
     (field: keyof ComposerValues, rawValue: string): string | undefined => {
@@ -150,7 +154,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       dialog.close();
       setClosingNodeId(null);
-      setSecondaryView(false);
+      setView('overview');
       return;
     }
 
@@ -163,7 +167,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       dialog.close();
       setClosingNodeId(null);
-      setSecondaryView(false);
+      setView('overview');
       return;
     }
 
@@ -176,7 +180,7 @@ export function DetailDialog25D() {
       if (dialog.open) dialog.close();
       if (!usePortfolioStore.getState().selectedNodeId) {
         setClosingNodeId(null);
-        setSecondaryView(false);
+        setView('overview');
       }
     };
 
@@ -196,11 +200,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       setClosingNodeId(null);
 
-      if (selectedNodeId === 'contact-terminal') {
-        setSecondaryView(Boolean(openComposerOnModal));
-      } else {
-        setSecondaryView(false);
-      }
+      setView(selectedNodeId === 'contact-terminal' ? initialModalView : 'overview');
 
       if (!dialog.open) {
         dialog.showModal();
@@ -209,7 +209,7 @@ export function DetailDialog25D() {
     } else if (dialog.open && !isClosingRef.current) {
       closeDialogSmoothly();
     }
-  }, [selectedNodeId, openComposerOnModal, closeDialogSmoothly]);
+  }, [selectedNodeId, initialModalView, closeDialogSmoothly]);
 
   useEffect(() => {
     if (isComposerView) {
@@ -228,7 +228,7 @@ export function DetailDialog25D() {
       delete dialog.dataset.closing;
       dialog.returnValue = '';
       setClosingNodeId(null);
-      setSecondaryView(false);
+      setView('overview');
       closeModal();
     };
 
@@ -371,7 +371,7 @@ export function DetailDialog25D() {
           <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 sm:px-6 sm:py-5">
             <div className="flex items-start justify-between gap-4">
               <div
-                key={`${detail.id}-hdr-${isComposerView ? 'c' : isLabView ? 'l' : 'o'}`}
+                key={`${detail.id}-hdr-${view}`}
                 className="studio-content-swap min-w-0"
               >
                 <p className="text-xs font-medium text-[var(--accent-primary)]">
@@ -379,6 +379,10 @@ export function DetailDialog25D() {
                     ? locale === 'es'
                       ? 'Correo directo · Frontend Mailer'
                       : 'Direct email · Frontend Mailer'
+                    : isAssistantView
+                      ? locale === 'es'
+                        ? 'Asistente · Respuestas predefinidas'
+                        : 'Assistant · Predefined answers'
                     : isLabView
                       ? locale === 'es'
                         ? 'Laboratorio · WebGPU y TSL'
@@ -393,6 +397,10 @@ export function DetailDialog25D() {
                     ? locale === 'es'
                       ? `Redactar mensaje para ${PROFILE.shortName}`
                       : `Compose email to ${PROFILE.shortName}`
+                    : isAssistantView
+                      ? locale === 'es'
+                        ? `Preguntas sobre ${PROFILE.shortName}`
+                        : `Questions about ${PROFILE.shortName}`
                     : isLabView
                       ? locale === 'es'
                         ? 'Shaders del estudio portados a TSL'
@@ -402,6 +410,10 @@ export function DetailDialog25D() {
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
                   {isComposerView
                     ? `${PROFILE.email} · ${PROFILE.location}`
+                    : isAssistantView
+                      ? locale === 'es'
+                        ? 'Basado en la hoja de vida · sin modelo de lenguaje'
+                        : 'Based on the resume · no language model'
                     : isLabView
                       ? 'three/webgpu r169 · WebGPURenderer · MeshBasicNodeMaterial'
                       : `${detail.organization[locale]} · ${detail.period[locale]}`}
@@ -460,7 +472,7 @@ export function DetailDialog25D() {
                   type="button"
                   onClick={() => {
                     setSubmittedDraft(null);
-                    setSecondaryView(false);
+                    setView('overview');
                   }}
                   className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
                 >
@@ -736,6 +748,29 @@ export function DetailDialog25D() {
                 </form>
               )}
             </div>
+          ) : isAssistantView ? (
+            <div
+              key="contact-assistant-view"
+              className="studio-content-swap overflow-y-auto overscroll-contain p-5 sm:p-6"
+            >
+              <div className="mb-4 border-b border-[var(--border-subtle)] pb-3">
+                <button
+                  type="button"
+                  onClick={() => setView('overview')}
+                  className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{locale === 'es' ? 'Volver a canales y referencias' : 'Back to channels & references'}</span>
+                </button>
+              </div>
+              <AssistantPanel
+                locale={locale}
+                onCompose={() => {
+                  setSubmittedDraft(null);
+                  setView('composer');
+                }}
+              />
+            </div>
           ) : isLabView ? (
             <div
               key="projects-tsl-lab-view"
@@ -744,7 +779,7 @@ export function DetailDialog25D() {
               <div className="mb-4 border-b border-[var(--border-subtle)] pb-3">
                 <button
                   type="button"
-                  onClick={() => setSecondaryView(false)}
+                  onClick={() => setView('overview')}
                   className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -795,12 +830,28 @@ export function DetailDialog25D() {
                           <button
                             key={link.label.en}
                             type="button"
-                            onClick={() => setSecondaryView(true)}
+                            onClick={() => setView('lab')}
                             className={`studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
                               link.primary ? 'font-semibold studio-cta' : 'studio-control'
                             }`}
                           >
                             <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{link.label[locale]}</span>
+                          </button>
+                        );
+                      }
+
+                      if (link.action === 'open-assistant') {
+                        return (
+                          <button
+                            key={link.label.en}
+                            type="button"
+                            onClick={() => setView('assistant')}
+                            className={`studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
+                              link.primary ? 'font-semibold studio-cta' : 'studio-control'
+                            }`}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{link.label[locale]}</span>
                           </button>
                         );
@@ -829,7 +880,7 @@ export function DetailDialog25D() {
                             type="button"
                             onClick={() => {
                               setSubmittedDraft(null);
-                              setSecondaryView(true);
+                              setView('composer');
                             }}
                             className={`inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
                               link.primary ? 'font-semibold studio-cta' : 'studio-control'

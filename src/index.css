@@ -706,3 +706,26 @@ dialog.studio-dialog::backdrop {
     outline: 2px solid Highlight;
   }
 }
+
+/* Assistant typing indicator: three dots that fill in, static with reduced motion */
+.assistant-dots::after {
+  content: '...';
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: assistant-dots 0.9s steps(4, jump-none) infinite;
+}
+
+@keyframes assistant-dots {
+  to {
+    width: 3ch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-dots::after {
+    width: 3ch;
+    animation: none;
+  }
+}

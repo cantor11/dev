@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useProgress } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { lofi } from '@/audio/lofiEngine';
+import { decaySpeechPulse } from '@/audio/speechPulse';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { studioClock, studioUniforms } from '@/shaders/studioSurface';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -33,7 +34,9 @@ export function StudioTimeline() {
     studioClock.delta = ambientMotion ? dt : 0;
     studioUniforms.uStudioTime.value += studioClock.delta;
     // Audio-reactive emitters follow the lofi loudness (0 when muted or paused)
-    studioUniforms.uStudioAudio.value = ambientMotion ? lofi.getLevel() : 0;
+    // and the contact assistant while it is answering
+    const speech = decaySpeechPulse(dt);
+    studioUniforms.uStudioAudio.value = ambientMotion ? Math.max(lofi.getLevel(), speech) : 0;
 
     const reveal = studioUniforms.uStudioReveal;
     // Wait until the loading overlay is gone so the construction is actually seen
