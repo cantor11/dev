@@ -55,10 +55,10 @@ test.describe('Classic view', () => {
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
   });
 
-  test('opens directly from its URL', async ({ page }) => {
+  test('a refresh always starts on the cover, whatever the URL said', async ({ page }) => {
     await page.goto('./#clasica');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Junior Cantor');
-    await expect(page.getByRole('heading', { level: 2, name: 'Proyectos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
+    await expect(page).toHaveURL(/\/web3D-project\/$/);
   });
 });
 
@@ -120,5 +120,17 @@ test.describe('3D view', () => {
     await expect(card).toBeVisible({ timeout: 45_000 });
     await card.getByRole('button', { name: 'Ver versión sin 3D' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Experiencia' })).toBeVisible();
+  });
+});
+
+test.describe('404 page', () => {
+  test('explains the missing page and leads back to the cover', async ({ page }) => {
+    await page.goto('./404.html');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
+    const back = page.getByRole('link', { name: 'Volver a la portada' });
+    await expect(back).toHaveAttribute('href', '/web3D-project/');
+    await expectNoAxeViolations(page);
+    await back.click();
+    await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
   });
 });

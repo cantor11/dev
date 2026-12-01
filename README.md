@@ -1,12 +1,12 @@
 # Portafolio Web 3D Interactivo · Junior Orlando Cantor Arévalo
 
-**En vivo:** https://cantor11.github.io/web3D-project/ · **Sin 3D:** https://cantor11.github.io/web3D-project/#clasica
+**En vivo:** https://cantor11.github.io/web3D-project/ (GitHub Pages) · preparado para Vercel con funciones serverless (ver "Despliegue en Vercel").
 
 ![Portada del portafolio](public/og-cover.png)
 
 Portafolio de Junior Orlando Cantor Arévalo (Ingeniería de Sistemas, Universidad del Valle): un recorrido 3D por cinco estaciones (perfil, experiencia, habilidades, proyectos y contacto) con una versión HTML equivalente para quien prefiera leer. Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementado con React 18, TypeScript estricto, Three.js, React Three Fiber, Drei, Postprocessing, GSAP y Zustand. Cubre los Sprints 1 y 2 (`PW3D-7` a `PW3D-12`), los temas de la bitácora posteriores a esa entrega (semanas 12 a 14) y la semana 7 (física con Rapier).
 
-**Calidad verificada en CI en cada push y pull request:** typecheck, ESLint con `jsx-a11y`, 80 pruebas unitarias con umbral de cobertura, E2E con Playwright y axe (WCAG 2.2 AA), presupuesto de bundle y CSP en producción.
+**Calidad verificada en CI en cada push y pull request:** typecheck, ESLint con `jsx-a11y`, 95 pruebas unitarias con umbral de cobertura, E2E con Playwright y axe (WCAG 2.2 AA), presupuesto de bundle y CSP en producción.
 
 ## Flujo de la aplicación
 
@@ -16,7 +16,15 @@ Portafolio de Junior Orlando Cantor Arévalo (Ingeniería de Sistemas, Universid
 4. **Fondo de ingeniería** (`src/pages/portfolio/backdrop/`): cielo cubemap por tema, cubo Rubik que se mezcla y se resuelve, horizonte de torres de datos con ventanas que se encienden a su propio ritmo, satélites con enlaces, brazo robótico con IK, calculadora gigante que teclea cuentas, abanico de muestras de color, compás que traza un círculo, radiotelescopio, tren de engranajes que engranan de verdad y una torre de celosía. En Equilibrado y Máximo se suman luces empotradas en los caminos y anillos de LED en las plazas.
 5. **Interacción**: Packet Runner (juego original en el monitor del escritorio), asistente con preguntas sugeridas en Contacto y pedidos con física Rapier en GSS. Las fichas se abren con una apertura desde el control que las invoca.
 6. **Sonido** generado en el navegador con Web Audio API: lofi procedural y efectos sintetizados, con un botón que silencia todo en la portada y en el HUD.
-7. **Versión clásica** (`src/pages/classic/`, `#clasica`): todo el contenido en HTML semántico, sin WebGL, generado de los mismos datos que las fichas. Se abre desde la portada, desde Ajustes y sola cuando el navegador no tiene WebGL2 (o solo lo tiene por software, en cuyo caso se ofrece abrir el 3D igual).
+7. **Versión sin 3D** (`src/pages/classic/`): portafolio de una página generado de los mismos datos que las fichas. Tiene:
+   - navegación fija con la sección actual y barra de progreso;
+   - consola interactiva en el hero (`help`, `whoami`, `proyectos`, `stack`, `contacto`, `cv`, `3d`, `tema`, `idioma`);
+   - experiencia en línea de tiempo, casos de estudio, habilidades por dominio y formación;
+   - un scrollytelling "Trabajemos juntos" (plano Idea, Datos, Software, Producto que se dibuja con el scroll, con parallax);
+   - formulario de contacto real y un asistente flotante con preguntas fijadas.
+
+   Se abre desde la portada, desde Ajustes y sola cuando el navegador no tiene WebGL2.
+9. **Navegación:** recargar siempre vuelve a la portada. `Esc` o la flecha de la cabecera 3D vuelven a ella desde el recorrido. Una ruta inexistente muestra la página `404.html`, bilingüe y con el tema guardado.
 8. **Resiliencia** (`src/components/errors/`, `src/utils/recovery.ts`): si falla un modelo, un chunk o la GPU, el loader se aparta y aparece una tarjeta con Reintentar, versión sin 3D y hoja de vida. La pérdida del contexto WebGL reconstruye la escena y un redeploy con la pestaña abierta se recupera con una recarga.
 
 ## Arquitectura del proyecto
@@ -55,11 +63,35 @@ npm run check:bundle   # techos gzip por chunk y precargas de la portada
 npm run test:e2e       # Playwright + axe contra el build (después de build:pages)
 ```
 
+## Despliegue en Vercel y formulario de contacto
+
+El sitio es estático (Vite) más una función serverless:
+
+- `api/contact.ts` (`POST /api/contact`):
+  - valida el mensaje;
+  - filtra bots con un campo trampa oculto y un tiempo mínimo de llenado;
+  - acepta solo el propio origen y aplica un límite básico por IP;
+  - envía el correo con la API REST de [Resend](https://resend.com), con `reply_to` al visitante.
+- La clave nunca llega al navegador: vive como variable de entorno en Vercel (`.env.example` lista todas).
+- Donde no existe la función (GitHub Pages o `npm run dev`), el formulario abre la app de correo con el mensaje listo.
+
+Pasos:
+
+1. Crear una cuenta en Resend y una API key con permiso de envío (`re_...`).
+2. Importar el repositorio en Vercel. `vercel.json` ya fija el framework Vite, el build, la carpeta `dist`, las cabeceras de seguridad y la caché inmutable de `assets/`.
+3. En Vercel, ir a Settings, luego Environment Variables, y definir:
+   - `RESEND_API_KEY`;
+   - `CONTACT_TO_EMAIL` (bandeja que recibe los mensajes);
+   - opcionalmente `CONTACT_FROM_EMAIL` y `ALLOWED_ORIGINS`.
+4. Sin dominio verificado, Resend solo permite el remitente `onboarding@resend.dev` y solo entrega al correo de la propia cuenta de Resend. Para enviar desde `contacto@tu-dominio`, verificar el dominio en Resend (registros DNS) y cambiar `CONTACT_FROM_EMAIL`.
+5. Desplegar. Para probar la función en local: `npx vercel dev`, que sirve Vite y `api/` juntos.
+
 ## Calidad, seguridad y despliegue
 
 - **CI** (`.github/workflows/deploy-pages.yml`): cada push y pull request corre typecheck, lint, pruebas con cobertura, build, presupuesto de bundle y E2E. Solo los push a `develop` o `main` despliegan a GitHub Pages, y un deploy nunca se cancela a medias. Dependabot propone actualizaciones semanales; las versiones mayores del stack 3D se actualizan a mano.
 - **E2E** (`e2e/`): axe WCAG 2.2 AA en la portada y la versión clásica, 390 px sin scroll horizontal, el 3D carga o muestra la tarjeta de recuperación (en CI, sin GPU, por la ruta de software) y un chunk caído termina en tarjeta, nunca en pantalla en blanco.
 - **Presupuesto** (`scripts/check-bundle.mjs`): techo gzip por chunk y la portada solo precarga `vite-runtime` y `react-vendor`.
+- **Sin scroll del documento**: cada vista hace scroll en su propio contenedor; los enlaces internos de la versión sin 3D no tocan la URL ni el documento (`src/utils/documentScroll.ts`).
 - **CSP** inyectada en el build (GitHub Pages no permite cabeceras): solo el propio sitio, `wasm-unsafe-eval` para Rapier y DRACO, y `blob:` para los workers de DRACO y troika. `Referrer-Policy: strict-origin-when-cross-origin`.
 - **Privacidad**: los teléfonos viven solo en el PDF de la hoja de vida; una prueba revisa todos los archivos de texto versionados.
 - **Fechas**: `dateModified` del JSON-LD y `lastmod` del sitemap se fijan al día del build.

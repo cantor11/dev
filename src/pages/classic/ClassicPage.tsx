@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { NewTabHint } from '@/components/a11y/NewTabHint';
+import { SoundToggle } from '@/components/hud/SoundToggle';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { LocaleToggle, ThemeToggle } from '@/components/ui/PageToggles';
 import {
@@ -31,6 +32,8 @@ import {
 } from '@/data/portfolioData';
 import { type ClassicNotice, usePortfolioStore } from '@/stores/usePortfolioStore';
 import { withBase } from '@/utils/assetUrl';
+import { scrollWithin } from '@/utils/documentScroll';
+import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { reloadInto3d } from '@/utils/recovery';
 import { detectWebGLSupport } from '@/utils/webglSupport';
 import { ChatLauncher } from '@/pages/classic/ChatLauncher';
@@ -365,8 +368,21 @@ export function ClassicPage() {
     };
   }, []);
 
-  const scrollToSection = (id: SectionId) => {
-    document.getElementById(sectionDomId(id))?.scrollIntoView({ block: 'start' });
+  const scrollToId = (id: string) => {
+    const root = scrollerRef.current;
+    const target = document.getElementById(id);
+    if (root && target) scrollWithin(root, target, !readPrefersReducedMotion());
+  };
+  const scrollToSection = (id: SectionId) => scrollToId(sectionDomId(id));
+
+  // In-page links (nav, skip link, CTAs) scroll this container only and keep
+  // the URL clean; the default fragment jump also scrolled the document
+  const onPageClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    const id = link?.getAttribute('href')?.slice(1);
+    if (!link || !id || !document.getElementById(id)) return;
+    event.preventDefault();
+    scrollToId(id);
   };
 
   const navLinks = (className: string) =>
@@ -383,7 +399,13 @@ export function ClassicPage() {
     ));
 
   return (
-    <div ref={scrollerRef} className="classic h-dvh w-full overflow-y-auto bg-[var(--bg-stage)] text-[var(--text-primary)]">
+    // Delegated handler for in-page anchors; the anchors themselves stay keyboard operable
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+    <div
+      ref={scrollerRef}
+      onClick={onPageClick}
+      className="classic h-dvh w-full overflow-y-auto bg-[var(--bg-stage)] text-[var(--text-primary)]"
+    >
       <a href="#clasica-contenido" className="skip-link">
         {t.skip}
       </a>
@@ -424,6 +446,7 @@ export function ClassicPage() {
                 <span className="hidden sm:inline">{t.open3d}</span>
               </button>
             )}
+            <SoundToggle />
             <ThemeToggle />
             <LocaleToggle />
           </div>
@@ -829,8 +852,8 @@ export function ClassicPage() {
         locale={locale}
         onSection={(station: StationId) => scrollToSection(station)}
         onCompose={() => {
-          document.getElementById('contacto-formulario')?.scrollIntoView({ block: 'start' });
-          window.setTimeout(() => document.getElementById('cf-name')?.focus({ preventScroll: true }), 400);
+          scrollToId('contacto-formulario');
+          window.setTimeout(() => document.getElementById('cf-name')?.focus({ preventScroll: true }), 450);
         }}
       />
     </div>

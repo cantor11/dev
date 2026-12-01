@@ -1,0 +1,179 @@
+/* 404 page: standalone (no React), same tokens and type as the portfolio.
+   The same woff2 files the site uses (Vite emits each once). */
+@font-face {
+  font-family: 'Newsreader Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+:root,
+:root[data-theme='dark'] {
+  --nf-bg: #11100e;
+  --nf-surface: #161513;
+  --nf-text: #f3efe6;
+  --nf-muted: #b5afa4;
+  --nf-line: #2b2823;
+  --nf-accent: #eb8647;
+  --nf-accent-fill: #eb8647;
+  --nf-on-accent: #1a1209;
+}
+
+:root[data-theme='light'] {
+  --nf-bg: #eae5da;
+  --nf-surface: #f4f1ea;
+  --nf-text: #161513;
+  --nf-muted: #57524a;
+  --nf-line: #d6cfc1;
+  --nf-accent: #a3410f;
+  --nf-accent-fill: #b84a14;
+  --nf-on-accent: #fffaf3;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--nf-bg);
+  color: var(--nf-text);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+}
+
+.nf {
+  position: relative;
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 3rem max(1.5rem, env(safe-area-inset-left)) 3rem max(1.5rem, env(safe-area-inset-right));
+  overflow: hidden;
+  text-align: center;
+}
+
+.nf-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--nf-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--nf-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 72%);
+  opacity: 0.6;
+}
+
+/* The pipeline with its middle piece missing */
+.nf-plan {
+  inline-size: min(520px, 86vw);
+  overflow: visible;
+}
+
+.nf-plan circle {
+  fill: var(--nf-surface);
+  stroke: var(--nf-accent);
+  stroke-width: 2;
+}
+
+.nf-plan .nf-missing {
+  fill: none;
+  stroke: var(--nf-muted);
+  stroke-dasharray: 4 5;
+}
+
+.nf-path {
+  fill: none;
+  stroke: var(--nf-accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.nf-path--broken {
+  stroke-dasharray: 6 8;
+  opacity: 0.55;
+}
+
+.nf-code {
+  margin: 0.5rem 0 0;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  color: var(--nf-accent);
+}
+
+.nf h1 {
+  margin: 0;
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: clamp(2.4rem, 7vw, 4.5rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.nf-lead {
+  max-inline-size: 42ch;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--nf-muted);
+}
+
+.nf-cta {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block-start: 0.75rem;
+  padding: 0 1.25rem;
+  border-radius: 6px;
+  background: var(--nf-accent-fill);
+  color: var(--nf-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+  transition: filter 160ms ease, transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.nf-cta:hover {
+  filter: brightness(1.06);
+}
+
+.nf-cta:active {
+  transform: scale(0.97);
+}
+
+.nf-cta:focus-visible {
+  outline: 2px solid var(--nf-accent);
+  outline-offset: 3px;
+}
+
+.nf-sign {
+  margin: 1.5rem 0 0;
+  font-size: 0.75rem;
+  color: var(--nf-muted);
+}

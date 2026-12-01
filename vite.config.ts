@@ -118,11 +118,20 @@ export default defineConfig({
     target: 'es2022',
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
+      // The portfolio and a designed 404 page (served by Vercel and GitHub Pages for missing routes)
+      input: {
+        index: path.resolve(__dirname, 'index.html'),
+        notFound: path.resolve(__dirname, '404.html'),
+      },
       output: {
         manualChunks(id) {
           // Vite's dynamic-import preload helper must not be hoisted into a 3D chunk,
           // otherwise the entry statically imports three + R3F just to reach it
-          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) {
+          if (
+            id.includes('vite/preload-helper') ||
+            id.includes('vite/modulepreload-polyfill') ||
+            id.includes('commonjsHelpers')
+          ) {
             return 'vite-runtime';
           }
           // React runtime stays separate so the 2D landing never pulls the 3D chunks

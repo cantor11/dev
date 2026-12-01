@@ -141,14 +141,15 @@ function consumeResumeFlag(): boolean {
   }
 }
 
-const initialPhase: AppPhase =
-  typeof window === 'undefined'
-    ? 'landing'
-    : window.location.hash.startsWith(CLASSIC_HASH)
-      ? 'classic'
-      : consumeResumeFlag()
-        ? 'world'
-        : 'landing';
+/**
+ * A refresh always starts on the cover, whatever view or section was in the
+ * URL. The only exception is the recovery reload, which asks to come back
+ * into the 3D view (see utils/recovery).
+ */
+const initialPhase: AppPhase = typeof window !== 'undefined' && consumeResumeFlag() ? 'world' : 'landing';
+if (typeof window !== 'undefined' && initialPhase === 'landing' && window.location.hash) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
 
 const initialSection: StationId =
   typeof window !== 'undefined'

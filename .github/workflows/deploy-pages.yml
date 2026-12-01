@@ -66,11 +66,10 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-      - name: Prepare SPA fallback
+      # The build already emits a designed 404.html (routes are hash based)
+      - name: Disable Jekyll
         if: github.event_name != 'pull_request'
-        run: |
-          cp dist/index.html dist/404.html
-          touch dist/.nojekyll
+        run: touch dist/.nojekyll
 
       - name: Configure GitHub Pages
         if: github.event_name != 'pull_request'

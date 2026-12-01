@@ -79,19 +79,40 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(within(log).getByText(/comando no encontrado: rm -rf/)).toBeInTheDocument();
   });
 
-  it('validates the contact form and hands the message to the mail app', () => {
+  it('validates the contact form and sends it through the serverless endpoint', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }));
     render(<ClassicPage />);
     const form = document.getElementById('contacto-formulario') as HTMLFormElement;
     fireEvent.submit(form);
     expect(screen.getByText('Escribe tu nombre o el de tu empresa.')).toBeInTheDocument();
     expect(screen.getByLabelText('Nombre o empresa')).toHaveAttribute('aria-invalid', 'true');
+    expect(fetchMock).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText('Nombre o empresa'), { target: { value: 'Ana Gómez' } });
     fireEvent.change(screen.getByLabelText('Tu correo'), { target: { value: 'ana@empresa.co' } });
     fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Hola Junior, conversemos sobre una vacante.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Datos y ETL' }));
     fireEvent.submit(form);
-    expect(screen.getByText('Tu correo se abrió con el mensaje listo')).toBeInTheDocument();
+    expect(await screen.findByText('¡Mensaje enviado!')).toBeInTheDocument();
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body).toMatchObject({ name: 'Ana Gómez', topic: 'Datos y ETL', company: '', locale: 'es' });
+    fetchMock.mockRestore();
+  });
+
+  it('falls back to the mail app where there is no function (static hosting)', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('<html></html>', { status: 404, headers: { 'content-type': 'text/html' } }));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<ClassicPage />);
+    fireEvent.change(screen.getByLabelText('Nombre o empresa'), { target: { value: 'Ana Gómez' } });
+    fireEvent.change(screen.getByLabelText('Tu correo'), { target: { value: 'ana@empresa.co' } });
+    fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Hola Junior, conversemos sobre una vacante.' } });
+    fireEvent.submit(document.getElementById('contacto-formulario') as HTMLFormElement);
+    expect(await screen.findByText('Tu correo se abrió con el mensaje listo')).toBeInTheDocument();
+    fetchMock.mockRestore();
   });
 
   it('opens the assistant from the corner and closes it with Escape', () => {

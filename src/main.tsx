@@ -14,10 +14,12 @@ import '@/index.css';
 import { installMotionAttribute } from '@/hooks/usePrefersReducedMotion';
 import { installPointerSpotlight } from '@/utils/pointerSpotlight';
 import { installChunkRecovery } from '@/utils/recovery';
+import { lockDocumentScroll } from '@/utils/documentScroll';
 
 installMotionAttribute();
 installPointerSpotlight();
 installChunkRecovery();
+lockDocumentScroll();
 
 const root = createRoot(document.getElementById('root')!);
 
