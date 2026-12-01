@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
-const BASE = '/web3D-project/';
+const BASE = process.env.VITE_BASE_PATH || '/dev/';
 
 /**
  * End-to-end suite against the production build served under the GitHub

@@ -17,6 +17,8 @@ async function expectNoHorizontalOverflow(page: Page, scroller?: string) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+const BASE_PATH = process.env.VITE_BASE_PATH || '/dev/';
+
 test.describe('2D cover', () => {
   test('is accessible and offers every way in', async ({ page }) => {
     await page.goto('./');
@@ -58,7 +60,8 @@ test.describe('Classic view', () => {
   test('a refresh always starts on the cover, whatever the URL said', async ({ page }) => {
     await page.goto('./#clasica');
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
-    await expect(page).toHaveURL(/\/web3D-project\/$/);
+    expect(new URL(page.url()).pathname).toBe(BASE_PATH);
+    expect(new URL(page.url()).hash).toBe('');
   });
 });
 
@@ -128,7 +131,7 @@ test.describe('404 page', () => {
     await page.goto('./404.html');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Esta página no existe');
     const back = page.getByRole('link', { name: 'Volver a la portada' });
-    await expect(back).toHaveAttribute('href', '/web3D-project/');
+    await expect(back).toHaveAttribute('href', BASE_PATH);
     await expectNoAxeViolations(page);
     await back.click();
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
