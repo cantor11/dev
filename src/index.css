@@ -627,6 +627,9 @@ dialog.studio-dialog::backdrop {
 }
 
 .landing-index {
+  /* Number and label share a baseline; the pair stays centred when the touch target grows to 44px */
+  flex-wrap: wrap;
+  align-content: center;
   transition-property: transform, color, background-color;
 }
 
@@ -1118,6 +1121,8 @@ dialog.studio-dialog::backdrop {
 /* ---------- Classic view (HTML version, no WebGL) ---------- */
 .skip-link {
   position: fixed;
+  display: inline-flex;
+  align-items: center;
   inset-block-start: 8px;
   inset-inline-start: 8px;
   z-index: 60;

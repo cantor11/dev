@@ -206,7 +206,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-[4px] border border-[var(--border-control)] font-display text-base italic text-[var(--accent-primary)]"
+              className="shrink-0 font-display text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
             >
               JC
             </span>
@@ -298,7 +298,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
               style={enterDelay(620)}
             >
               <li className="inline-flex items-center gap-1">
-                <a href={`mailto:${PROFILE.email}`} className="landing-text-link font-mono">
+                <a href={`mailto:${PROFILE.email}`} className="landing-text-link inline-flex items-center font-mono">
                   {PROFILE.email}
                 </a>
                 <CopyValueButton
@@ -307,14 +307,14 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                   locale={locale}
                 />
               </li>
-              <li>
-                <a href={PROFILE.linkedinUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link">
+              <li className="inline-flex items-center">
+                <a href={PROFILE.linkedinUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link inline-flex items-center">
                   LinkedIn
                   <NewTabHint locale={locale} />
                 </a>
               </li>
-              <li>
-                <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link">
+              <li className="inline-flex items-center">
+                <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link inline-flex items-center">
                   GitHub
                   <NewTabHint locale={locale} />
                 </a>

@@ -417,11 +417,11 @@ export function ClassicPage() {
             type="button"
             onClick={returnToLanding}
             aria-label={`${PROFILE.shortName}, ${locale === 'es' ? 'volver a la portada' : 'back to the cover'}`}
-            className="studio-press flex min-w-0 items-center gap-2.5 rounded-[6px] text-left"
+            className="studio-press flex min-h-9 min-w-0 items-center gap-2.5 rounded-[6px] text-left"
           >
             <span
               aria-hidden="true"
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-[4px] border border-[var(--border-control)] font-display text-base italic text-[var(--accent-primary)]"
+              className="shrink-0 font-display text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
             >
               JC
             </span>
@@ -440,7 +440,7 @@ export function ClassicPage() {
                 type="button"
                 onClick={() => enterPortfolio('sobre-mi')}
                 aria-label={t.open3d}
-                className="studio-cta studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold"
+                className="studio-cta studio-press inline-flex h-9 items-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold"
               >
                 <Box className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{t.open3d}</span>
@@ -455,7 +455,7 @@ export function ClassicPage() {
         {/* Narrow screens: the same sections as a strip that scrolls sideways */}
         <nav aria-label={`${t.nav} (${locale === 'es' ? 'móvil' : 'mobile'})`} className="lg:hidden">
           <ul className="classic-nav-strip mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 sm:px-8">
-            {navLinks('classic-nav-link block rounded-[4px] px-2.5 py-1.5 text-sm')}
+            {navLinks('classic-nav-link flex items-center rounded-[4px] px-2.5 py-1.5 text-sm')}
           </ul>
         </nav>
         <div aria-hidden="true" className="classic-progress">
@@ -620,7 +620,7 @@ export function ClassicPage() {
           <SectionHeading id="proyectos" index={3} title={t.projectsTitle} lead={t.projectsLead} />
 
           <article aria-labelledby="proj-this-site" className="classic-card reveal mb-6 grid overflow-hidden lg:grid-cols-2">
-            <div className="classic-featured-media grid place-items-center p-6 sm:p-10">
+            <div className="classic-featured-media grid place-items-center p-5 sm:p-10">
               <img
                 src={withBase('images/landing/estudio-setup-800.webp')}
                 srcSet={`${withBase('images/landing/estudio-setup-800.webp')} 800w, ${withBase('images/landing/estudio-setup-1600.webp')} 1600w`}
@@ -736,81 +736,80 @@ export function ClassicPage() {
         <section id={sectionDomId('contacto')} aria-labelledby="clasica-contacto-title" className="classic-section classic-section--story">
           <WorkTogether locale={locale} scrollerRef={scrollerRef} headingId="clasica-contacto-title" />
 
-          <div className="grid gap-6 pt-4 lg:grid-cols-[1fr_1.25fr]">
-            <div className="space-y-6">
-              <div className="classic-card reveal p-5 sm:p-6">
-                <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.info}</h3>
-                <dl className="mt-3 divide-y divide-[var(--border-subtle)]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                      <Mail className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                      {t.email}
-                    </dt>
-                    <dd className="flex items-center gap-1.5 text-sm">
-                      <a href={`mailto:${PROFILE.email}`} className="landing-text-link">
-                        {PROFILE.email}
-                      </a>
-                      <CopyValueButton value={PROFILE.email} label={t.email.toLowerCase()} locale={locale} />
-                    </dd>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                      <Linkedin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                      LinkedIn
-                    </dt>
-                    <dd className="text-sm">
-                      <OutLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link">
-                        /in/junior-cantor-arevalo
-                      </OutLink>
-                    </dd>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                      <Github className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                      GitHub
-                    </dt>
-                    <dd className="text-sm">
-                      <OutLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link">
-                        /cantor11
-                      </OutLink>
-                    </dd>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                      <MapPin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                      {t.location}
-                    </dt>
-                    <dd className="text-sm">
-                      {PROFILE.location}, {t.modalityValue}
-                    </dd>
-                  </div>
-                </dl>
-                <a
-                  href={PROFILE.cvPath}
-                  download="Junior_Cantor_CV.pdf"
-                  className="studio-control studio-press mt-5 inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-medium"
-                >
-                  <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                  {t.resume} (PDF)
-                </a>
-              </div>
+          {/* The form follows the story straight away; the details sit side by side below it */}
+          <div className="reveal pt-4">
+            <ContactForm locale={locale} />
+          </div>
 
-              <div className="classic-card reveal p-5 sm:p-6">
-                <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.references}</h3>
-                <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
-                  {references.map((ref) => (
-                    <li key={ref.name} className="py-3">
-                      <p className="font-medium">{ref.name}</p>
-                      <p className="text-sm text-[var(--text-secondary)]">{ref.detail}</p>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-xs text-[var(--text-secondary)]">{t.referencesNote}</p>
-              </div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div className="classic-card reveal flex flex-col p-5 sm:p-6">
+              <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.info}</h3>
+              <dl className="mb-5 mt-3 divide-y divide-[var(--border-subtle)]">
+                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <Mail className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    {t.email}
+                  </dt>
+                  <dd className="flex items-center gap-1.5 text-sm">
+                    <a href={`mailto:${PROFILE.email}`} className="landing-text-link inline-flex items-center">
+                      {PROFILE.email}
+                    </a>
+                    <CopyValueButton value={PROFILE.email} label={t.email.toLowerCase()} locale={locale} />
+                  </dd>
+                </div>
+                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <Linkedin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    LinkedIn
+                  </dt>
+                  <dd className="text-sm">
+                    <OutLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link inline-flex items-center">
+                      /in/junior-cantor-arevalo
+                    </OutLink>
+                  </dd>
+                </div>
+                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <Github className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    GitHub
+                  </dt>
+                  <dd className="text-sm">
+                    <OutLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link inline-flex items-center">
+                      /cantor11
+                    </OutLink>
+                  </dd>
+                </div>
+                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                    <MapPin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                    {t.location}
+                  </dt>
+                  <dd className="text-sm">
+                    {PROFILE.location}, {t.modalityValue}
+                  </dd>
+                </div>
+              </dl>
+              <a
+                href={PROFILE.cvPath}
+                download="Junior_Cantor_CV.pdf"
+                className="studio-control studio-press mt-auto inline-flex items-center gap-2 self-start rounded-[6px] px-4 py-2 text-sm font-medium"
+              >
+                <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                {t.resume} (PDF)
+              </a>
             </div>
 
-            <div className="reveal">
-              <ContactForm locale={locale} />
+            <div className="classic-card reveal flex flex-col p-5 sm:p-6">
+              <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.references}</h3>
+              <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
+                {references.map((ref) => (
+                  <li key={ref.name} className="py-3">
+                    <p className="font-medium">{ref.name}</p>
+                    <p className="text-sm text-[var(--text-secondary)]">{ref.detail}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-auto pt-3 text-xs text-[var(--text-secondary)]">{t.referencesNote}</p>
             </div>
           </div>
         </section>

@@ -614,3 +614,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Contact details: every row as tall as the tallest one (the copy button, or a 44px touch target) */
+.classic-info-row {
+  min-block-size: calc(max(var(--target-size), 1.75rem) + 1.5rem);
+}
