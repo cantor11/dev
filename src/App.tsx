@@ -17,7 +17,8 @@ const PortfolioPage = lazy(() =>
 );
 
 function prefetchPortfolio(): void {
-  void loadPortfolioPage();
+  // Best effort: a failed prefetch is retried (and reported) by the real load
+  loadPortfolioPage().catch(() => undefined);
 }
 
 /** HTML version of the portfolio: a small chunk with no three.js in it. */

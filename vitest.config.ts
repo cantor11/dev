@@ -24,5 +24,14 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/test/**', 'src/**/*.d.ts', 'src/main.tsx'],
+      reporter: ['text-summary', 'html'],
+      // Baseline measured 2026-12-01. The 3D scene runs in WebGL, so it is
+      // covered by the Playwright suite (e2e/) rather than by jsdom.
+      thresholds: { lines: 40, statements: 40, branches: 72, functions: 54 },
+    },
   },
 });

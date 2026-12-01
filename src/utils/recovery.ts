@@ -26,6 +26,10 @@ export function reloadInto3d(): void {
 export function installChunkRecovery(): void {
   if (typeof window === 'undefined') return;
   window.addEventListener('vite:preloadError', (event) => {
+    // Only a view the visitor is waiting for justifies a reload. A failed idle
+    // prefetch from the cover (or the classic view) must not reload the page
+    // under them: the real load retries and has its own fallback.
+    if (usePortfolioStore.getState().appPhase !== 'world') return;
     let last = 0;
     try {
       last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY)) || 0;
@@ -35,7 +39,6 @@ export function installChunkRecovery(): void {
       return;
     }
     event.preventDefault();
-    if (usePortfolioStore.getState().appPhase === 'world') reloadInto3d();
-    else window.location.reload();
+    reloadInto3d();
   });
 }

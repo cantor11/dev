@@ -1,5 +1,6 @@
 import {
   type FormEvent,
+  type KeyboardEvent,
   Suspense,
   lazy,
   useCallback,
@@ -385,6 +386,29 @@ export function DetailDialog25D() {
     }
   };
 
+  // Tabs pattern: arrows move between the models of the station, Home and End jump to the ends
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!detail) return;
+    const index = siblingNodes.findIndex((node) => node.id === detail.id);
+    const last = siblingNodes.length - 1;
+    const next =
+      event.key === 'ArrowRight'
+        ? (index + 1) % siblingNodes.length
+        : event.key === 'ArrowLeft'
+          ? (index - 1 + siblingNodes.length) % siblingNodes.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    const target = siblingNodes[next];
+    setView('overview');
+    selectNode(target.id);
+    requestAnimationFrame(() => document.getElementById(`detail-tab-${target.id}`)?.focus());
+  };
+
   const defaultHighlightsHeading =
     locale === 'es' ? 'Aportes y responsabilidades' : 'Work & responsibilities';
   const highlightsHeading = detail?.highlightsTitle?.[locale] ?? defaultHighlightsHeading;
@@ -455,6 +479,8 @@ export function DetailDialog25D() {
                 onClick={closeDialogSmoothly}
                 aria-label={locale === 'es' ? 'Cerrar panel de detalle' : 'Close detail panel'}
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] studio-control"
+                // Native <dialog>: the close button is the initial focus (WAI-ARIA APG dialog pattern)
+                // eslint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -468,27 +494,6 @@ export function DetailDialog25D() {
                   locale === 'es' ? 'Modelos de esta estación' : 'Models in this station'
                 }
                 className="flex flex-wrap items-center gap-1.5 pt-1"
-                onKeyDown={(event) => {
-                  // Tabs pattern: arrows move between tabs, Home and End jump to the ends
-                  const index = siblingNodes.findIndex((node) => node.id === detail.id);
-                  const last = siblingNodes.length - 1;
-                  const next =
-                    event.key === 'ArrowRight'
-                      ? (index + 1) % siblingNodes.length
-                      : event.key === 'ArrowLeft'
-                        ? (index - 1 + siblingNodes.length) % siblingNodes.length
-                        : event.key === 'Home'
-                          ? 0
-                          : event.key === 'End'
-                            ? last
-                            : -1;
-                  if (next < 0) return;
-                  event.preventDefault();
-                  const target = siblingNodes[next];
-                  setView('overview');
-                  selectNode(target.id);
-                  requestAnimationFrame(() => document.getElementById(`detail-tab-${target.id}`)?.focus());
-                }}
               >
                 {siblingNodes.map((node) => {
                   const isCurrent = node.id === detail.id;
@@ -501,6 +506,7 @@ export function DetailDialog25D() {
                       aria-selected={isCurrent}
                       aria-controls="detail-tabpanel"
                       tabIndex={isCurrent ? 0 : -1}
+                      onKeyDown={handleTabKeyDown}
                       onClick={() => selectNode(node.id)}
                       className={`rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
                         isCurrent

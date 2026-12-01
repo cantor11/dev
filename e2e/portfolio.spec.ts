@@ -1,0 +1,103 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, test } from '@playwright/test';
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('canvas').analyze();
+  const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes`);
+  expect(summary).toEqual([]);
+}
+
+async function expectNoHorizontalOverflow(page: Page, scroller?: string) {
+  const overflow = await page.evaluate((selector) => {
+    const el = selector ? document.querySelector(selector) : document.documentElement;
+    return el ? el.scrollWidth - el.clientWidth : 0;
+  }, scroller);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test.describe('2D cover', () => {
+  test('is accessible and offers every way in', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Junior\s*Cantor/);
+    await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'junior.cantor11@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:junior.cantor11@gmail.com',
+    );
+    await expect(page.getByRole('link', { name: /Descargar hoja de vida/ })).toHaveAttribute('download', /\.pdf$/);
+    await expectNoAxeViolations(page);
+  });
+
+  test('fits a 390 px phone without horizontal scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
+    await expectNoHorizontalOverflow(page, '.landing');
+  });
+});
+
+test.describe('Classic view', () => {
+  test('shows all the content as accessible HTML and leads back', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Ver sin 3D' }).click();
+    await expect(page).toHaveURL(/#clasica$/);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5);
+    await expect(page.getByRole('link', { name: /Repositorio/ }).first()).toHaveAttribute('href', /github\.com\/cantor11\//);
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expectNoAxeViolations(page);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expectNoHorizontalOverflow(page, '.classic');
+
+    await page.getByRole('button', { name: /Volver a la portada/ }).click();
+    await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
+  });
+
+  test('opens directly from its URL', async ({ page }) => {
+    await page.goto('./#clasica');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Junior Cantor');
+    await expect(page.getByRole('heading', { level: 2, name: 'Proyectos' })).toBeVisible();
+  });
+});
+
+test.describe('3D view', () => {
+  /** Into the 3D view: directly on a GPU, through "open anyway" on software rendering. */
+  async function enter3d(page: Page) {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Ver portafolio' }).click();
+    const anyway = page.getByRole('button', { name: 'Abrir el 3D de todos modos' });
+    const stage = page.getByRole('main', { name: /Escenario 3D/ });
+    await expect(anyway.or(stage)).toBeVisible();
+    if (await anyway.isVisible()) await anyway.click();
+  }
+
+  test('never leaves the visitor stuck: the scene loads or a recovery card appears', async ({ page }) => {
+    await enter3d(page);
+    const stationHeading = page.locator('#station-heading');
+    const recovery = page.getByRole('alert').filter({ hasText: /no pudo/ });
+    await expect(stationHeading.or(recovery)).toBeVisible({ timeout: 75_000 });
+    if (await stationHeading.isVisible()) {
+      await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 75_000 });
+      await expect(page.getByRole('region', { name: /Sobre Mí/ })).toBeVisible();
+    }
+  });
+
+  test('a 3D chunk that fails to download ends on a recovery card, not a blank page', async ({ page }) => {
+    await page.route('**/assets/PortfolioPage-*.js', (route) => route.abort());
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Ver portafolio' }).click();
+    // Without a GPU the classic view asks first; with one, the chunk fails right away
+    const anyway = page.getByRole('button', { name: 'Abrir el 3D de todos modos' });
+    const asked = await anyway
+      .waitFor({ timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (asked) await anyway.click();
+    const card = page.getByRole('alert').filter({ hasText: 'Esta vista no pudo abrirse' });
+    await expect(card).toBeVisible({ timeout: 45_000 });
+    await card.getByRole('button', { name: 'Ver versión sin 3D' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Experiencia' })).toBeVisible();
+  });
+});
