@@ -55,7 +55,8 @@ vTowerLocal = position;
 vTowerNormal = normal;
 #ifdef USE_INSTANCING
   vTowerSize = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-  vTowerSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
+  // Integer tower id (0..996): interpolation noise cannot change it per pixel
+  vTowerSeed = floor(fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) * 997.0);
 #else
   vTowerSize = vec3(1.0);
   vTowerSeed = 0.0;
@@ -73,34 +74,61 @@ varying vec3 vTowerNormal;
 varying vec3 vTowerSize;
 varying float vTowerSeed;
 
-float towerHash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+// Integer hash (WebGL2): stable per window, no sin() precision speckle
+float towerHash(vec3 p) {
+  uvec3 q = uvec3(ivec3(floor(p + 0.5)) + 65536);
+  uint h = q.x * 1664525u + q.y * 22695477u + q.z * 2654435769u;
+  h ^= h >> 16u;
+  h *= 2246822519u;
+  h ^= h >> 13u;
+  h *= 3266489917u;
+  h ^= h >> 16u;
+  return float(h) / 4294967295.0;
 }
 `;
 
 // Window grid on the side faces, rooftop beacon on the tallest towers.
+// Panes are large and anti-aliased; each window has its own rhythm: some stay
+// lit for several seconds and fade out slowly, others blink faster, ~40% stay
+// dark. Far away the grid blends into its average glow instead of shimmering.
 const FRAGMENT_BODY = /* glsl */ `
 float towerSide = 1.0 - step(0.5, abs(vTowerNormal.y));
 vec2 facade = abs(vTowerNormal.x) > 0.5
   ? vec2(vTowerLocal.z * vTowerSize.z, vTowerLocal.y * vTowerSize.y)
   : vec2(vTowerLocal.x * vTowerSize.x, vTowerLocal.y * vTowerSize.y);
-vec2 cell = facade / vec2(1.0, 1.25);
+vec2 cell = facade / vec2(2.1, 2.6);
 vec2 cellId = floor(cell);
 vec2 cellUv = fract(cell);
-float pane = step(0.2, cellUv.x) * step(cellUv.x, 0.8) * step(0.28, cellUv.y) * step(cellUv.y, 0.78);
-// Ground floor and parapet stay blank; far windows fade before they alias
-float floors = step(1.0, cellId.y) * step(cellId.y, floor(vTowerSize.y / 1.25) - 1.0);
-float aliasFade = 1.0 - smoothstep(0.35, 0.8, max(fwidth(cell.x), fwidth(cell.y)));
-pane *= towerSide * floors * aliasFade;
+vec2 aa = min(fwidth(cell) * 1.2, vec2(0.12));
+float paneX = smoothstep(0.16 - aa.x, 0.16 + aa.x, cellUv.x) * (1.0 - smoothstep(0.84 - aa.x, 0.84 + aa.x, cellUv.x));
+float paneY = smoothstep(0.24 - aa.y, 0.24 + aa.y, cellUv.y) * (1.0 - smoothstep(0.8 - aa.y, 0.8 + aa.y, cellUv.y));
+// Ground floor and parapet stay blank
+float floors = step(1.0, cellId.y) * step(cellId.y, floor(vTowerSize.y / 2.6) - 1.0);
+float pane = paneX * paneY * towerSide * floors;
+// Far or seen edge-on, windows blend into their average coverage. Based on
+// distance and view angle (smooth over a whole facade), not per-pixel fwidth
+float viewDistance = length(vViewPosition);
+float grazing = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
+float far = max(smoothstep(70.0, 110.0, viewDistance), smoothstep(0.82, 0.95, grazing));
+pane = mix(pane, 0.38 * towerSide * floors, far);
 
-float faceKey = dot(vTowerNormal, vec3(1.0, 2.0, 3.0));
-float shift = floor(uStudioTime * 0.22 * uWindowMotion + towerHash(cellId + faceKey) * 7.0);
-float lit = step(0.84, towerHash(cellId * 1.37 + vec2(vTowerSeed * 91.0 + faceKey, shift)));
+float faceKey = floor(dot(vTowerNormal, vec3(1.0, 2.0, 3.0)) + 0.5);
+vec3 windowKey = vec3(cellId.x + faceKey * 211.0, cellId.y, floor(vTowerSeed + 0.5));
+float hOn = towerHash(windowKey);
+float hRate = towerHash(windowKey + vec3(0.0, 0.0, 1009.0));
+float hPhase = towerHash(windowKey + vec3(0.0, 0.0, 2017.0));
+// Slow windows: 7 to 16 s cycles; quick ones: 2.5 to 5 s
+float period = hRate < 0.7 ? mix(7.0, 16.0, hRate / 0.7) : mix(2.5, 5.0, (hRate - 0.7) / 0.3);
+float t = fract(uStudioTime * uWindowMotion / period + hPhase);
+float envelope = smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.55, 0.85, t));
+float lit = step(0.4, hOn) * mix(0.45, 1.0, hPhase) * mix(0.55, envelope, uWindowMotion);
+// Far away: a calm average so the distance reads as a softly lit skyline
+lit = mix(lit, 0.32, far);
 
-diffuseColor.rgb = mix(diffuseColor.rgb, uGlassColor, pane * 0.5);
+diffuseColor.rgb = mix(diffuseColor.rgb, uGlassColor, pane * 0.55);
 float beacon = step(12.5, vTowerSize.y) * step(0.5, vTowerNormal.y)
   * (1.0 - smoothstep(0.08, 0.16, length(vTowerLocal.xz)))
-  * (0.35 + 0.65 * step(0.82, fract(uStudioTime * 0.5 + vTowerSeed)));
+  * (0.35 + 0.65 * step(0.82, fract(uStudioTime * 0.5 + vTowerSeed * 0.0137)));
 vec3 towerGlow = uWindowColor * (pane * lit * uWindowStrength + beacon * 1.6);
 `;
 
@@ -157,7 +185,7 @@ export function ServerSkyline({ isDark, animated }: ServerSkylineProps) {
     material.color.set(isDark ? '#1b1917' : '#d9d1c2');
     windowUniforms.uGlassColor.value.set(isDark ? '#0c0b0a' : '#a79f91');
     windowUniforms.uWindowColor.value.set(isDark ? '#eb8647' : '#b84a14');
-    windowUniforms.uWindowStrength.value = isDark ? 0.75 : 0.3;
+    windowUniforms.uWindowStrength.value = isDark ? 1.05 : 0.35;
   }, [isDark, material, windowUniforms]);
 
   useEffect(() => {

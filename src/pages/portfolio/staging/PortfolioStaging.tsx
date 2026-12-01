@@ -7,6 +7,7 @@ import blueprintVert from '@/shaders/blueprintGrid.vert';
 import blueprintFrag from '@/shaders/blueprintGrid.frag';
 import { studioClock } from '@/shaders/studioSurface';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { CampusLights } from '@/pages/portfolio/staging/CampusLights';
 import { withBase } from '@/utils/assetUrl';
 
 const CAMPUS_HUB: [number, number, number] = [0, 0.012, 0];
@@ -377,6 +378,9 @@ export function PortfolioStaging() {
             roughness={0.36}
           />
         </instancedMesh>
+
+        {/* Guide lamps along the walkways and LED rings around the plazas (not on Rendimiento) */}
+        {qualityPreset !== 'performance' && <CampusLights />}
 
         {/* GPU-Instanced Stone Perimeter Bollards (24 instances -> 1 draw call) */}
         <instancedMesh
