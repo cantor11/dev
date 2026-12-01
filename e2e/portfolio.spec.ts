@@ -90,6 +90,18 @@ test.describe('3D view', () => {
       const sizes = await dialog.evaluate((d) => ({ scroll: d.scrollHeight, client: d.clientHeight, wide: d.scrollWidth - d.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 1);
       expect(sizes.wide).toBeLessThanOrEqual(0);
+
+      // Escape closes the card first; a second Escape goes back to the cover
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
+
+      // The corner button does the same
+      await page.getByRole('button', { name: 'Ver portafolio' }).click();
+      await expect(page.getByRole('button', { name: 'Volver a la portada' })).toBeVisible({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Volver a la portada' }).click();
+      await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
     }
   });
 

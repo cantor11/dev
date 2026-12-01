@@ -127,6 +127,8 @@ export function CameraRig() {
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
   const arcadeWasActiveRef = useRef(false);
   const introPendingRef = useRef<boolean | null>(null);
+  /** The opening flight only: while it runs, Escape fast-forwards it instead of leaving. */
+  const introTweenRef = useRef<gsap.core.Tween | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -141,6 +143,18 @@ export function CameraRig() {
       const target = event.target as HTMLElement | null;
       // Packet Runner owns the keyboard while it is being played
       if (usePortfolioStore.getState().arcadeActive) return;
+      // Escape is the way back to the cover, but only when nothing else is
+      // using it: an open card, Settings or the sections menu close first, and
+      // during the opening flight it only fast-forwards the flight
+      if (event.key === 'Escape') {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        if (document.querySelector('dialog[open], .settings-panel[data-open="true"], #portfolio-station-nav[data-open="true"]')) return;
+        if (introTweenRef.current?.isActive()) return;
+        const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+        if (typing) return;
+        usePortfolioStore.getState().returnToLanding();
+        return;
+      }
       // Single-key shortcuts can be turned off (WCAG 2.1.4), and never steal
       // browser combos such as Alt+Left (back) or Ctrl+1 (first tab)
       if (!usePortfolioStore.getState().keyboardShortcuts) return;
@@ -396,6 +410,7 @@ export function CameraRig() {
     window.addEventListener('wheel', skip, { capture: true, passive: true });
     window.addEventListener('keydown', skip, true);
     tweenRef.current = tween;
+    introTweenRef.current = tween;
   });
 
   useFrame((_, delta) => {

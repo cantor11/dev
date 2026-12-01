@@ -1332,3 +1332,18 @@ dialog.studio-dialog::backdrop {
 [tabindex='-1']:not(.arcade-surface):focus {
   outline: none;
 }
+
+/* 3D header: the way back nudges left on hover */
+.home-exit__icon {
+  transition: transform 200ms var(--ease-out-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-exit:hover .home-exit__icon {
+    transform: translateX(-2px);
+  }
+}
+
+:root[data-motion='reduced'] .home-exit__icon {
+  transition: none;
+}

@@ -1,5 +1,5 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Settings } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Download, Settings } from 'lucide-react';
 import { SettingsPanel } from '@/components/hud/SettingsPanel';
 import { SoundToggle } from '@/components/hud/SoundToggle';
 import { useMagnetic } from '@/hooks/useMagnetic';
@@ -134,20 +134,31 @@ export function TopNavHUD() {
       <div className="pointer-events-auto relative mx-auto max-w-7xl">
         <div className="relative overflow-hidden rounded-[6px] studio-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 lg:flex-nowrap">
-            {/* Brand */}
-            <button
-              type="button"
-              onClick={returnToLanding}
-              aria-label={es ? `${PROFILE.shortName}, volver a la portada` : `${PROFILE.shortName}, back to the cover`}
-              className="studio-press order-1 shrink-0 rounded-[4px] text-left"
-            >
-              <span className="block whitespace-nowrap font-display text-base font-medium tracking-tight text-[var(--text-primary)] sm:text-lg">
-                {PROFILE.shortName}
-              </span>
-              <span className="hidden whitespace-nowrap text-xs text-[var(--text-secondary)] sm:block">
-                {PROFILE.role[locale]}
-              </span>
-            </button>
+            {/* Way out (top-left corner) and brand */}
+            <div className="order-1 flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={returnToLanding}
+                aria-keyshortcuts="Escape"
+                aria-label={es ? 'Volver a la portada' : 'Back to the cover'}
+                title={es ? 'Volver a la portada (Esc)' : 'Back to the cover (Esc)'}
+                className="home-exit studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
+              >
+                <ArrowLeft className="home-exit__icon h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span className="hidden sm:inline">{es ? 'Inicio' : 'Home'}</span>
+                <kbd className="hidden rounded-[3px] border border-[var(--border-control)] px-1 font-mono text-[10px] leading-4 text-[var(--text-secondary)] lg:inline">
+                  Esc
+                </kbd>
+              </button>
+              <div className="min-w-0">
+                <p className="whitespace-nowrap font-display text-base font-medium tracking-tight text-[var(--text-primary)] sm:text-lg">
+                  {PROFILE.shortName}
+                </p>
+                <p className="hidden whitespace-nowrap text-xs text-[var(--text-secondary)] sm:block">
+                  {PROFILE.role[locale]}
+                </p>
+              </div>
+            </div>
 
             {/* Mobile drawer trigger (<768px) */}
             <div className="order-3 w-full border-t border-[var(--border-subtle)] pt-1.5 md:hidden">
