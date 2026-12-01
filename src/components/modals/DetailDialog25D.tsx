@@ -14,6 +14,7 @@ import {
   NODE_DETAILS,
   PROFILE,
 } from '@/data/portfolioData';
+import { playSfx } from '@/audio/sfx';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 // WebGPU + TSL lab: three/webgpu is only downloaded when the visitor opens it
@@ -139,6 +140,7 @@ export function DetailDialog25D() {
       return;
     }
 
+    playSfx('close');
     const retainId = usePortfolioStore.getState().selectedNodeId ?? lastActiveNodeRef.current;
     setClosingNodeId(retainId);
     closeModal();
@@ -201,6 +203,7 @@ export function DetailDialog25D() {
 
       if (!dialog.open) {
         dialog.showModal();
+        playSfx('open');
       }
     } else if (dialog.open && !isClosingRef.current) {
       closeDialogSmoothly();

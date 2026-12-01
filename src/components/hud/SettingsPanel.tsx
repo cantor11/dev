@@ -1,4 +1,6 @@
 import { forwardRef } from 'react';
+import { ensureAudioBus, resumeAudioBus } from '@/audio/audioBus';
+import { playSfx } from '@/audio/sfx';
 import { toggleLofi } from '@/audio/useLofiController';
 import { type QualityPreset, usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -106,6 +108,8 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
   const locale = usePortfolioStore((s) => s.locale);
   const theme = usePortfolioStore((s) => s.theme);
   const soundEnabled = usePortfolioStore((s) => s.soundEnabled);
+  const sfxEnabled = usePortfolioStore((s) => s.sfxEnabled);
+  const setSfxEnabled = usePortfolioStore((s) => s.setSfxEnabled);
   const audioStatus = usePortfolioStore((s) => s.audioStatus);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const autoQuality = usePortfolioStore((s) => s.autoQuality);
@@ -118,6 +122,17 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
 
   const es = locale === 'es';
+
+  // Runs inside the click, so enabling effects can unlock the audio context
+  const toggleSfx = () => {
+    const next = !sfxEnabled;
+    setSfxEnabled(next);
+    if (next) {
+      ensureAudioBus();
+      resumeAudioBus();
+      playSfx('select');
+    }
+  };
   const quality = QUALITY_OPTIONS.find((q) => q.id === qualityPreset) ?? QUALITY_OPTIONS[1];
   const playing = soundEnabled && audioStatus === 'playing';
 
@@ -152,6 +167,12 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
                     ? 'En silencio'
                     : 'Muted'
             }
+          />
+          <StudioSwitch
+            checked={sfxEnabled}
+            onChange={toggleSfx}
+            label={es ? 'Efectos de sonido' : 'Sound effects'}
+            hint={es ? 'Clics, vuelos de cámara, juego y asistente' : 'Clicks, camera flights, game and assistant'}
           />
         </div>
 

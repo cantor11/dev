@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { Select } from '@react-three/postprocessing';
+import { playSfx } from '@/audio/sfx';
 import { InteractiveNodeContext } from '@/components/canvas/interactiveNodeContext';
 import type { InteractiveNodeId } from '@/data/portfolioData';
 import { useInteractiveLayer } from '@/hooks/useInteractiveLayer';
@@ -61,6 +62,7 @@ export function InteractiveNode({
   const handlePointerEnter = (e: ThreeEvent<PointerEvent>) => {
     const start = performance.now();
     e.stopPropagation();
+    if (usePortfolioStore.getState().hoveredNodeId !== nodeId) playSfx('tick');
     setHoveredNode(nodeId);
     setRaycastTimeMs(Number((performance.now() - start).toFixed(3)));
   };
@@ -85,6 +87,7 @@ export function InteractiveNode({
     const dx = e.clientX - down.x;
     const dy = e.clientY - down.y;
     if (Math.hypot(dx, dy) <= DRAG_THRESHOLD_PX) {
+      playSfx('select');
       selectNode(nodeId);
     }
   };

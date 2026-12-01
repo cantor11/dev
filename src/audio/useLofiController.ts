@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { ensureAudioBus, resumeAudioBus } from '@/audio/audioBus';
 import { lofi } from '@/audio/lofiEngine';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -29,6 +30,11 @@ export function useLofiController(): void {
 
   useEffect(() => {
     const unlock = () => {
+      // The shared context is unlocked even with the music muted, so effects work on their own
+      if (usePortfolioStore.getState().sfxEnabled) {
+        ensureAudioBus();
+        resumeAudioBus();
+      }
       startLofiIfEnabled();
       window.removeEventListener('pointerdown', unlock, true);
       window.removeEventListener('keydown', unlock, true);

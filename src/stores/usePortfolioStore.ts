@@ -43,6 +43,8 @@ export interface PortfolioState {
   ambientMotion: boolean;
   /** Visitor preference (persisted). Playback still waits for a first gesture. */
   soundEnabled: boolean;
+  /** Interface sound effects (persisted, independent from the music). */
+  sfxEnabled: boolean;
   audioStatus: AudioStatus;
   renderStats: RenderTelemetryStats;
   isAssetReady: boolean;
@@ -67,6 +69,7 @@ export interface PortfolioState {
   setAutoQuality: (enabled: boolean) => void;
   setAmbientMotion: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setSfxEnabled: (enabled: boolean) => void;
   setAudioStatus: (status: AudioStatus) => void;
   stepDownQuality: () => void;
   setRenderStats: (stats: RenderTelemetryStats) => void;
@@ -86,18 +89,19 @@ const prefersReducedMotion =
   Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
+const SFX_PREFERENCE_KEY = 'jc-portfolio-sfx';
 
-function readSoundPreference(): boolean {
+function readOnOffPreference(key: string): boolean {
   try {
-    return typeof window === 'undefined' || window.localStorage.getItem(SOUND_PREFERENCE_KEY) !== 'off';
+    return typeof window === 'undefined' || window.localStorage.getItem(key) !== 'off';
   } catch {
     return true;
   }
 }
 
-function persistSoundPreference(enabled: boolean): void {
+function persistOnOffPreference(key: string, enabled: boolean): void {
   try {
-    window.localStorage.setItem(SOUND_PREFERENCE_KEY, enabled ? 'on' : 'off');
+    window.localStorage.setItem(key, enabled ? 'on' : 'off');
   } catch {
     // Private mode or blocked storage: the preference simply lasts for this visit
   }
@@ -126,7 +130,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   qualityPreset: 'balanced',
   autoQuality: true,
   ambientMotion: !prefersReducedMotion,
-  soundEnabled: readSoundPreference(),
+  soundEnabled: readOnOffPreference(SOUND_PREFERENCE_KEY),
+  sfxEnabled: readOnOffPreference(SFX_PREFERENCE_KEY),
   audioStatus: 'idle',
   renderStats: {
     fps: 60,
@@ -261,8 +266,13 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   setSoundEnabled: (soundEnabled) => {
-    persistSoundPreference(soundEnabled);
+    persistOnOffPreference(SOUND_PREFERENCE_KEY, soundEnabled);
     set({ soundEnabled });
+  },
+
+  setSfxEnabled: (sfxEnabled) => {
+    persistOnOffPreference(SFX_PREFERENCE_KEY, sfxEnabled);
+    set({ sfxEnabled });
   },
 
   setAudioStatus: (audioStatus) => set({ audioStatus }),

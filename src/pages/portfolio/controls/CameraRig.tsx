@@ -10,6 +10,7 @@ import {
   STATIONS,
   type StationId,
 } from '@/data/portfolioData';
+import { playSfx } from '@/audio/sfx';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const MIN_POLAR_RAD = THREE.MathUtils.degToRad(15);
@@ -157,6 +158,7 @@ export function CameraRig() {
 
     if (isStationNavigation) {
       usePortfolioStore.getState().setFlightDuration(Math.round(duration * 1000));
+      playSfx('whoosh', { durationMs: duration * 1000 });
     }
 
     const arcHeight =

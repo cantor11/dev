@@ -1,3 +1,5 @@
+import { ensureAudioBus, getAudioContextCtor, suspendAudioBusIfIdle } from '@/audio/audioBus';
+
 /**
  * Procedural lofi loop built only with the Web Audio API: no audio files, no
  * licensing, roughly zero bytes. Electric-piano chords on a ii-V-I-vi
@@ -50,14 +52,6 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-type AudioContextCtor = typeof AudioContext;
-
-function getAudioContextCtor(): AudioContextCtor | null {
-  if (typeof window === 'undefined') return null;
-  const w = window as typeof window & { webkitAudioContext?: AudioContextCtor };
-  return w.AudioContext ?? w.webkitAudioContext ?? null;
-}
-
 export class LofiEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -92,9 +86,7 @@ export class LofiEngine {
 
   /** Must run inside a user gesture the first time (browser autoplay policy). */
   start(): void {
-    const Ctor = getAudioContextCtor();
-    if (!Ctor) return;
-    if (!this.ctx) this.build(Ctor);
+    if (!this.ctx && !this.build()) return;
     const ctx = this.ctx!;
 
     if (this.suspendTimer !== null) {
@@ -133,7 +125,8 @@ export class LofiEngine {
     this.stopScheduler();
     this.suspendTimer = window.setTimeout(() => {
       this.suspendTimer = null;
-      if (this.status !== 'playing') void ctx.suspend();
+      // The shared context stays awake while sound effects are enabled
+      if (this.status !== 'playing') suspendAudioBusIfIdle();
     }, FADE_OUT_S * 1000 + 60);
     this.setStatus('paused');
   }
@@ -166,8 +159,10 @@ export class LofiEngine {
     }
   }
 
-  private build(Ctor: AudioContextCtor): void {
-    const ctx = new Ctor();
+  private build(): boolean {
+    const bus = ensureAudioBus();
+    if (!bus) return false;
+    const ctx = bus.ctx;
     this.ctx = ctx;
 
     const master = ctx.createGain();
@@ -184,7 +179,7 @@ export class LofiEngine {
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 512;
 
-    master.connect(tape).connect(compressor).connect(analyser).connect(ctx.destination);
+    master.connect(tape).connect(compressor).connect(analyser).connect(bus.music);
     this.master = master;
     this.analyser = analyser;
     this.levelBuffer = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
@@ -215,15 +210,8 @@ export class LofiEngine {
     wow.start();
     this.wowDepth = wowDepth;
 
-    this.noise = this.createNoiseBuffer(ctx, 2);
-  }
-
-  private createNoiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
-    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    const rand = mulberry32(0xbeef);
-    for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
-    return buffer;
+    this.noise = bus.noise;
+    return true;
   }
 
   private schedule(): void {
