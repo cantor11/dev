@@ -161,8 +161,8 @@ export const PROFILE = {
   linkedinUrl: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
   cvPath: withBase('cv/Junior_Cantor_CV.pdf'),
   summary: {
-    es: 'Estudiante de noveno semestre de Ingeniería de Sistemas en la Universidad del Valle. Trabajo en desarrollo de software full-stack, ingeniería de datos con Apache Airflow y Polars, y aplicaciones de inteligencia artificial bajo metodologías ágiles.',
-    en: 'Ninth-semester Systems Engineering student at Universidad del Valle. I build full-stack web software, data pipelines with Apache Airflow and Polars, and applied machine learning workflows using agile engineering practices.',
+    es: 'Estudiante de Ingeniería de Sistemas en la Universidad del Valle, a la espera de sustentar mi trabajo de grado tras terminar mis prácticas en Uplanner. Desarrollo software full-stack, pipelines de datos con Apache Airflow y Polars, y aplicaciones de inteligencia artificial.',
+    en: 'Systems Engineering student at Universidad del Valle, awaiting my thesis defense after completing my internship at Uplanner. I build full-stack software, data pipelines with Apache Airflow and Polars, and applied AI.',
   },
 };
 
@@ -184,8 +184,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       en: 'Junior Orlando Cantor Arévalo',
     },
     organization: {
-      es: 'Universidad del Valle (9.º semestre aprobado)',
-      en: 'Universidad del Valle (9th semester completed)',
+      es: 'Universidad del Valle (trabajo de grado por sustentar)',
+      en: 'Universidad del Valle (thesis defense pending)',
     },
     period: { es: 'Cali, Colombia', en: 'Cali, Colombia' },
     summary: PROFILE.summary,
@@ -212,7 +212,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     facts: [
       {
         label: { es: 'Nivel académico', en: 'Academic status' },
-        value: { es: '9.º semestre aprobado', en: '9th semester completed' },
+        value: { es: 'Trabajo de grado por sustentar', en: 'Thesis defense pending' },
       },
       {
         label: { es: 'Idiomas', en: 'Languages' },
@@ -259,10 +259,10 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       en: 'Software Engineering Intern',
     },
     organization: { es: 'Uplanner', en: 'Uplanner' },
-    period: { es: 'May 2026 a Dic 2026', en: 'May 2026 to Dec 2026' },
+    period: { es: 'May 2026 a Dic 2026 · Prácticas finalizadas', en: 'May 2026 to Dec 2026 · Internship completed' },
     summary: {
-      es: 'Trabajo directo en infraestructura de datos y aplicaciones internas, migrando procesos ETL heredados hacia DAGs orquestados en Apache Airflow con ejecución sobre Polars y validación automática de paridad.',
-      en: 'Work across internal data infrastructure and corporate web tools, migrating legacy ETL jobs into orchestrated Apache Airflow DAGs powered by Polars with automated data parity checks.',
+      es: 'Prácticas en infraestructura de datos y aplicaciones internas: migré procesos ETL heredados a DAGs orquestados en Apache Airflow con ejecución sobre Polars y validación automática de paridad.',
+      en: 'Internship on internal data infrastructure and corporate web tools: I migrated legacy ETL jobs into orchestrated Apache Airflow DAGs powered by Polars with automated data parity checks.',
     },
     highlights: {
       es: [
@@ -435,7 +435,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     highlights: {
       es: [
-        '2026 · Ingeniería de Sistemas (noveno semestre aprobado) en Universidad del Valle.',
+        '2026 · Ingeniería de Sistemas (trabajo de grado por sustentar) en Universidad del Valle.',
         '2026 · Inteligencia Artificial (Samsung Innovation Campus) en Universidad del Rosario.',
         '2026 · Bootcamp en Análisis de Datos en MinTIC (TalentoTech).',
         '2026 · Track Qversity (más de 20 cursos) en DataCamp.',
@@ -447,7 +447,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         '2021 · Fundamentos de Programación en Universidad Tecnológica de Pereira.',
       ],
       en: [
-        '2026 · Systems Engineering (9th semester completed) at Universidad del Valle.',
+        '2026 · Systems Engineering (thesis defense pending) at Universidad del Valle.',
         '2026 · Artificial Intelligence (Samsung Innovation Campus) at Universidad del Rosario.',
         '2026 · Data Analytics Bootcamp at MinTIC (TalentoTech).',
         '2026 · Qversity Track (20+ courses) on DataCamp.',

@@ -30,10 +30,19 @@ export const ASSISTANT_INTRO: Localized = {
 export const ASSISTANT_ENTRIES: AssistantEntry[] = [
   {
     id: 'current-role',
-    question: { es: '¿En qué trabaja ahora?', en: 'What is he working on now?' },
+    question: { es: '¿En qué está ahora?', en: 'What is he doing now?' },
     answer: {
-      es: 'Es practicante de Ingeniería de Software en Uplanner (mayo a diciembre de 2026). Migra pipelines ETL heredados a DAGs de Apache Airflow que corren sobre Polars, automatiza la validación de paridad de datos y construye interfaces analíticas en Streamlit.',
-      en: 'He is a Software Engineering intern at Uplanner (May to December 2026). He migrates legacy ETL pipelines into Apache Airflow DAGs running on Polars, automates data parity validation and builds analytical interfaces in Streamlit.',
+      es: 'Terminó sus prácticas de Ingeniería de Software en Uplanner y está a la espera de sustentar su trabajo de grado, el último paso para graduarse de Ingeniería de Sistemas en la Universidad del Valle. Busca roles de software, datos e inteligencia artificial.',
+      en: 'He has completed his Software Engineering internship at Uplanner and is waiting to defend his thesis, the last step to graduate in Systems Engineering from Universidad del Valle. He is looking for software, data and AI roles.',
+    },
+    actions: [{ kind: 'compose' }, { kind: 'cv' }],
+  },
+  {
+    id: 'uplanner',
+    question: { es: '¿Qué hizo en Uplanner?', en: 'What did he do at Uplanner?' },
+    answer: {
+      es: 'Hizo sus prácticas de Ingeniería de Software en Uplanner (mayo a diciembre de 2026). Migró pipelines ETL heredados a DAGs de Apache Airflow que corren sobre Polars, automatizó la validación de paridad de datos y construyó interfaces analíticas en Streamlit.',
+      en: 'He did his Software Engineering internship at Uplanner (May to December 2026). He migrated legacy ETL pipelines into Apache Airflow DAGs running on Polars, automated data parity validation and built analytical interfaces in Streamlit.',
     },
     actions: [{ kind: 'station', station: 'experiencia' }],
   },
@@ -59,8 +68,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'education',
     question: { es: '¿Qué estudia?', en: 'What is he studying?' },
     answer: {
-      es: 'Ingeniería de Sistemas en la Universidad del Valle, en Cali, con el noveno semestre aprobado.',
-      en: 'Systems Engineering at Universidad del Valle in Cali, with the ninth semester completed.',
+      es: 'Ingeniería de Sistemas en la Universidad del Valle, en Cali. Solo le falta sustentar el trabajo de grado para graduarse.',
+      en: 'Systems Engineering at Universidad del Valle in Cali. Only the thesis defense remains before he graduates.',
     },
     actions: [{ kind: 'cv' }],
   },

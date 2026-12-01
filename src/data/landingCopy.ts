@@ -38,7 +38,7 @@ export const LANDING_COPY = {
     },
     {
       label: { es: 'Actualidad', en: 'Currently' },
-      value: { es: 'Uplanner, Ingeniería de Software', en: 'Uplanner, Software Engineering' },
+      value: { es: 'Trabajo de grado por sustentar', en: 'Thesis defense pending' },
     },
   ] satisfies { label: LocalizedText; value: LocalizedText }[],
 } as const;
