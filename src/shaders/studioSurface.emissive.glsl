@@ -6,6 +6,13 @@
   totalEmissiveRadiance *= mix(0.22, 1.0, studioBlink);
 #endif
 
+#if defined(STUDIO_CV_SHEEN) && defined(USE_MAP)
+  // The printed CV catches the light: a soft diagonal sheen crosses the page
+  float studioSheenFront = fract(uStudioTime * 0.07) * 1.8 - 0.4;
+  float studioSheen = 1.0 - smoothstep(0.0, 0.14, abs(vMapUv.x * 0.6 + vMapUv.y * 0.4 - studioSheenFront));
+  totalEmissiveRadiance += vec3(1.0, 0.96, 0.9) * studioSheen * 0.07;
+#endif
+
 #ifdef STUDIO_PULSE_BEACON
   // Slow breathing plus the lofi loudness (0 when muted or silent)
   totalEmissiveRadiance *= 0.72 + 0.28 * sin(uStudioTime * 1.7) + uStudioAudio * 1.5;

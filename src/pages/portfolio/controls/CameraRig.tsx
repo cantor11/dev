@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { OrbitControls } from '@react-three/drei';
+import { OrbitControls, useProgress } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -43,6 +43,43 @@ function getResponsiveCameraCoords(
     targetPos[1] + dy * scale,
     targetPos[2] + dz * scale,
   ];
+}
+
+const INTRO_KEY = 'jc-portfolio-intro';
+const INTRO_SECONDS = 4.2;
+/** Overview the camera starts from (seen while the loader blinds open). */
+const INTRO_START = new THREE.Vector3(0, 17, 34);
+const INTRO_START_TARGET = new THREE.Vector3(0, 1, -6);
+/** Waypoints of the opening flight around the campus (camera, then target). */
+const INTRO_PATH = [
+  new THREE.Vector3(-26, 10, 12),
+  new THREE.Vector3(-14, 7.5, -30),
+  new THREE.Vector3(18, 6.5, -24),
+  new THREE.Vector3(22, 5, 6),
+];
+const INTRO_TARGETS = [
+  new THREE.Vector3(-8, 1.2, -6),
+  new THREE.Vector3(0, 1.4, -14),
+  new THREE.Vector3(8, 1.2, -10),
+  new THREE.Vector3(6, 1.2, -2),
+];
+
+/** The opening flight plays once per tab session and never with reduced motion. */
+function shouldPlayIntro(): boolean {
+  if (readPrefersReducedMotion()) return false;
+  try {
+    return window.sessionStorage.getItem(INTRO_KEY) !== 'done';
+  } catch {
+    return true;
+  }
+}
+
+function markIntroPlayed(): void {
+  try {
+    window.sessionStorage.setItem(INTRO_KEY, 'done');
+  } catch {
+    // Blocked storage: the intro simply plays again next time
+  }
 }
 
 /** Station (or focused node) pose the camera rests at, responsive to the viewport. */
@@ -89,6 +126,7 @@ export function CameraRig() {
   const syncFromHash = usePortfolioStore((s) => s.syncFromHash);
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
   const arcadeWasActiveRef = useRef(false);
+  const introPendingRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     const onPopState = () => {
@@ -157,8 +195,11 @@ export function CameraRig() {
 
     if (isFirstMount.current) {
       isFirstMount.current = false;
-      camera.position.copy(endCam);
-      controls.target.copy(endTarget);
+      introPendingRef.current = shouldPlayIntro();
+      // With the intro pending, the camera waits at the overview behind the loader
+      camera.position.copy(introPendingRef.current ? INTRO_START : endCam);
+      controls.target.copy(introPendingRef.current ? INTRO_START_TARGET : endTarget);
+      if (introPendingRef.current) controls.enabled = false;
       controls.update();
       completeTransition(targetSection, transitionRequestId);
       return;
@@ -308,6 +349,51 @@ export function CameraRig() {
       for (const type of events) window.removeEventListener(type, resetIdle);
     };
   }, []);
+
+  // Opening flight (F6): starts when the loader opens, any input fast-forwards it
+  useFrame(() => {
+    const controls = controlsRef.current;
+    if (!controls || !introPendingRef.current) return;
+    const store = usePortfolioStore.getState();
+    if (!store.isAssetReady || useProgress.getState().active) return;
+    introPendingRef.current = false;
+    markIntroPlayed();
+
+    const [endCam, endTarget] = getRestingPose(store);
+    const cameraCurve = new THREE.CatmullRomCurve3([camera.position.clone(), ...INTRO_PATH, endCam], false, 'centripetal');
+    const targetCurve = new THREE.CatmullRomCurve3([controls.target.clone(), ...INTRO_TARGETS, endTarget], false, 'centripetal');
+    const progress = { u: 0 };
+    let tween: gsap.core.Tween | null = null;
+    const skip = () => {
+      if (tween?.isActive()) tween.timeScale(7);
+    };
+    const release = () => {
+      window.removeEventListener('pointerdown', skip, true);
+      window.removeEventListener('wheel', skip, true);
+      window.removeEventListener('keydown', skip, true);
+    };
+    tween = gsap.to(progress, {
+      u: 1,
+      duration: INTRO_SECONDS,
+      ease: 'power1.inOut',
+      onUpdate: () => {
+        cameraCurve.getPoint(progress.u, camera.position);
+        targetCurve.getPoint(progress.u, controls.target);
+        controls.update();
+      },
+      onComplete: () => {
+        controls.enabled = true;
+        controls.update();
+        release();
+      },
+      // A station flight that takes over also restores the controls on landing
+      onInterrupt: release,
+    });
+    window.addEventListener('pointerdown', skip, true);
+    window.addEventListener('wheel', skip, { capture: true, passive: true });
+    window.addEventListener('keydown', skip, true);
+    tweenRef.current = tween;
+  });
 
   useFrame((_, delta) => {
     const controls = controlsRef.current;

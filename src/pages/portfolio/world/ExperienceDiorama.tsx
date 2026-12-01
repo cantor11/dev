@@ -7,6 +7,7 @@ import { getStationById } from '@/data/portfolioData';
 import etlPulseFrag from '@/shaders/etlPulse.frag';
 import etlPulseVert from '@/shaders/etlPulse.vert';
 import { studioUniforms } from '@/shaders/studioSurface';
+import { GssNotification } from '@/pages/portfolio/world/gss/GssNotification';
 import { StationLabel } from '@/pages/portfolio/world/StationLabel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -151,6 +152,9 @@ export function ExperienceDiorama() {
           />
         </mesh>
       </group>
+
+      {/* GSS choreography: a push notification next to the phone every few seconds */}
+      <GssNotification position={[3.08, 2.12, 0.6]} />
 
       {ordersPlaced > 0 && isHere && (
         <Suspense fallback={null}>
