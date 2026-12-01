@@ -23,6 +23,64 @@ const BUILD_ONLY_ASSETS = [
   'models-3d/raw',
 ];
 
+/** Day of the build: feeds the JSON-LD `dateModified` and the sitemap `lastmod`. */
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
+
+/**
+ * Content Security Policy for the deployed site. GitHub Pages cannot send
+ * headers, so it goes in a meta tag, and only in production (the dev server
+ * injects inline scripts for HMR). Every source is the site itself:
+ * - 'wasm-unsafe-eval': Rapier and the DRACO decoder compile WebAssembly;
+ * - blob: workers and scripts: the DRACO decoder and troika (3D text) run in
+ *   workers built from blob URLs, and troika's worker importScripts() its
+ *   own blob modules (blocking that left the station labels, and the loader
+ *   waiting for them, hanging forever);
+ * - data:/blob: images: textures embedded in the GLBs are decoded as blobs;
+ * - 'unsafe-inline' styles: React style props and the CSS custom properties
+ *   written at runtime (pointer light, magnetic CTA).
+ */
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval' blob:",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' blob: data:",
+  "media-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+function productionHead(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'production-head',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    transformIndexHtml(html) {
+      return html
+        .replace(
+          '<meta charset="UTF-8" />',
+          `<meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />`,
+        )
+        .replace(/"dateModified": "\d{4}-\d{2}-\d{2}"/, `"dateModified": "${BUILD_DATE}"`);
+    },
+    closeBundle() {
+      const sitemap = path.join(outDir, 'sitemap.xml');
+      if (!fs.existsSync(sitemap)) return;
+      const xml = fs.readFileSync(sitemap, 'utf8').replace(/<lastmod>[^<]*<\/lastmod>/g, `<lastmod>${BUILD_DATE}</lastmod>`);
+      fs.writeFileSync(sitemap, xml);
+    },
+  };
+}
+
 function pruneBuildOnlyAssets(): Plugin {
   let outDir = 'dist';
   return {
@@ -49,6 +107,7 @@ export default defineConfig({
       defaultExtension: 'glsl',
     }),
     pruneBuildOnlyAssets(),
+    productionHead(),
   ],
   resolve: {
     alias: {

@@ -1,6 +1,12 @@
 # Portafolio Web 3D Interactivo · Junior Orlando Cantor Arévalo
 
-Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementado con React 18, TypeScript estricto, Three.js, React Three Fiber, Drei, Postprocessing, GSAP y Zustand. Cubre los Sprints 1 y 2 (`PW3D-7` a `PW3D-12`), los temas de la bitácora posteriores a esa entrega (semanas 12 a 14) y la semana 7 (física con Rapier).
+**En vivo:** https://cantor11.github.io/web3D-project/ · **Sin 3D:** https://cantor11.github.io/web3D-project/#clasica
+
+![Portada del portafolio](public/og-cover.png)
+
+Portafolio de Junior Orlando Cantor Arévalo (Ingeniería de Sistemas, Universidad del Valle): un recorrido 3D por cinco estaciones (perfil, experiencia, habilidades, proyectos y contacto) con una versión HTML equivalente para quien prefiera leer. Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementado con React 18, TypeScript estricto, Three.js, React Three Fiber, Drei, Postprocessing, GSAP y Zustand. Cubre los Sprints 1 y 2 (`PW3D-7` a `PW3D-12`), los temas de la bitácora posteriores a esa entrega (semanas 12 a 14) y la semana 7 (física con Rapier).
+
+**Calidad verificada en CI en cada push y pull request:** typecheck, ESLint con `jsx-a11y`, 80 pruebas unitarias con umbral de cobertura, E2E con Playwright y axe (WCAG 2.2 AA), presupuesto de bundle y CSP en producción.
 
 ## Flujo de la aplicación
 
@@ -10,6 +16,8 @@ Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementad
 4. **Fondo de ingeniería** (`src/pages/portfolio/backdrop/`): cielo cubemap por tema, cubo Rubik que se mezcla y se resuelve, horizonte de torres de datos con ventanas que se encienden a su propio ritmo, satélites con enlaces, brazo robótico con IK, calculadora gigante que teclea cuentas, abanico de muestras de color, compás que traza un círculo, radiotelescopio, tren de engranajes que engranan de verdad y una torre de celosía. En Equilibrado y Máximo se suman luces empotradas en los caminos y anillos de LED en las plazas.
 5. **Interacción**: Packet Runner (juego original en el monitor del escritorio), asistente con preguntas sugeridas en Contacto y pedidos con física Rapier en GSS. Las fichas se abren con una apertura desde el control que las invoca.
 6. **Sonido** generado en el navegador con Web Audio API: lofi procedural y efectos sintetizados, con un botón que silencia todo en la portada y en el HUD.
+7. **Versión clásica** (`src/pages/classic/`, `#clasica`): todo el contenido en HTML semántico, sin WebGL, generado de los mismos datos que las fichas. Se abre desde la portada, desde Ajustes y sola cuando el navegador no tiene WebGL2 (o solo lo tiene por software, en cuyo caso se ofrece abrir el 3D igual).
+8. **Resiliencia** (`src/components/errors/`, `src/utils/recovery.ts`): si falla un modelo, un chunk o la GPU, el loader se aparta y aparece una tarjeta con Reintentar, versión sin 3D y hoja de vida. La pérdida del contexto WebGL reconstruye la escena y un redeploy con la pestaña abierta se recupera con una recarga.
 
 ## Arquitectura del proyecto
 
@@ -31,16 +39,30 @@ Proyecto de la materia Diseño de Experiencias Web 3D (Jira `PW3D`), implementad
 
 ## Comandos
 
+Requiere Node 22 (`.nvmrc`).
+
 ```bash
 npm install
 npm run assets:build   # regenera modelos, AO horneado, texturas, cubemap y OG
 npm run assets:audit   # verifica que ningún modelo tenga colisiones ni piezas flotantes
 npm run dev
 npm run typecheck
-npm run lint
-npm run test
+npm run lint           # incluye reglas de accesibilidad (jsx-a11y)
+npm run test           # Vitest + Testing Library (jsdom)
+npm run test:coverage  # con umbral mínimo de cobertura
 npm run build:pages    # build con base /web3D-project/ para GitHub Pages
+npm run check:bundle   # techos gzip por chunk y precargas de la portada
+npm run test:e2e       # Playwright + axe contra el build (después de build:pages)
 ```
+
+## Calidad, seguridad y despliegue
+
+- **CI** (`.github/workflows/deploy-pages.yml`): cada push y pull request corre typecheck, lint, pruebas con cobertura, build, presupuesto de bundle y E2E. Solo los push a `develop` o `main` despliegan a GitHub Pages, y un deploy nunca se cancela a medias. Dependabot propone actualizaciones semanales; las versiones mayores del stack 3D se actualizan a mano.
+- **E2E** (`e2e/`): axe WCAG 2.2 AA en la portada y la versión clásica, 390 px sin scroll horizontal, el 3D carga o muestra la tarjeta de recuperación (en CI, sin GPU, por la ruta de software) y un chunk caído termina en tarjeta, nunca en pantalla en blanco.
+- **Presupuesto** (`scripts/check-bundle.mjs`): techo gzip por chunk y la portada solo precarga `vite-runtime` y `react-vendor`.
+- **CSP** inyectada en el build (GitHub Pages no permite cabeceras): solo el propio sitio, `wasm-unsafe-eval` para Rapier y DRACO, y `blob:` para los workers de DRACO y troika. `Referrer-Policy: strict-origin-when-cross-origin`.
+- **Privacidad**: los teléfonos viven solo en el PDF de la hoja de vida; una prueba revisa todos los archivos de texto versionados.
+- **Fechas**: `dateModified` del JSON-LD y `lastmod` del sitemap se fijan al día del build.
 
 ## Trazabilidad Jira (Sprints 1 y 2)
 
@@ -68,17 +90,22 @@ npm run build:pages    # build con base /web3D-project/ para GitHub Pages
 - Chunks separados: `react-vendor`, `three-core`, `r3f-ecosystem`, `three-webgpu`, `physics-rapier` y la página 3D diferida. La portada precarga solo `vite-runtime` y `react-vendor`.
 - Fuentes autoalojadas con `@fontsource` (sin hoja bloqueante ni peticiones a terceros) y precarga de la lámina de la portada desde el HTML.
 - Medición en móvil (CPU 4x, Fast 4G): LCP de 1.15 s y CLS de 0. Lighthouse móvil: accesibilidad, buenas prácticas y SEO en 100.
+- Teclado completo: atajos 1 a 5 y flechas que ignoran Alt, Ctrl y Meta y se pueden apagar en Ajustes (WCAG 2.1.4); pestañas reales entre modelos de una estación; "Empujar paquetes" da al teclado el mismo empujón que el clic; el foco vuelve al título de la estación al cerrar una ficha.
+- Lectores de pantalla: h1 y región por vista, anuncio "Estación 2 de 5", enlaces que avisan si abren pestaña nueva, botón de sonido con nombre estable y `aria-pressed`, loader que anuncia solo inicio y fin.
+- Idioma y tema se recuerdan; la primera visita sigue el idioma del navegador y el esquema de color del sistema. En tema claro el cobre de texto (`#A3410F`) cumple AA en todas las superficies.
+- Zonas seguras del notch en las barras del HUD y panel de Ajustes con scroll en pantallas bajas.
+- Con una ficha abierta la escena deja de dibujarse; solo la estación activa participa del raycast; las texturas idénticas entre GLB se suben una sola vez.
 
 Telemetría de la escena en Sobre Mí (vista por defecto):
 
-| Perfil gráfico | Draw calls | Triángulos | Texturas |
+| Perfil gráfico | Draw calls | Triángulos | Texturas en GPU |
 | --- | --- | --- | --- |
 | Antes del plan F1 a F7 (Equilibrado) | 48 | 12.9k | sin medir |
-| Rendimiento | 67 | 16.4k | 41 |
-| Equilibrado | 73 | 19.8k | 57 |
-| Máximo | 73 | 19.8k | 75 |
+| Rendimiento | 67 | 16.4k | 27 (antes 41) |
+| Equilibrado | 73 | 19.8k | 43 (antes 57) |
+| Máximo | 73 | 19.8k | 61 (antes 75) |
 
-El presupuesto del plan era de 80 draw calls y 35k triángulos. La escena se mantiene en 144 FPS (tope de vsync) en una GPU de escritorio; el ajuste automático baja de perfil si los FPS caen.
+El presupuesto del plan era de 80 draw calls y 35k triángulos. La escena se mantiene en 144 FPS (tope de vsync) en una GPU de escritorio. El perfil inicial sigue al hardware (4 GB o 4 núcleos o menos empiezan en Rendimiento) y, si los FPS caen, el ajuste automático primero baja la resolución y luego el perfil.
 
 ## Reemplazo opcional de modelos Blender
 
@@ -91,3 +118,10 @@ Los `.glb` de `public/models-3d/` se generan con `npm run assets:build`. Para su
 - Uplanner: rack de pipelines, consola de Streamlit y unidad de paridad de origen y destino.
 - Global System Solutions: app de pedidos con módulos de autenticación, API REST y pedidos.
 - Contacto: hoja de vida en su atril y tarjetero con las tres referencias profesionales.
+
+## Créditos y licencias
+
+- Código: licencia MIT (`LICENSE`). El contenido personal (textos de perfil, hoja de vida en PDF, nombre e imágenes del autor) no está cubierto por esa licencia y conserva todos los derechos.
+- Tipografías: Newsreader e IBM Plex Sans/Mono (SIL Open Font License 1.1), autoalojadas con `@fontsource`. El favicon traza "JC" en Newsreader.
+- Three.js, React Three Fiber, Drei y Postprocessing (MIT); Rapier (Apache-2.0); decodificador DRACO de Google (Apache-2.0); GSAP (licencia estándar de GreenSock, sin costo).
+- Modelos 3D, texturas, cubemaps y música lofi: generados por los scripts y el código de este repositorio.
