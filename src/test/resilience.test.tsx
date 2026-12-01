@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppErrorBoundary } from '@/components/errors/AppErrorBoundary';
+import { ContextLostNotice } from '@/components/hud/ContextLostNotice';
 import { LoadingOverlay } from '@/components/hud/LoadingOverlay';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -61,6 +62,24 @@ describe('Resilience: no failure leaves the visitor stuck', () => {
     act(() => usePortfolioStore.getState().remountScene());
     expect(usePortfolioStore.getState().sceneEpoch).toBe(1);
     expect(usePortfolioStore.getState().contextLost).toBe(false);
+  });
+
+  it('never overlaps ContextLostNotice or LoadingOverlay when a 3D asset fails', () => {
+    render(
+      <>
+        <LoadingOverlay />
+        <ContextLostNotice />
+      </>,
+    );
+    act(() => usePortfolioStore.getState().setContextLost(true));
+    expect(screen.getByText(/Recuperando los gráficos/)).toBeInTheDocument();
+
+    act(() => usePortfolioStore.getState().reportSceneError());
+    // Subsequent webglcontextlost fired while R3F unmounts must be ignored
+    act(() => usePortfolioStore.getState().setContextLost(true));
+    expect(usePortfolioStore.getState().contextLost).toBe(false);
+    expect(screen.queryByText(/Recuperando los gráficos/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 
   it('classifies WebGL support from a probe context', async () => {

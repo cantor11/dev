@@ -213,6 +213,33 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   // A new profile starts again from full resolution
   useEffect(() => setDprFactor(1), [qualityPreset]);
 
+  // Listen for unexpected GPU context loss while the canvas is mounted, and detach
+  // on cleanup so R3F's unmount forceContextLoss() (e.g. after CanvasErrorBoundary
+  // catches a missing asset) never stacks ContextLostNotice on top of RecoveryCard.
+  useEffect(() => {
+    if (!rootState) return;
+    const canvas = rootState.gl.domElement;
+    const epoch = usePortfolioStore.getState().sceneEpoch;
+    const isCurrent = () =>
+      usePortfolioStore.getState().sceneEpoch === epoch && !usePortfolioStore.getState().sceneError;
+
+    const onContextLost = (event: Event) => {
+      if (!isCurrent()) return;
+      event.preventDefault();
+      usePortfolioStore.getState().setContextLost(true);
+    };
+    const onContextRestored = () => {
+      if (isCurrent()) usePortfolioStore.getState().remountScene();
+    };
+
+    canvas.addEventListener('webglcontextlost', onContextLost);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
+    };
+  }, [rootState]);
+
   return (
     // A new epoch (context restored, manual restart) remounts the canvas with a fresh context
     <CanvasErrorBoundary key={sceneEpoch}>
@@ -234,22 +261,6 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
           // Filter Raycaster strictly to INTERACTIVE_LAYER (layer 1)
           state.raycaster.layers.set(INTERACTIVE_LAYER);
-          // Mobile browsers drop the GPU context when a tab is backgrounded. Ask
-          // for it back, and on restore rebuild the scene: GPU-only resources
-          // such as the prefiltered environment map do not survive the loss.
-          // Events from a canvas of an earlier epoch are ignored: R3F forces a
-          // context loss on the old renderer when it unmounts after a remount.
-          const canvas = state.gl.domElement;
-          const epoch = usePortfolioStore.getState().sceneEpoch;
-          const isCurrent = () => usePortfolioStore.getState().sceneEpoch === epoch;
-          canvas.addEventListener('webglcontextlost', (event) => {
-            if (!isCurrent()) return;
-            event.preventDefault();
-            usePortfolioStore.getState().setContextLost(true);
-          });
-          canvas.addEventListener('webglcontextrestored', () => {
-            if (isCurrent()) usePortfolioStore.getState().remountScene();
-          });
           setRootState(state);
         }}
       >

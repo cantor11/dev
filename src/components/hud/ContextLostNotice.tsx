@@ -8,9 +8,10 @@ import { usePortfolioStore } from '@/stores/usePortfolioStore';
  */
 export function ContextLostNotice() {
   const contextLost = usePortfolioStore((s) => s.contextLost);
+  const sceneError = usePortfolioStore((s) => s.sceneError);
   const locale = usePortfolioStore((s) => s.locale);
   const remountScene = usePortfolioStore((s) => s.remountScene);
-  if (!contextLost) return null;
+  if (!contextLost || sceneError) return null;
   const es = locale === 'es';
   return (
     <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center px-4">

@@ -16,17 +16,22 @@ export function LoadingOverlay() {
   const isVisible = !sceneError && (!isAssetReady || active);
   const [mounted, setMounted] = useState(isVisible);
 
-  // Keep the panel mounted while it fades out so the scene is uncovered smoothly
+  // Keep the panel mounted while it fades out so the scene is uncovered smoothly.
+  // When a scene error occurs, unmount immediately so RecoveryCard is never obscured.
   useEffect(() => {
+    if (sceneError) {
+      setMounted(false);
+      return;
+    }
     if (isVisible) {
       setMounted(true);
       return;
     }
     const id = window.setTimeout(() => setMounted(false), EXIT_MS);
     return () => window.clearTimeout(id);
-  }, [isVisible]);
+  }, [isVisible, sceneError]);
 
-  if (!mounted) return null;
+  if (!mounted || sceneError) return null;
 
   const detail = active
     ? locale === 'es'

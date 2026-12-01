@@ -553,14 +553,22 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   setAssetReady: (ready) => set({ isAssetReady: ready }),
 
   reportSceneError: () => {
-    if (!get().sceneError) set({ sceneError: true, selectedNodeId: null, focusedNodeId: null, arcadeActive: false });
+    set({
+      sceneError: true,
+      contextLost: false,
+      selectedNodeId: null,
+      focusedNodeId: null,
+      arcadeActive: false,
+    });
   },
 
   setContextLost: (contextLost) => {
+    // Once a scene asset/render error owns the screen, never stack the context-lost banner on top
+    if (contextLost && get().sceneError) return;
     if (get().contextLost !== contextLost) set({ contextLost });
   },
 
-  remountScene: () => set({ sceneEpoch: get().sceneEpoch + 1, contextLost: false }),
+  remountScene: () => set({ sceneEpoch: get().sceneEpoch + 1, contextLost: false, sceneError: false }),
 
   setPhysicsStatus: (physicsStatus) => {
     if (get().physicsStatus !== physicsStatus) set({ physicsStatus });
