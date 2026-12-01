@@ -2,26 +2,31 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { studioClock } from '@/shaders/studioSurface';
+import { GEAR_MODULE, TOOTH_CENTER, centerDistance, drivenAngle } from '@/utils/gears';
 
-/** Gear module (pitch diameter / teeth) shared so the wheels mesh. */
-const MODULE = 0.3;
-const BIG_TEETH = 20;
-const SMALL_TEETH = 10;
 const FACE_WIDTH = 0.45;
-const BIG_SPEED = 0.16;
+const DRIVER_SPEED = 0.2;
+const DRIVER_TEETH = 20;
+const PINION_TEETH = 10;
+const IDLER_TEETH = 14;
+
+/** Directions (rad) from each driver to the gear it drives. */
+const PINION_DIRECTIONS = [0.35, Math.PI + 0.5];
+const IDLER_DIRECTION = -1.2;
 
 function gearGeometry(teeth: number, holeRadius: number): THREE.BufferGeometry {
-  const pitch = (MODULE * teeth) / 2;
-  const outer = pitch + MODULE;
-  const root = pitch - MODULE * 1.2;
+  const pitch = (GEAR_MODULE * teeth) / 2;
+  const outer = pitch + GEAR_MODULE;
+  const root = pitch - GEAR_MODULE * 1.2;
   const step = (Math.PI * 2) / teeth;
   const shape = new THREE.Shape();
+  // Tooth profile over [0, 0.7] of each step, centred at TOOTH_CENTER (0.35)
   for (let i = 0; i < teeth; i++) {
     const a = i * step;
     const points: [number, number][] = [
       [root, a],
-      [outer, a + step * 0.22],
-      [outer, a + step * 0.48],
+      [outer, a + step * (TOOTH_CENTER - 0.13)],
+      [outer, a + step * (TOOTH_CENTER + 0.13)],
       [root, a + step * 0.7],
     ];
     points.forEach(([r, angle], k) => {
@@ -41,64 +46,76 @@ function gearGeometry(teeth: number, holeRadius: number): THREE.BufferGeometry {
 }
 
 /**
- * Open gear train on the left flank of the campus: one large wheel driving
- * two pinions at twice its speed (ratio 20:10). Three draw calls.
+ * Open gear train on the left flank: a 20-tooth driver turns two 10-tooth
+ * pinions, and one pinion drives a 14-tooth idler. Every wheel is phased from
+ * its driver (see utils/gears) so the teeth really mesh while they turn.
  */
 export function GearTrain({
   isDark,
   position = [-44, 6.2, -2] as [number, number, number],
   rotationY = Math.PI / 2,
-  scale = 1.4,
+  scale = 1.15,
 }: {
   isDark: boolean;
   position?: [number, number, number];
   rotationY?: number;
   scale?: number;
 }) {
-  const bigRef = useRef<THREE.Mesh>(null);
+  const driverRef = useRef<THREE.Mesh>(null);
   const pinionsRef = useRef<THREE.InstancedMesh>(null);
+  const idlerRef = useRef<THREE.Mesh>(null);
   const angle = useRef(0);
 
-  const geo = useMemo(() => {
-    const plate = new THREE.BoxGeometry(9.6, 6.4, 0.3);
-    plate.translate(0, -0.4, -0.55);
-    return { big: gearGeometry(BIG_TEETH, 0.45), small: gearGeometry(SMALL_TEETH, 0.25), plate };
+  const layout = useMemo(() => {
+    const d1 = centerDistance(DRIVER_TEETH, PINION_TEETH);
+    const pinions = PINION_DIRECTIONS.map((theta) => ({ x: Math.cos(theta) * d1, y: Math.sin(theta) * d1, theta }));
+    const d2 = centerDistance(PINION_TEETH, IDLER_TEETH);
+    const idler = {
+      x: pinions[0].x + Math.cos(IDLER_DIRECTION) * d2,
+      y: pinions[0].y + Math.sin(IDLER_DIRECTION) * d2,
+    };
+    return { pinions, idler };
   }, []);
 
-  const centerDistance = (MODULE * (BIG_TEETH + SMALL_TEETH)) / 2;
-  const pinions = useMemo(
-    () => [
-      { x: centerDistance * Math.cos(0.35), y: centerDistance * Math.sin(0.35) },
-      { x: -centerDistance * Math.cos(-0.5), y: centerDistance * Math.sin(-0.5) },
-    ],
-    [centerDistance],
-  );
+  const geo = useMemo(() => {
+    const plate = new THREE.BoxGeometry(15.2, 9.2, 0.3);
+    plate.translate(1.1, -0.45, -0.55);
+    return {
+      driver: gearGeometry(DRIVER_TEETH, 0.45),
+      pinion: gearGeometry(PINION_TEETH, 0.25),
+      idler: gearGeometry(IDLER_TEETH, 0.32),
+      plate,
+    };
+  }, []);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const writePinions = (bigAngle: number) => {
+  const pose = (driverAngle: number) => {
+    if (driverRef.current) driverRef.current.rotation.z = driverAngle;
+    const pinionAngles = layout.pinions.map((p) => drivenAngle(driverAngle, DRIVER_TEETH, PINION_TEETH, p.theta));
     const mesh = pinionsRef.current;
-    if (!mesh) return;
-    pinions.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, 0);
-      // Opposite direction at the gear ratio; half a tooth offset so teeth interleave
-      dummy.rotation.set(0, 0, -bigAngle * (BIG_TEETH / SMALL_TEETH) + Math.PI / SMALL_TEETH + i * 0.4);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh) {
+      layout.pinions.forEach((p, i) => {
+        dummy.position.set(p.x, p.y, 0);
+        dummy.rotation.set(0, 0, pinionAngles[i]);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (idlerRef.current) {
+      idlerRef.current.rotation.z = drivenAngle(pinionAngles[0], PINION_TEETH, IDLER_TEETH, IDLER_DIRECTION);
+    }
   };
 
   useLayoutEffect(() => {
-    writePinions(0);
-    // writePinions only touches refs
+    pose(0);
+    // pose only touches refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(
     () => () => {
-      geo.big.dispose();
-      geo.small.dispose();
-      geo.plate.dispose();
+      Object.values(geo).forEach((g) => g.dispose());
     },
     [geo],
   );
@@ -106,9 +123,8 @@ export function GearTrain({
   useFrame(() => {
     const dt = studioClock.delta;
     if (dt === 0) return;
-    angle.current += dt * BIG_SPEED;
-    if (bigRef.current) bigRef.current.rotation.z = angle.current;
-    writePinions(angle.current);
+    angle.current += dt * DRIVER_SPEED;
+    pose(angle.current);
   });
 
   return (
@@ -116,12 +132,15 @@ export function GearTrain({
       <mesh geometry={geo.plate}>
         <meshStandardMaterial color={isDark ? '#1f1d1a' : '#cfc7b8'} metalness={0.3} roughness={0.7} />
       </mesh>
-      <mesh ref={bigRef} geometry={geo.big}>
+      <mesh ref={driverRef} geometry={geo.driver}>
         <meshStandardMaterial color={isDark ? '#b8683a' : '#a65a2e'} metalness={0.6} roughness={0.38} />
       </mesh>
-      <instancedMesh ref={pinionsRef} args={[geo.small, undefined, pinions.length]} frustumCulled={false}>
+      <instancedMesh ref={pinionsRef} args={[geo.pinion, undefined, layout.pinions.length]} frustumCulled={false}>
         <meshStandardMaterial color={isDark ? '#8f887c' : '#5a554d'} metalness={0.7} roughness={0.34} />
       </instancedMesh>
+      <mesh ref={idlerRef} geometry={geo.idler} position={[layout.idler.x, layout.idler.y, 0]}>
+        <meshStandardMaterial color={isDark ? '#5c9c7e' : '#3f7a5e'} metalness={0.45} roughness={0.45} />
+      </mesh>
     </group>
   );
 }

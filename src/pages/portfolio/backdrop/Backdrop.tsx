@@ -1,12 +1,15 @@
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { DataMotes } from './DataMotes';
+import { DraftingCompass } from './DraftingCompass';
 import { GearTrain } from './GearTrain';
+import { GiantCalculator } from './GiantCalculator';
 import { LatticeTowers } from './LatticeTowers';
 import { RadioTelescope } from './RadioTelescope';
 import { RoboticArm } from './RoboticArm';
 import { RubikCube } from './RubikCube';
 import { Satellites } from './Satellites';
 import { ServerSkyline } from './ServerSkyline';
+import { SwatchFan } from './SwatchFan';
 
 /**
  * Engineering set pieces around the campus. Everything lives on layer 0 (the
@@ -27,7 +30,10 @@ export function Backdrop() {
       <Satellites isDark={isDark} beams={rich} />
       <RoboticArm isDark={isDark} />
       {/* Pieces around the campus, seen when orbiting away from the stations */}
-      <RoboticArm isDark={isDark} position={[44, 0, 6]} rotationY={Math.PI / 2} delay={2.6} />
+      {/* One piece per direction around the campus, none repeated */}
+      <GiantCalculator isDark={isDark} />
+      <SwatchFan isDark={isDark} />
+      <DraftingCompass isDark={isDark} />
       <RadioTelescope isDark={isDark} />
       <GearTrain isDark={isDark} />
       <LatticeTowers isDark={isDark} />

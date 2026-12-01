@@ -50,14 +50,12 @@ function buildTower(): THREE.BufferGeometry {
   return merged ?? new THREE.BoxGeometry();
 }
 
-const TOWERS: [number, number, number][] = [
-  [-30, 0, 40],
-  [34, 0, 38],
-];
+/** A single mast behind the campus (the back-right slot holds the drafting compass). */
+const TOWERS: [number, number, number][] = [[-30, 0, 40]];
 
 /**
- * Two transmission masts behind the campus (instanced, one draw call) with
- * aircraft warning lights that blink out of phase (one more draw call).
+ * Transmission mast behind the campus with an aircraft warning light
+ * (instanced, so more masts cost no extra draw calls).
  */
 export function LatticeTowers({ isDark }: { isDark: boolean }) {
   const towersRef = useRef<THREE.InstancedMesh>(null);
