@@ -1,8 +1,8 @@
 /**
  * Procedural lofi loop built only with the Web Audio API: no audio files, no
  * licensing, roughly zero bytes. Electric-piano chords on a ii-V-I-vi
- * progression, a sine bass, swung drums from filtered noise, constant vinyl
- * crackle and a sparse pentatonic melody, mixed through a tape-like lowpass
+ * progression, a sine bass, swung drums from filtered noise and a sparse
+ * pentatonic melody (no vinyl crackle or hiss), mixed through a tape-like lowpass
  * and a gentle compressor. A lookahead scheduler queues notes on the audio
  * clock, so timing stays stable even if the main thread stalls.
  */
@@ -216,7 +216,6 @@ export class LofiEngine {
     this.wowDepth = wowDepth;
 
     this.noise = this.createNoiseBuffer(ctx, 2);
-    this.startVinyl(ctx);
   }
 
   private createNoiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
@@ -225,29 +224,6 @@ export class LofiEngine {
     const rand = mulberry32(0xbeef);
     for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
     return buffer;
-  }
-
-  private startVinyl(ctx: AudioContext): void {
-    const seconds = 6;
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    const rand = mulberry32(0xc0ffee);
-    let crackle = 0;
-    for (let i = 0; i < data.length; i++) {
-      if (rand() < 0.00055) crackle = (0.25 + rand() * 0.45) * (rand() < 0.5 ? -1 : 1);
-      crackle *= 0.86;
-      data[i] = (rand() * 2 - 1) * 0.012 + crackle;
-    }
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    const tone = ctx.createBiquadFilter();
-    tone.type = 'lowpass';
-    tone.frequency.value = 5200;
-    const level = ctx.createGain();
-    level.gain.value = 0.35;
-    source.connect(tone).connect(level).connect(this.master!);
-    source.start();
   }
 
   private schedule(): void {

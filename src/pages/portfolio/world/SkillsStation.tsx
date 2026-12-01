@@ -51,12 +51,16 @@ export function SkillsStation() {
 
   return (
     <group name="station-habilidades" position={station.position}>
+      {/*
+        The crown sits on top of the totem, so it is nested in the hub node:
+        when the hub lifts and scales on hover the crown rides with it, and it
+        still keeps its own hover and selection (its handlers stop propagation).
+      */}
       <InteractiveNode nodeId="skills-core">
         <GlbModel url="/models-3d/skills-hub.glb" />
-      </InteractiveNode>
-
-      <InteractiveNode nodeId="certifications-totem" position={[0, 2.27, -0.05]}>
-        <CertificationCrown />
+        <InteractiveNode nodeId="certifications-totem" position={[0, 2.27, -0.05]}>
+          <CertificationCrown />
+        </InteractiveNode>
       </InteractiveNode>
 
       <StationLabel
