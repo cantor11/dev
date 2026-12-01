@@ -371,3 +371,8 @@ export class LofiEngine {
 
 /** Single engine for the whole app: it survives the landing to 3D handoff. */
 export const lofi = new LofiEngine();
+
+if (import.meta.hot) {
+  // Dev only: stop the scheduler of the replaced engine before the new one loads
+  import.meta.hot.dispose(() => lofi.pause());
+}

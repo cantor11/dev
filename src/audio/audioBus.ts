@@ -72,3 +72,12 @@ export function setAudioKeepAlive(check: () => boolean): void {
 export function suspendAudioBusIfIdle(): void {
   if (bus && !keepAlive() && bus.ctx.state === 'running') void bus.ctx.suspend();
 }
+
+if (import.meta.hot) {
+  // Dev only: a hot-replaced module would otherwise leave an orphan context
+  // playing that no control can reach (only closing the tab stopped it)
+  import.meta.hot.dispose(() => {
+    void bus?.ctx.close();
+    bus = null;
+  });
+}

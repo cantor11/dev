@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Settings } from 'lucide-react';
 import { SettingsPanel } from '@/components/hud/SettingsPanel';
+import { SoundToggle } from '@/components/hud/SoundToggle';
 import { PROFILE, STATIONS, getStationById } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -202,8 +203,9 @@ export function TopNavHUD() {
               </div>
             </nav>
 
-            {/* Actions: settings gear and resume */}
+            {/* Actions: master mute, settings gear and resume */}
             <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-3">
+              <SoundToggle compact />
               <button
                 ref={settingsToggleRef}
                 type="button"

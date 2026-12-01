@@ -18,6 +18,25 @@ export function toggleLofi(): void {
 }
 
 /**
+ * One-click mute for the whole site (music and interface effects together).
+ * If anything is audible it silences everything; otherwise it turns both on.
+ */
+export function toggleAllSound(): void {
+  const { soundEnabled, sfxEnabled, setSoundEnabled, setSfxEnabled } = usePortfolioStore.getState();
+  const turnOn = !(soundEnabled || sfxEnabled);
+  setSoundEnabled(turnOn);
+  setSfxEnabled(turnOn);
+  if (turnOn) {
+    ensureAudioBus();
+    resumeAudioBus();
+    lofi.start();
+  } else {
+    // The fade-out ends by suspending the shared context (nothing keeps it alive)
+    lofi.pause();
+  }
+}
+
+/**
  * App-level wiring for the lofi loop:
  * - mirrors the engine status into the store for the UI;
  * - unlocks audio on the first pointer or key gesture (autoplay policy);

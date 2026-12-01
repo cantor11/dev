@@ -24,28 +24,38 @@ describe('Procedural lofi engine', () => {
 describe('Lofi mute control', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    usePortfolioStore.setState({ locale: 'es', soundEnabled: true, audioStatus: 'idle' });
+    usePortfolioStore.setState({ locale: 'es', soundEnabled: true, sfxEnabled: true, audioStatus: 'idle' });
   });
 
-  it('toggles the persisted preference with an accessible pressed state', () => {
+  it('mutes music and effects together and persists both preferences', () => {
     render(<SoundToggle />);
-    const mute = screen.getByRole('button', { name: 'Silenciar música lofi' });
+    const mute = screen.getByRole('button', { name: 'Silenciar sonido' });
     expect(mute).toHaveAttribute('aria-pressed', 'true');
     expect(mute).toHaveAttribute('data-playing', 'false');
 
     fireEvent.click(mute);
     expect(usePortfolioStore.getState().soundEnabled).toBe(false);
+    expect(usePortfolioStore.getState().sfxEnabled).toBe(false);
     expect(window.localStorage.getItem('jc-portfolio-sound')).toBe('off');
+    expect(window.localStorage.getItem('jc-portfolio-sfx')).toBe('off');
 
-    const unmute = screen.getByRole('button', { name: 'Activar música lofi' });
+    const unmute = screen.getByRole('button', { name: 'Activar sonido' });
     expect(unmute).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(unmute);
     expect(window.localStorage.getItem('jc-portfolio-sound')).toBe('on');
+    expect(window.localStorage.getItem('jc-portfolio-sfx')).toBe('on');
+  });
+
+  it('still counts as audible when only the effects are on', () => {
+    usePortfolioStore.setState({ soundEnabled: false, sfxEnabled: true });
+    render(<SoundToggle />);
+    fireEvent.click(screen.getByRole('button', { name: 'Silenciar sonido' }));
+    expect(usePortfolioStore.getState().sfxEnabled).toBe(false);
   });
 
   it('only animates the level bars while audio is really playing', () => {
     usePortfolioStore.setState({ audioStatus: 'playing' });
     render(<SoundToggle />);
-    expect(screen.getByRole('button', { name: 'Silenciar música lofi' })).toHaveAttribute('data-playing', 'true');
+    expect(screen.getByRole('button', { name: 'Silenciar sonido' })).toHaveAttribute('data-playing', 'true');
   });
 });

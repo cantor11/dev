@@ -1,5 +1,5 @@
 import { Volume2, VolumeX } from 'lucide-react';
-import { toggleLofi } from '@/audio/useLofiController';
+import { toggleAllSound } from '@/audio/useLofiController';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 interface SoundToggleProps {
@@ -8,35 +8,37 @@ interface SoundToggleProps {
 }
 
 /**
- * Mute control for the procedural lofi loop. The three bars animate only while
- * audio is actually playing, so the visitor can tell "on but waiting for a
- * first interaction" apart from "playing".
+ * Master mute (music and interface effects). The three bars animate only while
+ * the lofi is actually playing, so the visitor can tell "on but waiting for a
+ * first interaction" apart from "playing". Fine control lives in Settings.
  */
 export function SoundToggle({ compact = false }: SoundToggleProps) {
   const locale = usePortfolioStore((s) => s.locale);
   const soundEnabled = usePortfolioStore((s) => s.soundEnabled);
+  const sfxEnabled = usePortfolioStore((s) => s.sfxEnabled);
   const audioStatus = usePortfolioStore((s) => s.audioStatus);
+  const audible = soundEnabled || sfxEnabled;
   const playing = soundEnabled && audioStatus === 'playing';
 
-  const label = soundEnabled
+  const label = audible
     ? locale === 'es'
-      ? 'Silenciar música lofi'
-      : 'Mute lofi music'
+      ? 'Silenciar sonido'
+      : 'Mute sound'
     : locale === 'es'
-      ? 'Activar música lofi'
-      : 'Play lofi music';
+      ? 'Activar sonido'
+      : 'Turn sound on';
 
   return (
     <button
       type="button"
-      onClick={toggleLofi}
-      aria-pressed={soundEnabled}
+      onClick={toggleAllSound}
+      aria-pressed={audible}
       aria-label={label}
       title={label}
       data-playing={playing ? 'true' : 'false'}
       className="studio-control studio-press sound-toggle inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
     >
-      {soundEnabled ? (
+      {audible ? (
         <Volume2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
       ) : (
         <VolumeX className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -46,7 +48,7 @@ export function SoundToggle({ compact = false }: SoundToggleProps) {
         <span />
         <span />
       </span>
-      <span className={compact ? 'hidden sm:inline' : 'inline'}>Lofi</span>
+      <span className={compact ? 'hidden sm:inline' : 'inline'}>{locale === 'es' ? 'Sonido' : 'Sound'}</span>
     </button>
   );
 }
