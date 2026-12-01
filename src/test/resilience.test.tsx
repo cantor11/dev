@@ -48,7 +48,9 @@ describe('Resilience: no failure leaves the visitor stuck', () => {
     );
     expect(screen.getByRole('alert')).toHaveTextContent('Esta vista no pudo abrirse');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Hoja de vida/ })).toHaveAttribute('download');
+    fireEvent.click(screen.getByRole('button', { name: /Hoja de vida/ }));
+    expect(usePortfolioStore.getState().resumeModalOpen).toBe(true);
+    usePortfolioStore.setState({ resumeModalOpen: false });
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver versión sin 3D' }));
     const state = usePortfolioStore.getState();

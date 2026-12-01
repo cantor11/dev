@@ -40,7 +40,7 @@ const TEXT = {
       '  tema | idioma | clear',
     ],
     notFound: (cmd: string) => `comando no encontrado: ${cmd}. Prueba "help".`,
-    cv: 'Descargando Junior_Cantor_CV.pdf…',
+    cv: 'Abriendo selector de hoja de vida (ES / EN)…',
     open3d: 'Abriendo el recorrido 3D…',
     no3d: 'Este navegador no tiene WebGL2: el recorrido 3D no está disponible aquí.',
     theme: 'Tema cambiado.',
@@ -66,7 +66,7 @@ const TEXT = {
       '  theme | lang | clear',
     ],
     notFound: (cmd: string) => `command not found: ${cmd}. Try "help".`,
-    cv: 'Downloading Junior_Cantor_CV.pdf…',
+    cv: 'Opening resume selector (EN / ES)…',
     open3d: 'Opening the 3D tour…',
     no3d: 'This browser has no WebGL2: the 3D tour is not available here.',
     theme: 'Theme switched.',
@@ -109,6 +109,7 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
   const toggleTheme = usePortfolioStore((s) => s.toggleTheme);
   const toggleLocale = usePortfolioStore((s) => s.toggleLocale);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
+  const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
   const [lines, setLines] = useState<Line[]>([]);
   const [value, setValue] = useState('');
   const [typing, setTyping] = useState('');
@@ -151,13 +152,9 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
         return SKILL_GROUPS.map((group) => `${group.title[locale]}: ${group.items.join(', ')}`);
       case 'contact':
         return [`email     ${PROFILE.email}`, `linkedin  ${PROFILE.linkedinUrl}`, `github    ${PROFILE.githubUrl}`];
-      case 'cv': {
-        const link = document.createElement('a');
-        link.href = PROFILE.cvPath;
-        link.download = 'Junior_Cantor_CV.pdf';
-        link.click();
+      case 'cv':
+        openResumeModal();
         return [t.cv];
-      }
       case '3d':
         if (!canTry3d) return [t.no3d];
         window.setTimeout(() => enterPortfolio('sobre-mi'), 500);

@@ -56,6 +56,7 @@ export function TopNavHUD() {
   const locale = usePortfolioStore((s) => s.locale);
   const navigateTo = usePortfolioStore((s) => s.navigateTo);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
+  const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
 
   const activeStation = getStationById(targetSection);
   const activeIndex = STATIONS.findIndex((s) => s.id === targetSection);
@@ -270,15 +271,16 @@ export function TopNavHUD() {
               </button>
 
               <span ref={resumeMagnetRef} className="magnetic">
-                <a
-                  href={PROFILE.cvPath}
-                  download="Junior_Cantor_CV.pdf"
+                <button
+                  type="button"
+                  onClick={openResumeModal}
+                  aria-haspopup="dialog"
                   className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold transition studio-cta"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{es ? 'Hoja de vida' : 'Resume PDF'}</span>
                   <span className="sm:hidden">CV</span>
-                </a>
+                </button>
               </span>
             </div>
           </div>

@@ -43,10 +43,9 @@ describe('2D landing cover', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Junior Cantor');
     expect(screen.getByRole('button', { name: 'Ver portafolio' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Descargar hoja de vida/ })).toHaveAttribute(
-      'href',
-      expect.stringContaining('cv/Junior_Cantor_CV.pdf'),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /Descargar hoja de vida/ }));
+    expect(usePortfolioStore.getState().resumeModalOpen).toBe(true);
+    usePortfolioStore.setState({ resumeModalOpen: false });
     expect(screen.getAllByRole('button', { name: /^Entrar en / })).toHaveLength(5);
     expect(document.body.textContent).not.toContain(String.fromCharCode(0x2014));
 

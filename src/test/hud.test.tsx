@@ -173,6 +173,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     fireEvent.click(submitBtn);
 
     expect(screen.getByText(/Borrador listo/i)).toBeInTheDocument();
+    expect(document.querySelector('.mail-dispatch')).not.toBeNull();
     const mailtoLink = screen.getByRole('link', { name: /Abrir en tu correo/i });
     expect(mailtoLink.getAttribute('href')).toContain('mailto:jcantor.dev@gmail.com');
   });

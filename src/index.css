@@ -173,6 +173,10 @@ dialog.studio-dialog:modal {
   overflow: hidden;
 }
 
+dialog.studio-dialog--compact:modal {
+  max-width: min(460px, calc(100vw - 1.5rem));
+}
+
 /* Station tabs: one row that scrolls sideways on narrow screens */
 .detail-tabs {
   scrollbar-width: none;
@@ -1084,6 +1088,185 @@ dialog.studio-dialog::backdrop {
 :root[data-motion='reduced'] .icon-tilt svg,
 :root[data-motion='reduced'] .settings-trigger__icon {
   transition: none;
+}
+
+/* ---------- Contact mail dispatch (architectural paper-plane flight) ---------- */
+.mail-dispatch__grid {
+  background-image:
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 20px 20px;
+  opacity: 0.45;
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+.mail-dispatch__origin-ring {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+
+.mail-dispatch__origin-dot {
+  fill: var(--accent-primary);
+}
+
+.mail-dispatch__guide {
+  fill: none;
+  stroke: var(--border-control);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  opacity: 0.42;
+}
+
+.mail-dispatch__trail {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+}
+
+.mail-dispatch__ripple {
+  fill: none;
+  stroke: var(--status-ok);
+  stroke-width: 1.5;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.mail-dispatch__target {
+  fill: var(--bg-surface);
+  stroke: var(--status-ok);
+  stroke-width: 1.8;
+}
+
+.mail-dispatch__check {
+  fill: none;
+  stroke: var(--status-ok);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mail-dispatch__wing {
+  fill: var(--bg-surface);
+  stroke: var(--accent-primary);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.mail-dispatch__crease {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+
+.mail-dispatch__plane {
+  transform: translate3d(360px, 28px, 0) rotate(-18deg);
+}
+
+@supports (offset-path: path('M 0 0 L 1 1')) {
+  .mail-dispatch__plane {
+    transform: none;
+    offset-path: path('M 28 52 C 114 52, 162 12, 238 26 S 332 48, 384 24');
+    offset-rotate: auto;
+    offset-distance: 92%;
+  }
+}
+
+:root[data-motion='full'] .mail-dispatch__trail {
+  stroke-dashoffset: 100;
+  animation: mail-trail-draw 1050ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+:root[data-motion='full'] .mail-dispatch__plane {
+  animation: mail-plane-fallback 1050ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@supports (offset-path: path('M 0 0 L 1 1')) {
+  :root[data-motion='full'] .mail-dispatch__plane {
+    offset-distance: 0%;
+    animation: mail-plane-flight 1050ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+:root[data-motion='full'] .mail-dispatch__target,
+:root[data-motion='full'] .mail-dispatch__check {
+  opacity: 0;
+  animation: mail-target-pop 280ms cubic-bezier(0.22, 1, 0.36, 1) 880ms forwards;
+}
+
+:root[data-motion='full'] .mail-dispatch__ripple {
+  animation: mail-ripple-out 720ms cubic-bezier(0.22, 1, 0.36, 1) 880ms forwards;
+}
+
+@keyframes mail-trail-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mail-plane-flight {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.06);
+  }
+  100% {
+    offset-distance: 92%;
+    opacity: 1;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes mail-plane-fallback {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 52px, 0) scale(0.75) rotate(-10deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  55% {
+    transform: translate3d(210px, 24px, 0) scale(1.05) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(360px, 28px, 0) scale(0.95) rotate(-18deg);
+  }
+}
+
+@keyframes mail-target-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mail-ripple-out {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
 }
 
 :root[data-motion='reduced'] .nav-hover-pill[data-visible='true'] {

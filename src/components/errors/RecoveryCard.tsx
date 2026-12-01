@@ -16,6 +16,7 @@ interface RecoveryCardProps {
  */
 export function RecoveryCard({ title, body, onRetry, onClassic }: RecoveryCardProps) {
   const locale = usePortfolioStore((s) => s.locale);
+  const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
   const es = locale === 'es';
   return (
     <div role="alert" className="studio-surface w-full max-w-md rounded-[8px] p-6 text-left">
@@ -41,14 +42,15 @@ export function RecoveryCard({ title, body, onRetry, onClassic }: RecoveryCardPr
           <FileText className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
           {es ? 'Ver versión sin 3D' : 'View without 3D'}
         </button>
-        <a
-          href={PROFILE.cvPath}
-          download="Junior_Cantor_CV.pdf"
+        <button
+          type="button"
+          onClick={openResumeModal}
+          aria-haspopup="dialog"
           className="studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium"
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
           {es ? 'Hoja de vida (PDF)' : 'Resume (PDF)'}
-        </a>
+        </button>
       </div>
     </div>
   );

@@ -28,7 +28,16 @@ test.describe('2D cover', () => {
       'href',
       'mailto:jcantor.dev@gmail.com',
     );
-    await expect(page.getByRole('link', { name: /Descargar hoja de vida/ })).toHaveAttribute('download', /\.pdf$/);
+    await page.getByRole('button', { name: /Descargar hoja de vida/ }).click();
+    const resumeDialog = page.getByRole('dialog');
+    await expect(resumeDialog).toBeVisible();
+    const cvLinks = resumeDialog.getByRole('link');
+    await expect(cvLinks).toHaveCount(2);
+    await expect(cvLinks.nth(0)).toHaveAttribute('href', /drive\.google\.com\/file\/d\/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2/);
+    await expect(cvLinks.nth(1)).toHaveAttribute('href', /drive\.google\.com\/file\/d\/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2/);
+    await expectNoAxeViolations(page);
+    await resumeDialog.getByRole('button', { name: /Cerrar selector/ }).click();
+    await expect(resumeDialog).toBeHidden();
     await expectNoAxeViolations(page);
   });
 

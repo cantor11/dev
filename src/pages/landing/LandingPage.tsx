@@ -60,6 +60,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const targetSection = usePortfolioStore((s) => s.targetSection);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
   const openClassic = usePortfolioStore((s) => s.openClassic);
+  const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
 
   const plateRef = useRef<HTMLImageElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -272,14 +273,15 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                   <ArrowRight className="landing-cta__arrow h-4 w-4" aria-hidden="true" />
                 </button>
               </span>
-              <a
-                href={PROFILE.cvPath}
-                download="Junior_Cantor_CV.pdf"
+              <button
+                type="button"
+                onClick={openResumeModal}
+                aria-haspopup="dialog"
                 className="landing-link roll-host inline-flex items-center justify-center gap-2 rounded-[6px] px-3 py-3 text-sm font-medium text-[var(--text-primary)] sm:justify-start"
               >
                 <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
                 <RollText text={LANDING_COPY.resume[locale]} />
-              </a>
+              </button>
             </div>
             <p className="enter-fade mt-2 text-xs text-[var(--text-secondary)]" style={enterDelay(580)}>
               {LANDING_COPY.ctaHint[locale]}

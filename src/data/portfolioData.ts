@@ -42,7 +42,7 @@ export interface NodeLink {
   href: string;
   external?: boolean;
   primary?: boolean;
-  action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade' | 'open-assistant';
+  action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade' | 'open-assistant' | 'open-resume';
 }
 
 /** A stack chip: tool names stay as written, descriptive chips are translated. */
@@ -194,6 +194,10 @@ export const PROFILE = {
   repoUrl: 'https://github.com/cantor11/dev',
   linkedinUrl: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
   cvPath: withBase('cv/Junior_Cantor_CV.pdf'),
+  cvUrls: {
+    es: 'https://drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2/view?usp=sharing',
+    en: 'https://drive.google.com/file/d/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2/view?usp=sharing',
+  },
   summary: {
     es: 'Estudiante de noveno semestre de Ingeniería de Sistemas en la Universidad del Valle, enfocado en el desarrollo de software, la ingeniería de datos y la integración de agentes de IA. Experiencia en soluciones full-stack, optimización de pipelines de datos y automatización de procesos bajo metodologías ágiles y estándares de calidad.',
     en: 'Ninth-semester Systems Engineering student at Universidad del Valle focused on software development, data engineering, and AI agent integration. Experienced in full-stack solutions, data pipeline optimization, and process automation under agile methodologies and quality standards.',
@@ -261,10 +265,10 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     focusCameraTarget: [0, 1.15, 0],
     links: [
       {
-        label: { es: 'Descargar hoja de vida (PDF)', en: 'Download resume (PDF)' },
-        href: withBase('cv/Junior_Cantor_CV.pdf'),
+        label: { es: 'Hoja de vida (ES / EN)', en: 'Resume (EN / ES)' },
+        href: '#hoja-de-vida',
         primary: true,
-        external: true,
+        action: 'open-resume',
       },
       {
         label: { es: 'LinkedIn', en: 'LinkedIn' },
@@ -861,9 +865,9 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         external: true,
       },
       {
-        label: { es: 'Hoja de vida (PDF)', en: 'Resume (PDF)' },
-        href: withBase('cv/Junior_Cantor_CV.pdf'),
-        external: true,
+        label: { es: 'Hoja de vida (ES / EN)', en: 'Resume (EN / ES)' },
+        href: '#hoja-de-vida',
+        action: 'open-resume',
       },
       {
         label: { es: 'GitHub', en: 'GitHub' },

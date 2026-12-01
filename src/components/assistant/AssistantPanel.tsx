@@ -8,7 +8,7 @@ import {
   type AssistantAction,
   type AssistantEntry,
 } from '@/data/assistantKnowledge';
-import { getStationById, PROFILE, type Locale, type StationId } from '@/data/portfolioData';
+import { getStationById, type Locale, type StationId } from '@/data/portfolioData';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -168,10 +168,16 @@ export function AssistantPanel({ locale, onCompose, onStation }: AssistantPanelP
         );
       case 'cv':
         return (
-          <a key={index} className={base} href={PROFILE.cvPath} target="_blank" rel="noreferrer noopener">
+          <button
+            key={index}
+            type="button"
+            className={base}
+            aria-haspopup="dialog"
+            onClick={() => usePortfolioStore.getState().openResumeModal()}
+          >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.cv}</span>
-          </a>
+          </button>
         );
       case 'linkedin':
       case 'github':

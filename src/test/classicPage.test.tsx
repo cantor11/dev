@@ -46,7 +46,9 @@ describe('Classic portfolio page (no 3D)', () => {
       'href',
       'mailto:jcantor.dev@gmail.com',
     );
-    expect(within(contact).getByRole('link', { name: /Hoja de vida/ })).toHaveAttribute('download');
+    fireEvent.click(within(contact).getByRole('button', { name: /Hoja de vida/ }));
+    expect(usePortfolioStore.getState().resumeModalOpen).toBe(true);
+    usePortfolioStore.setState({ resumeModalOpen: false });
     expect(within(contact).getByText('Eric Blandon')).toBeInTheDocument();
     expect(within(contact).getByText('Anderson Alban')).toBeInTheDocument();
 
@@ -97,6 +99,7 @@ describe('Classic portfolio page (no 3D)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Datos y ETL' }));
     fireEvent.submit(form);
     expect(await screen.findByText('¡Mensaje enviado!')).toBeInTheDocument();
+    expect(document.querySelector('.mail-dispatch')).not.toBeNull();
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
     expect(body).toMatchObject({ name: 'Ana Gómez', topic: 'Datos y ETL', company: '', locale: 'es' });
     fetchMock.mockRestore();

@@ -1,6 +1,8 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { Check, Loader2, Mail, Send } from 'lucide-react';
+import { playSfx } from '@/audio/sfx';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
+import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { type Locale, PROFILE } from '@/data/portfolioData';
 
 type Field = 'name' | 'email' | 'message';
@@ -113,6 +115,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     const { text, mailto } = compose();
     setDraft(text);
     window.location.href = mailto;
+    playSfx('select');
     setStatus('mailto');
   };
 
@@ -142,6 +145,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
         return;
       }
       if (response.ok) {
+        playSfx('select');
         setStatus('sent');
         return;
       }
@@ -206,22 +210,25 @@ export function ContactForm({ locale }: { locale: Locale }) {
   if (status === 'sent' || status === 'mailto') {
     const sent = status === 'sent';
     return (
-      <div id="contacto-formulario" role="status" className="classic-card p-5 sm:p-6">
-        <p className="flex items-center gap-2 font-medium">
-          <Check className="h-4 w-4 text-[var(--status-ok)]" aria-hidden="true" />
-          {sent ? t.sentTitle : t.mailtoTitle}
-        </p>
-        <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-secondary)]">
-          {sent ? `${t.sentBody} ${values.email.trim()}.` : `${t.mailtoBody} ${PROFILE.email}`}
-          {!sent && <CopyValueButton value={draft} label={t.copyLabel} locale={locale} />}
-        </p>
-        <button
-          type="button"
-          onClick={reset}
-          className="studio-control studio-press mt-4 rounded-[6px] px-3 py-1.5 text-xs font-medium"
-        >
-          {t.again}
-        </button>
+      <div id="contacto-formulario" role="status" className="classic-card space-y-4 p-5 sm:p-6">
+        <MailDispatchAnimation mode={sent ? 'sent' : 'draft'} locale={locale} />
+        <div>
+          <p className="flex items-center gap-2 font-medium">
+            <Check className="h-4 w-4 text-[var(--status-ok)]" aria-hidden="true" />
+            {sent ? t.sentTitle : t.mailtoTitle}
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-secondary)]">
+            {sent ? `${t.sentBody} ${values.email.trim()}.` : `${t.mailtoBody} ${PROFILE.email}`}
+            {!sent && <CopyValueButton value={draft} label={t.copyLabel} locale={locale} />}
+          </p>
+          <button
+            type="button"
+            onClick={reset}
+            className="studio-control studio-press mt-4 rounded-[6px] px-3 py-1.5 text-xs font-medium"
+          >
+            {t.again}
+          </button>
+        </div>
       </div>
     );
   }

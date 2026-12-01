@@ -56,6 +56,9 @@ export interface PortfolioState {
   selectedNodeId: InteractiveNodeId | null;
   focusedNodeId: InteractiveNodeId | null;
   initialModalView: ModalView;
+  resumeModalOpen: boolean;
+  openResumeModal: () => void;
+  closeResumeModal: () => void;
   locale: Locale;
   theme: ThemeMode;
   qualityPreset: QualityPreset;
@@ -289,6 +292,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   selectedNodeId: null,
   focusedNodeId: null,
   initialModalView: 'overview',
+  resumeModalOpen: false,
   locale: initialLocale,
   theme: initialTheme,
   qualityPreset: initialQuality.preset,
@@ -474,6 +478,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       initialModalView: 'overview',
     });
   },
+
+  openResumeModal: () => set({ resumeModalOpen: true }),
+
+  closeResumeModal: () => set({ resumeModalOpen: false }),
 
   setLocale: (locale) => {
     syncDocumentLocale(locale);

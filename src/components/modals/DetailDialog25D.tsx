@@ -9,10 +9,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Gamepad2, Mail, MessageSquare, Send, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download, ExternalLink, FlaskConical, Gamepad2, Mail, MessageSquare, Send, X } from 'lucide-react';
 import { NewTabHint } from '@/components/a11y/NewTabHint';
 import { CaseStudyCard } from '@/components/cases/CaseStudyCard';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
+import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import {
   type InteractiveNodeId,
@@ -87,6 +88,7 @@ export function DetailDialog25D() {
   const selectNode = usePortfolioStore((s) => s.selectNode);
   const closeModal = usePortfolioStore((s) => s.closeModal);
   const startArcade = usePortfolioStore((s) => s.startArcade);
+  const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
 
   const [closingNodeId, setClosingNodeId] = useState<InteractiveNodeId | null>(null);
   const [view, setView] = useState<DialogView>('overview');
@@ -107,6 +109,7 @@ export function DetailDialog25D() {
     mailtoHref: string;
     plainText: string;
   } | null>(null);
+  const [dispatchCount, setDispatchCount] = useState(0);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
 
   if (selectedNodeId) {
@@ -369,7 +372,9 @@ export function DetailDialog25D() {
     const plainText = `${draftLabels.to}: ${PROFILE.email}\n${draftLabels.from}: ${cleanName} <${cleanEmail}>\n${draftLabels.subject}: ${cleanSubject}\n\n${cleanMessage}`;
 
     // The clipboard is only touched when the visitor asks for it ("Copiar texto")
+    playSfx('select');
     setCopiedFeedback(false);
+    setDispatchCount((n) => n + 1);
     setSubmittedDraft({ mailtoHref, plainText });
   };
 
@@ -561,6 +566,7 @@ export function DetailDialog25D() {
                   aria-live="polite"
                   className="studio-content-swap space-y-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
                 >
+                  <MailDispatchAnimation key={dispatchCount} mode="draft" locale={locale} />
                   <div className="rounded-[6px] border border-[var(--status-ok)] bg-[var(--status-ok-soft)] p-3.5">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">
                       {locale === 'es' ? 'Borrador listo' : 'Draft ready'}
@@ -579,6 +585,10 @@ export function DetailDialog25D() {
                   <div className="flex flex-wrap items-center gap-2">
                     <a
                       href={submittedDraft.mailtoHref}
+                      onClick={() => {
+                        playSfx('select');
+                        setDispatchCount((n) => n + 1);
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-semibold studio-cta"
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
@@ -946,6 +956,23 @@ export function DetailDialog25D() {
                             }`}
                           >
                             <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{link.label[locale]}</span>
+                          </button>
+                        );
+                      }
+
+                      if (link.action === 'open-resume') {
+                        return (
+                          <button
+                            key={link.label.en}
+                            type="button"
+                            onClick={openResumeModal}
+                            aria-haspopup="dialog"
+                            className={`studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
+                              link.primary ? 'font-semibold studio-cta' : 'studio-control'
+                            }`}
+                          >
+                            <Download className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{link.label[locale]}</span>
                           </button>
                         );

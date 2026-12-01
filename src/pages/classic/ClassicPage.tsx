@@ -289,6 +289,7 @@ export function ClassicPage() {
   const notice = usePortfolioStore((s) => s.classicNotice);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
+  const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [active, setActive] = useState<SectionId>('sobre-mi');
@@ -510,14 +511,15 @@ export function ClassicPage() {
                 {t.viewProjects}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
-              <a
-                href={PROFILE.cvPath}
-                download="Junior_Cantor_CV.pdf"
+              <button
+                type="button"
+                onClick={openResumeModal}
+                aria-haspopup="dialog"
                 className="studio-control studio-press inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-medium"
               >
                 <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
                 {t.downloadCv}
-              </a>
+              </button>
               <span className="flex items-center gap-1.5">
                 {socials.map(({ href, label, Icon }) => (
                   <OutLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
@@ -790,14 +792,15 @@ export function ClassicPage() {
                   </dd>
                 </div>
               </dl>
-              <a
-                href={PROFILE.cvPath}
-                download="Junior_Cantor_CV.pdf"
+              <button
+                type="button"
+                onClick={openResumeModal}
+                aria-haspopup="dialog"
                 className="studio-control studio-press mt-auto inline-flex items-center gap-2 self-start rounded-[6px] px-4 py-2 text-sm font-medium"
               >
                 <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
                 {t.resume} (PDF)
-              </a>
+              </button>
             </div>
 
             <div className="classic-card reveal flex flex-col p-5 sm:p-6">
@@ -832,7 +835,7 @@ export function ClassicPage() {
               </button>
             </li>
             <li className="flex">
-              <OutLink href="https://github.com/cantor11/web3D-project" locale={locale} className="classic-footer-link">
+              <OutLink href={PROFILE.repoUrl} locale={locale} className="classic-footer-link">
                 {t.code}
               </OutLink>
             </li>
