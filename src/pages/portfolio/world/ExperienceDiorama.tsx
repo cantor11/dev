@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
+import { Component, type ReactNode, Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { GlbModel } from '@/components/canvas/GlbModel';
@@ -8,11 +8,42 @@ import etlPulseFrag from '@/shaders/etlPulse.frag';
 import etlPulseVert from '@/shaders/etlPulse.vert';
 import { studioUniforms } from '@/shaders/studioSurface';
 import { GssNotification } from '@/pages/portfolio/world/gss/GssNotification';
+import { loadOrderDrop } from '@/pages/portfolio/world/gss/loadOrderDrop';
 import { StationLabel } from '@/pages/portfolio/world/StationLabel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 /** Rapier and its WASM load only after the first "Registrar pedido". */
-const OrderDrop = lazy(() => import('@/pages/portfolio/world/gss/OrderDrop'));
+const OrderDrop = lazy(loadOrderDrop);
+
+/** While the physics chunk downloads, the HUD says so (the fallback lives in the canvas). */
+function PhysicsLoading() {
+  useEffect(() => {
+    const { setPhysicsStatus } = usePortfolioStore.getState();
+    setPhysicsStatus('loading');
+    return () => {
+      if (usePortfolioStore.getState().physicsStatus === 'loading') setPhysicsStatus('idle');
+    };
+  }, []);
+  return null;
+}
+
+/** A physics failure (chunk or WASM) stays local: the rest of the scene keeps running. */
+class PhysicsBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Physics demo failed to load:', error);
+    usePortfolioStore.getState().setPhysicsStatus('failed');
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 export function ExperienceDiorama() {
   const station = getStationById('experiencia');
@@ -157,9 +188,11 @@ export function ExperienceDiorama() {
       <GssNotification position={[3.08, 2.12, 0.6]} />
 
       {ordersPlaced > 0 && isHere && (
-        <Suspense fallback={null}>
-          <OrderDrop />
-        </Suspense>
+        <PhysicsBoundary>
+          <Suspense fallback={<PhysicsLoading />}>
+            <OrderDrop />
+          </Suspense>
+        </PhysicsBoundary>
       )}
 
       <StationLabel

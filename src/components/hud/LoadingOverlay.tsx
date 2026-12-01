@@ -9,9 +9,11 @@ const EXIT_MS = 900;
 export function LoadingOverlay() {
   const { active, progress, loaded, total } = useProgress();
   const isAssetReady = usePortfolioStore((s) => s.isAssetReady);
+  const sceneError = usePortfolioStore((s) => s.sceneError);
   const locale = usePortfolioStore((s) => s.locale);
 
-  const isVisible = !isAssetReady || active;
+  // A failed scene never becomes ready: step aside so its recovery card is reachable
+  const isVisible = !sceneError && (!isAssetReady || active);
   const [mounted, setMounted] = useState(isVisible);
 
   // Keep the panel mounted while it fades out so the scene is uncovered smoothly

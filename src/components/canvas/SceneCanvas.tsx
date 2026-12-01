@@ -11,9 +11,11 @@ import * as THREE from 'three';
 import { Canvas, type RootState, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, Preload } from '@react-three/drei';
 import { Selection } from '@react-three/postprocessing';
+import { RecoveryCard } from '@/components/errors/RecoveryCard';
 import { INTERACTIVE_LAYER } from '@/hooks/useInteractiveLayer';
 import { useWindowResize } from '@/hooks/useWindowResize';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { reloadInto3d } from '@/utils/recovery';
 
 function SceneReadyAndTelemetry() {
   const { scene, camera } = useThree();
@@ -103,35 +105,44 @@ interface SceneCanvasProps {
 
 interface BoundaryState {
   hasError: boolean;
-  message: string;
 }
 
-class CanvasErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
-  state: BoundaryState = { hasError: false, message: '' };
+function SceneFallback() {
+  const openClassic = usePortfolioStore((s) => s.openClassic);
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-[var(--bg-stage)] p-6">
+      <RecoveryCard
+        title={{ es: 'La escena 3D no pudo cargar', en: 'The 3D scene could not load' }}
+        body={{
+          es: 'Falló un modelo, una textura o la aceleración gráfica. Puedes reintentar o leer todo el contenido en la versión sin 3D.',
+          en: 'A model, a texture or graphics acceleration failed. You can try again or read everything in the version without 3D.',
+        }}
+        onRetry={reloadInto3d}
+        onClassic={() => openClassic('scene-error')}
+      />
+    </div>
+  );
+}
 
-  static getDerivedStateFromError(error: Error): BoundaryState {
-    return { hasError: true, message: error.message };
+/**
+ * Any asset, shader or lazy chunk failing inside the scene lands here. The
+ * store flag lets the loader step aside (otherwise it would cover this card
+ * forever) and the technical error goes to the console only.
+ */
+class CanvasErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
+  state: BoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): BoundaryState {
+    return { hasError: true };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('WebGL Scene Error:', error, info);
+    console.error('WebGL scene error:', error, info.componentStack);
+    usePortfolioStore.getState().reportSceneError();
   }
 
   render() {
-    if (this.state.hasError) {
-      return (
-        <div className="flex h-full w-full items-center justify-center bg-[var(--bg-stage)] p-6 text-center">
-          <div className="studio-surface max-w-md rounded-[8px] p-6">
-            <h2 className="font-display text-lg font-medium text-[var(--text-primary)]">
-              Entorno WebGL2 no disponible
-            </h2>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              El navegador no pudo inicializar la aceleración 3D ({this.state.message}). Recarga la página o habilita la aceleración por hardware.
-            </p>
-          </div>
-        </div>
-      );
-    }
+    if (this.state.hasError) return <SceneFallback />;
     return this.props.children;
   }
 }
@@ -140,6 +151,7 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   const [rootState, setRootState] = useState<RootState | null>(null);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const stepDownQuality = usePortfolioStore((s) => s.stepDownQuality);
+  const sceneEpoch = usePortfolioStore((s) => s.sceneEpoch);
 
   useWindowResize(rootState, 12);
 
@@ -175,14 +187,14 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   }, [rootState, enableShadows, qualityPreset]);
 
   return (
-    <CanvasErrorBoundary>
+    // A new epoch (context restored, manual restart) remounts the canvas with a fresh context
+    <CanvasErrorBoundary key={sceneEpoch}>
       <Canvas
         shadows={enableShadows}
         dpr={dprRange}
         camera={{ fov: 45, near: 0.1, far: 140, position: [0, 3.3, 7.2] }}
         gl={{
           antialias: false,
-          preserveDrawingBuffer: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.02,
@@ -195,6 +207,22 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
           // Filter Raycaster strictly to INTERACTIVE_LAYER (layer 1)
           state.raycaster.layers.set(INTERACTIVE_LAYER);
+          // Mobile browsers drop the GPU context when a tab is backgrounded. Ask
+          // for it back, and on restore rebuild the scene: GPU-only resources
+          // such as the prefiltered environment map do not survive the loss.
+          // Events from a canvas of an earlier epoch are ignored: R3F forces a
+          // context loss on the old renderer when it unmounts after a remount.
+          const canvas = state.gl.domElement;
+          const epoch = usePortfolioStore.getState().sceneEpoch;
+          const isCurrent = () => usePortfolioStore.getState().sceneEpoch === epoch;
+          canvas.addEventListener('webglcontextlost', (event) => {
+            if (!isCurrent()) return;
+            event.preventDefault();
+            usePortfolioStore.getState().setContextLost(true);
+          });
+          canvas.addEventListener('webglcontextrestored', () => {
+            if (isCurrent()) usePortfolioStore.getState().remountScene();
+          });
           setRootState(state);
         }}
       >

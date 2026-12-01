@@ -1,6 +1,7 @@
 import { SceneCanvas } from '@/components/canvas/SceneCanvas';
 import { ArcadeOverlay } from '@/components/hud/ArcadeOverlay';
 import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
+import { ContextLostNotice } from '@/components/hud/ContextLostNotice';
 import { LoadingOverlay } from '@/components/hud/LoadingOverlay';
 import { ReactiveCursor } from '@/components/hud/ReactiveCursor';
 import { TopNavHUD } from '@/components/hud/TopNavHUD';
@@ -54,6 +55,7 @@ export function PortfolioPage() {
       <ArcadeOverlay />
       <ReactiveCursor />
       <DetailDialog25D />
+      <ContextLostNotice />
       <LoadingOverlay />
     </div>
   );

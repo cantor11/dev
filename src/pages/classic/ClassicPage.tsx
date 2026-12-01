@@ -14,6 +14,7 @@ import {
   stackLabel,
 } from '@/data/portfolioData';
 import { type ClassicNotice, usePortfolioStore } from '@/stores/usePortfolioStore';
+import { reloadInto3d } from '@/utils/recovery';
 import { detectWebGLSupport } from '@/utils/webglSupport';
 
 const COPY = {
@@ -254,7 +255,8 @@ export function ClassicPage() {
             {noticeInfo.action && canTry3d && (
               <button
                 type="button"
-                onClick={() => enterPortfolio('sobre-mi')}
+                // After a scene failure only a reload clears the failed loaders
+                onClick={() => (notice === 'scene-error' ? reloadInto3d() : enterPortfolio('sobre-mi'))}
                 className="studio-control studio-press shrink-0 rounded-[6px] px-3 py-1.5 text-xs font-medium"
               >
                 {noticeInfo.action[locale]}

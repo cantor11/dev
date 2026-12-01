@@ -23,6 +23,9 @@ export type ModalView = 'overview' | 'composer' | 'assistant';
 
 export type ArcadePhase = 'ready' | 'running' | 'over' | 'paused';
 
+/** Lazy Rapier chunk behind "Registrar pedido". */
+export type PhysicsStatus = 'idle' | 'loading' | 'failed';
+
 /** Mirror of the desk arcade for the DOM overlay (updated on changes only). */
 export interface ArcadeHud {
   phase: ArcadePhase;
@@ -65,6 +68,17 @@ export interface PortfolioState {
   audioStatus: AudioStatus;
   renderStats: RenderTelemetryStats;
   isAssetReady: boolean;
+  /** The 3D scene threw (asset, shader or chunk): the loader steps aside for the fallback. */
+  sceneError: boolean;
+  /** The GPU dropped the WebGL context (common when mobile browsers background a tab). */
+  contextLost: boolean;
+  /** Bumped to remount the canvas with a fresh WebGL context. */
+  sceneEpoch: number;
+  physicsStatus: PhysicsStatus;
+  reportSceneError: () => void;
+  setContextLost: (lost: boolean) => void;
+  remountScene: () => void;
+  setPhysicsStatus: (status: PhysicsStatus) => void;
   dracoInitMs: number | null;
   raycastTimeMs: number;
   /** Packet Runner is being played on the desk monitor. */
@@ -112,9 +126,27 @@ export interface PortfolioState {
 }
 
 const CLASSIC_HASH = '#clasica';
+/** Set right before a recovery reload so the visitor lands back in the 3D view. */
+export const RESUME_3D_KEY = 'jc-portfolio-resume';
+
+function consumeResumeFlag(): boolean {
+  try {
+    if (window.sessionStorage.getItem(RESUME_3D_KEY) !== 'world') return false;
+    window.sessionStorage.removeItem(RESUME_3D_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const initialPhase: AppPhase =
-  typeof window !== 'undefined' && window.location.hash.startsWith(CLASSIC_HASH) ? 'classic' : 'landing';
+  typeof window === 'undefined'
+    ? 'landing'
+    : window.location.hash.startsWith(CLASSIC_HASH)
+      ? 'classic'
+      : consumeResumeFlag()
+        ? 'world'
+        : 'landing';
 
 const initialSection: StationId =
   typeof window !== 'undefined'
@@ -208,6 +240,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     textures: 0,
   },
   isAssetReady: false,
+  sceneError: false,
+  contextLost: false,
+  sceneEpoch: 0,
+  physicsStatus: 'idle',
   dracoInitMs: null,
   raycastTimeMs: 0,
   arcadeActive: false,
@@ -256,6 +292,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({
       appPhase: 'world',
       classicNotice: 'none',
+      sceneError: false,
       currentSection: target,
       targetSection: target,
       isTransitioning: false,
@@ -271,6 +308,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({
       appPhase: 'classic',
       classicNotice: notice ?? 'none',
+      sceneError: false,
+      contextLost: false,
       selectedNodeId: null,
       focusedNodeId: null,
       hoveredNodeId: null,
@@ -292,6 +331,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       arcadeActive: false,
       isTransitioning: false,
       isAssetReady: false,
+      sceneError: false,
+      contextLost: false,
     });
   },
 
@@ -431,6 +472,20 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   setAssetReady: (ready) => set({ isAssetReady: ready }),
+
+  reportSceneError: () => {
+    if (!get().sceneError) set({ sceneError: true, selectedNodeId: null, focusedNodeId: null, arcadeActive: false });
+  },
+
+  setContextLost: (contextLost) => {
+    if (get().contextLost !== contextLost) set({ contextLost });
+  },
+
+  remountScene: () => set({ sceneEpoch: get().sceneEpoch + 1, contextLost: false }),
+
+  setPhysicsStatus: (physicsStatus) => {
+    if (get().physicsStatus !== physicsStatus) set({ physicsStatus });
+  },
 
   setDracoInitMs: (ms) => set({ dracoInitMs: ms }),
 

@@ -13,9 +13,11 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@/index.css';
 import { installMotionAttribute } from '@/hooks/usePrefersReducedMotion';
 import { installPointerSpotlight } from '@/utils/pointerSpotlight';
+import { installChunkRecovery } from '@/utils/recovery';
 
 installMotionAttribute();
 installPointerSpotlight();
+installChunkRecovery();
 
 const root = createRoot(document.getElementById('root')!);
 

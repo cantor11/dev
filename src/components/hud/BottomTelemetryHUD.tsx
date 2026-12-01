@@ -6,6 +6,7 @@ import {
   type InteractiveNodeId,
 } from '@/data/portfolioData';
 import { ScrambleText } from '@/components/motion/ScrambleText';
+import { prefetchOrderDrop } from '@/pages/portfolio/world/gss/loadOrderDrop';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 export function BottomTelemetryHUD() {
@@ -21,6 +22,7 @@ export function BottomTelemetryHUD() {
   const startArcade = usePortfolioStore((s) => s.startArcade);
   const ordersPlaced = usePortfolioStore((s) => s.ordersPlaced);
   const placeOrder = usePortfolioStore((s) => s.placeOrder);
+  const physicsStatus = usePortfolioStore((s) => s.physicsStatus);
 
   const station = getStationById(targetSection || currentSection);
 
@@ -100,7 +102,10 @@ export function BottomTelemetryHUD() {
             <button
               type="button"
               onClick={placeOrder}
-              disabled={currentSection !== 'experiencia'}
+              onPointerEnter={prefetchOrderDrop}
+              onFocus={prefetchOrderDrop}
+              disabled={currentSection !== 'experiencia' || physicsStatus === 'failed'}
+              aria-busy={physicsStatus === 'loading'}
               aria-describedby="orders-status"
               className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control disabled:opacity-50"
             >
@@ -115,11 +120,19 @@ export function BottomTelemetryHUD() {
           )}
           {station.id === 'experiencia' && (
             <span id="orders-status" className="sr-only" aria-live="polite">
-              {ordersPlaced > 0
+              {physicsStatus === 'failed'
                 ? locale === 'es'
-                  ? `${ordersPlaced} pedidos registrados. Haz clic en un paquete para empujarlo.`
-                  : `${ordersPlaced} orders placed. Click a parcel to push it.`
-                : ''}
+                  ? 'La demostración de física no pudo cargar.'
+                  : 'The physics demo could not load.'
+                : physicsStatus === 'loading'
+                  ? locale === 'es'
+                    ? 'Cargando la física…'
+                    : 'Loading physics…'
+                  : ordersPlaced > 0
+                    ? locale === 'es'
+                      ? `${ordersPlaced} pedidos registrados.`
+                      : `${ordersPlaced} orders placed.`
+                    : ''}
             </span>
           )}
 

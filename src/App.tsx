@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { startLofiIfEnabled, useLofiController } from '@/audio/useLofiController';
+import { AppErrorBoundary } from '@/components/errors/AppErrorBoundary';
 import { LoaderPanel } from '@/components/hud/LoaderPanel';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -33,25 +34,31 @@ export function App() {
     return <LandingPage onPrefetch={prefetchPortfolio} onEnterIntent={startLofiIfEnabled} />;
   }
 
+  // Each lazy view gets its own boundary: a failed chunk or render error shows
+  // a way forward (retry, classic view, resume) instead of a blank page
   if (appPhase === 'classic') {
     return (
-      <Suspense fallback={<div className="h-dvh bg-[var(--bg-stage)]" />}>
-        <ClassicPage />
-      </Suspense>
+      <AppErrorBoundary key="classic">
+        <Suspense fallback={<div className="h-dvh bg-[var(--bg-stage)]" />}>
+          <ClassicPage />
+        </Suspense>
+      </AppErrorBoundary>
     );
   }
 
   return (
-    <Suspense
-      fallback={
-        <LoaderPanel
-          progress={8}
-          detail={locale === 'es' ? 'Cargando motor WebGL2' : 'Loading WebGL2 engine'}
-        />
-      }
-    >
-      <PortfolioPage />
-    </Suspense>
+    <AppErrorBoundary key="world">
+      <Suspense
+        fallback={
+          <LoaderPanel
+            progress={8}
+            detail={locale === 'es' ? 'Cargando motor WebGL2' : 'Loading WebGL2 engine'}
+          />
+        }
+      >
+        <PortfolioPage />
+      </Suspense>
+    </AppErrorBoundary>
   );
 }
 
