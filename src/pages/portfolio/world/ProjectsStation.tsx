@@ -71,12 +71,14 @@ export function ProjectsStation() {
 
   return (
     <group name="station-proyectos" position={station.position}>
+      {/* The data module sits on the same plinth, so it is nested: hovering the
+          stage scales and lifts everything together, hovering the module lifts
+          only the module (same pattern as the skills hub and its crown) */}
       <InteractiveNode nodeId="projects-web3d">
         <GlbModel url="/models-3d/projects-stage.glb" nodes={GIMBAL_NODES} onFrame={animateGimbal} />
-      </InteractiveNode>
-
-      <InteractiveNode nodeId="projects-data" position={[0.88, 1.18, -0.02]}>
-        <DataStageModule />
+        <InteractiveNode nodeId="projects-data" position={[0.88, 1.18, -0.02]}>
+          <DataStageModule />
+        </InteractiveNode>
       </InteractiveNode>
 
       <StationLabel

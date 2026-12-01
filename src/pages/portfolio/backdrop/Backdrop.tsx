@@ -9,6 +9,7 @@ import { RoboticArm } from './RoboticArm';
 import { RubikCube } from './RubikCube';
 import { Satellites } from './Satellites';
 import { ServerSkyline } from './ServerSkyline';
+import { SkylineLife } from './SkylineLife';
 import { SwatchFan } from './SwatchFan';
 
 /**
@@ -26,6 +27,8 @@ export function Backdrop() {
   return (
     <group name="campus-backdrop">
       <ServerSkyline isDark={isDark} animated={rich} />
+      {/* Blinking rooftop lights always; the data network only with Balanced or Maximum */}
+      <SkylineLife isDark={isDark} network={rich} />
       <RubikCube position={[0, 5, -54]} scale={1.5} />
       <Satellites isDark={isDark} beams={rich} />
       <RoboticArm isDark={isDark} />

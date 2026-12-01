@@ -1,47 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { studioUniforms } from '@/shaders/studioSurface';
+import { buildSkyline } from '@/utils/skyline';
 
-const TOWER_COUNT = 64;
-const CENTER: [number, number] = [0, -5];
-
-interface TowerSpec {
-  x: number;
-  z: number;
-  width: number;
-  depth: number;
-  height: number;
-  yaw: number;
-}
-
-/** Deterministic ring of towers (seeded LCG so the skyline never reshuffles). */
-function buildSkyline(count = TOWER_COUNT, seed = 7): TowerSpec[] {
-  let state = seed >>> 0;
-  const random = () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-  const towers: TowerSpec[] = [];
-  let slot = 0;
-  // Walk the ring and leave random gaps so the horizon breathes between blocks
-  while (towers.length < count) {
-    const angle = (slot / (count * 1.25)) * Math.PI * 2 + (random() - 0.5) * 0.05;
-    slot += 1;
-    if (random() < 0.2) continue;
-    const radius = 72 + random() * 22;
-    const tall = random() < 0.15;
-    towers.push({
-      x: CENTER[0] + Math.cos(angle) * radius,
-      z: CENTER[1] + Math.sin(angle) * radius,
-      width: 4 + random() * 4,
-      depth: 4 + random() * 4,
-      height: tall ? 11 + random() * 5 : 3.5 + random() * 5.5,
-      // Face the campus so window grids read straight on
-      yaw: -angle + Math.PI / 2,
-    });
-  }
-  return towers;
-}
 
 const VERTEX_PARS = /* glsl */ `
 varying vec3 vTowerLocal;
