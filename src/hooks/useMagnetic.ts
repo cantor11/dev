@@ -1,10 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
-const REACH_PX = 36;
-const MAX_SHIFT_PX = 7;
-const STRENGTH = 0.22;
 const FOLLOW = 0.16;
+
+export interface MagneticOptions {
+  /** How far outside the element the pull starts, in px. */
+  reach?: number;
+  /** Largest drift, in px. Keep it below the gap to the nearest neighbour. */
+  maxShift?: number;
+  /** Share of the pointer offset the element follows. */
+  strength?: number;
+}
 
 /**
  * Magnetic pull for a primary call to action: when the mouse comes near, the
@@ -13,7 +19,7 @@ const FOLLOW = 0.16;
  * off on touch devices and with reduced motion. Attach the ref to a wrapper,
  * not to the button, so the button keeps its own press scale.
  */
-export function useMagnetic<T extends HTMLElement>() {
+export function useMagnetic<T extends HTMLElement>({ reach = 36, maxShift = 7, strength = 0.22 }: MagneticOptions = {}) {
   const ref = useRef<T>(null);
 
   useEffect(() => {
@@ -41,13 +47,13 @@ export function useMagnetic<T extends HTMLElement>() {
       if (event.pointerType !== 'mouse') return;
       const rect = el.getBoundingClientRect();
       const inside =
-        event.clientX > rect.left - REACH_PX &&
-        event.clientX < rect.right + REACH_PX &&
-        event.clientY > rect.top - REACH_PX &&
-        event.clientY < rect.bottom + REACH_PX;
-      const clamp = (v: number) => Math.max(-MAX_SHIFT_PX, Math.min(MAX_SHIFT_PX, v));
-      target.x = inside ? clamp((event.clientX - (rect.left + rect.width / 2)) * STRENGTH) : 0;
-      target.y = inside ? clamp((event.clientY - (rect.top + rect.height / 2)) * STRENGTH) : 0;
+        event.clientX > rect.left - reach &&
+        event.clientX < rect.right + reach &&
+        event.clientY > rect.top - reach &&
+        event.clientY < rect.bottom + reach;
+      const clamp = (v: number) => Math.max(-maxShift, Math.min(maxShift, v));
+      target.x = inside ? clamp((event.clientX - (rect.left + rect.width / 2)) * strength) : 0;
+      target.y = inside ? clamp((event.clientY - (rect.top + rect.height / 2)) * strength) : 0;
       kick();
     };
     const onLeaveWindow = () => {
@@ -64,7 +70,7 @@ export function useMagnetic<T extends HTMLElement>() {
       cancelAnimationFrame(frame);
       el.style.transform = '';
     };
-  }, []);
+  }, [reach, maxShift, strength]);
 
   return ref;
 }

@@ -34,7 +34,8 @@ function useIsMobileNav(): boolean {
  */
 export function TopNavHUD() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const resumeMagnetRef = useMagnetic<HTMLSpanElement>();
+  // Short reach: the settings button sits a few px away and must not drag the resume along
+  const resumeMagnetRef = useMagnetic<HTMLSpanElement>({ reach: 0, maxShift: 3, strength: 0.12 });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const isMobileNav = useIsMobileNav();
   const navButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -272,7 +273,7 @@ export function TopNavHUD() {
                 <a
                   href={PROFILE.cvPath}
                   download="Junior_Cantor_CV.pdf"
-                  className="inline-flex items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition studio-cta"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold transition studio-cta"
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="hidden sm:inline">{es ? 'Hoja de vida' : 'Resume PDF'}</span>
