@@ -13,6 +13,7 @@ export const LANDING_COPY = {
     en: 'A walk through five WebGL2 stations',
   },
   resume: { es: 'Descargar hoja de vida', en: 'Download resume' },
+  classic: { es: 'Ver sin 3D', en: 'View without 3D' },
   plateCaption: {
     es: 'Estación 01 · el mismo modelo que recorres en 3D',
     en: 'Station 01 · the same model you walk through in 3D',

@@ -19,6 +19,11 @@ function prefetchPortfolio(): void {
   void loadPortfolioPage();
 }
 
+/** HTML version of the portfolio: a small chunk with no three.js in it. */
+const ClassicPage = lazy(() =>
+  import('@/pages/classic/ClassicPage').then((module) => ({ default: module.ClassicPage })),
+);
+
 export function App() {
   const appPhase = usePortfolioStore((s) => s.appPhase);
   const locale = usePortfolioStore((s) => s.locale);
@@ -26,6 +31,14 @@ export function App() {
 
   if (appPhase === 'landing') {
     return <LandingPage onPrefetch={prefetchPortfolio} onEnterIntent={startLofiIfEnabled} />;
+  }
+
+  if (appPhase === 'classic') {
+    return (
+      <Suspense fallback={<div className="h-dvh bg-[var(--bg-stage)]" />}>
+        <ClassicPage />
+      </Suspense>
+    );
   }
 
   return (

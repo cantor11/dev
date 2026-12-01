@@ -12,8 +12,11 @@ import {
 export type ThemeMode = 'dark' | 'light';
 export type QualityPreset = 'performance' | 'balanced' | 'ultra';
 export type AudioStatus = 'idle' | 'playing' | 'paused';
-/** `landing`: 2D cover. `world`: 3D portfolio (mounted lazily). */
-export type AppPhase = 'landing' | 'world';
+/** `landing`: 2D cover. `world`: 3D portfolio (mounted lazily). `classic`: the same content as plain HTML, no WebGL. */
+export type AppPhase = 'landing' | 'world' | 'classic';
+
+/** Why the classic view opened on its own (shown as a short notice). */
+export type ClassicNotice = 'none' | 'no-webgl' | 'software' | 'scene-error';
 
 /** Which view the detail dialog opens on (contact card: composer or assistant). */
 export type ModalView = 'overview' | 'composer' | 'assistant';
@@ -37,6 +40,7 @@ export interface RenderTelemetryStats {
 
 export interface PortfolioState {
   appPhase: AppPhase;
+  classicNotice: ClassicNotice;
   currentSection: StationId;
   targetSection: StationId;
   isTransitioning: boolean;
@@ -74,6 +78,10 @@ export interface PortfolioState {
   placeOrder: () => void;
   resetOrders: () => void;
   enterPortfolio: (section?: StationId) => void;
+  /** Opens the HTML version of the portfolio (from the cover, the HUD or a fallback). */
+  openClassic: (notice?: ClassicNotice) => void;
+  /** Back to the 2D cover from the 3D view or the classic view. */
+  returnToLanding: () => void;
   navigateTo: (
     section: StationId,
     options?: { syncHistory?: boolean; direction?: 1 | -1 },
@@ -102,6 +110,11 @@ export interface PortfolioState {
   setRaycastTimeMs: (ms: number) => void;
   syncFromHash: (hash: string) => void;
 }
+
+const CLASSIC_HASH = '#clasica';
+
+const initialPhase: AppPhase =
+  typeof window !== 'undefined' && window.location.hash.startsWith(CLASSIC_HASH) ? 'classic' : 'landing';
 
 const initialSection: StationId =
   typeof window !== 'undefined'
@@ -167,7 +180,8 @@ function syncDocumentTheme(theme: ThemeMode): void {
 }
 
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
-  appPhase: 'landing',
+  appPhase: initialPhase,
+  classicNotice: 'none',
   currentSection: initialSection,
   targetSection: initialSection,
   isTransitioning: false,
@@ -241,11 +255,43 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     // The camera rig snaps to the target on first mount, so no flight is queued
     set({
       appPhase: 'world',
+      classicNotice: 'none',
       currentSection: target,
       targetSection: target,
       isTransitioning: false,
       selectedNodeId: null,
       focusedNodeId: null,
+    });
+  },
+
+  openClassic: (notice) => {
+    if (typeof window !== 'undefined' && !window.location.hash.startsWith(CLASSIC_HASH)) {
+      window.history.replaceState(null, '', CLASSIC_HASH);
+    }
+    set({
+      appPhase: 'classic',
+      classicNotice: notice ?? 'none',
+      selectedNodeId: null,
+      focusedNodeId: null,
+      hoveredNodeId: null,
+      arcadeActive: false,
+      isTransitioning: false,
+    });
+  },
+
+  returnToLanding: () => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    set({
+      appPhase: 'landing',
+      classicNotice: 'none',
+      selectedNodeId: null,
+      focusedNodeId: null,
+      hoveredNodeId: null,
+      arcadeActive: false,
+      isTransitioning: false,
+      isAssetReady: false,
     });
   },
 

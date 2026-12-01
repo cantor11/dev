@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { detectWebGLSupport } from '@/utils/webglSupport';
+
+vi.mock('@/utils/webglSupport', () => ({ detectWebGLSupport: vi.fn(() => 'hardware') }));
 
 const originalMatchMedia = window.matchMedia;
 
@@ -71,5 +74,33 @@ describe('2D landing cover', () => {
     expect(state.appPhase).toBe('world');
     expect(state.targetSection).toBe('proyectos');
     expect(window.location.hash).toBe('#proyectos');
+  });
+
+  it('opens the classic HTML view instead of the 3D scene when WebGL2 is missing', () => {
+    mockReducedMotion(true);
+    vi.mocked(detectWebGLSupport).mockReturnValueOnce('none');
+    const onPrefetch = vi.fn();
+    render(<LandingPage onPrefetch={onPrefetch} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver portafolio' }));
+
+    const state = usePortfolioStore.getState();
+    expect(state.appPhase).toBe('classic');
+    expect(state.classicNotice).toBe('no-webgl');
+    expect(onPrefetch).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#clasica');
+  });
+
+  it('offers direct contact and the version without 3D from the cover', () => {
+    mockReducedMotion(true);
+    render(<LandingPage onPrefetch={vi.fn()} />);
+    expect(screen.getByRole('link', { name: 'junior.cantor11@gmail.com' })).toHaveAttribute(
+      'href',
+      'mailto:junior.cantor11@gmail.com',
+    );
+    expect(screen.getByRole('link', { name: /LinkedIn/ })).toHaveAttribute('target', '_blank');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver sin 3D' }));
+    expect(usePortfolioStore.getState().appPhase).toBe('classic');
+    expect(usePortfolioStore.getState().classicNotice).toBe('none');
   });
 });

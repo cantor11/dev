@@ -1101,3 +1101,67 @@ dialog.studio-dialog::backdrop {
 :root[data-motion='reduced'] .case-details > summary::before {
   transition: none;
 }
+
+/* ---------- Classic view (HTML version, no WebGL) ---------- */
+.skip-link {
+  position: fixed;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  z-index: 60;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--accent-primary);
+  color: var(--bg-stage);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transform: translateY(-160%);
+  transition: transform 160ms var(--ease-out-strong);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+.classic {
+  scroll-padding-block-start: 88px;
+}
+
+.classic-header {
+  background: color-mix(in srgb, var(--bg-stage) 86%, transparent);
+  backdrop-filter: blur(10px);
+  padding-top: env(safe-area-inset-top);
+}
+
+.classic-bullet {
+  position: relative;
+  padding-inline-start: 18px;
+}
+
+.classic-bullet::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: 0.7em;
+  inline-size: 8px;
+  block-size: 1px;
+  background: var(--accent-primary);
+}
+
+:root[data-motion='reduced'] .skip-link {
+  transition: none;
+}
+
+/* Quiet text links on the cover (classic view, contact row) */
+.landing-text-link {
+  border-radius: 2px;
+  text-decoration: underline;
+  text-decoration-color: var(--border-control);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-text-link:hover {
+    text-decoration-color: var(--accent-primary);
+  }
+}

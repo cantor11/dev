@@ -4,8 +4,11 @@ import { ScrambleText } from '@/components/motion/ScrambleText';
 import { useMagnetic } from '@/hooks/useMagnetic';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Download, Globe, Moon, Sun } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
+import { NewTabHint } from '@/components/a11y/NewTabHint';
 import { SoundToggle } from '@/components/hud/SoundToggle';
+import { CopyValueButton } from '@/components/ui/CopyValueButton';
+import { LocaleToggle, ThemeToggle } from '@/components/ui/PageToggles';
 import { LANDING_COPY } from '@/data/landingCopy';
 import { PROFILE, STATIONS, type StationId } from '@/data/portfolioData';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -13,6 +16,7 @@ import { ScribbleCover } from '@/pages/landing/ScribbleCover';
 import type { ScribbleDirection } from '@/pages/landing/scribbleTimeline';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { withBase } from '@/utils/assetUrl';
+import { detectWebGLSupport } from '@/utils/webglSupport';
 
 const PLATE_WIDTH = 1600;
 const PLATE_HEIGHT = 1184;
@@ -54,9 +58,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const locale = usePortfolioStore((s) => s.locale);
   const theme = usePortfolioStore((s) => s.theme);
   const targetSection = usePortfolioStore((s) => s.targetSection);
-  const toggleLocale = usePortfolioStore((s) => s.toggleLocale);
-  const toggleTheme = usePortfolioStore((s) => s.toggleTheme);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
+  const openClassic = usePortfolioStore((s) => s.openClassic);
 
   const plateRef = useRef<HTMLImageElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -160,6 +163,12 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
 
   const enter = (station?: StationId) => {
     if (direction === 'cover') return;
+    // No WebGL2, or only a software rasterizer: the classic view, not a frozen scene
+    const support = detectWebGLSupport();
+    if (support !== 'hardware') {
+      openClassic(support === 'none' ? 'no-webgl' : 'software');
+      return;
+    }
     // The main call to action always starts the tour at Sobre Mi; the station
     // links of the footer still jump straight to their station
     pendingStationRef.current = station ?? 'sobre-mi';
@@ -211,39 +220,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2" data-landing-controls>
             <SoundToggle compact />
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={
-                theme === 'dark'
-                  ? locale === 'es'
-                    ? 'Cambiar a tema claro'
-                    : 'Switch to light theme'
-                  : locale === 'es'
-                    ? 'Cambiar a tema oscuro'
-                    : 'Switch to dark theme'
-              }
-              className="icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">
-                {theme === 'dark' ? (locale === 'es' ? 'Claro' : 'Light') : locale === 'es' ? 'Oscuro' : 'Dark'}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={toggleLocale}
-              // The visible code (ES or EN) starts the accessible name (WCAG 2.5.3)
-              aria-label={locale === 'es' ? 'ES · Cambiar idioma a inglés' : 'EN · Switch language to Spanish'}
-              className="icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 font-mono text-xs font-medium"
-            >
-              <Globe className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
-              <span>{locale.toUpperCase()}</span>
-            </button>
+            <ThemeToggle />
+            <LocaleToggle />
           </div>
         </header>
 
@@ -305,7 +283,43 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             </div>
             <p className="enter-fade mt-2 text-xs text-[var(--text-secondary)]" style={enterDelay(580)}>
               {LANDING_COPY.ctaHint[locale]}
+              <span aria-hidden="true"> · </span>
+              <button
+                type="button"
+                onClick={() => openClassic()}
+                className="landing-text-link font-medium text-[var(--text-primary)]"
+              >
+                {LANDING_COPY.classic[locale]}
+              </button>
             </p>
+            <ul
+              aria-label={locale === 'es' ? 'Contacto directo' : 'Direct contact'}
+              className="enter-fade mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs"
+              style={enterDelay(620)}
+            >
+              <li className="inline-flex items-center gap-1">
+                <a href={`mailto:${PROFILE.email}`} className="landing-text-link font-mono">
+                  {PROFILE.email}
+                </a>
+                <CopyValueButton
+                  value={PROFILE.email}
+                  label={locale === 'es' ? 'correo' : 'email'}
+                  locale={locale}
+                />
+              </li>
+              <li>
+                <a href={PROFILE.linkedinUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link">
+                  LinkedIn
+                  <NewTabHint locale={locale} />
+                </a>
+              </li>
+              <li>
+                <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link">
+                  GitHub
+                  <NewTabHint locale={locale} />
+                </a>
+              </li>
+            </ul>
 
             {/* Signal rule: a copper line draws across, then settles into the divider */}
             <div aria-hidden="true" className="landing-rule mt-8" style={enterDelay(640)} />

@@ -54,6 +54,7 @@ export function TopNavHUD() {
   const flightDurationMs = usePortfolioStore((s) => s.flightDurationMs);
   const locale = usePortfolioStore((s) => s.locale);
   const navigateTo = usePortfolioStore((s) => s.navigateTo);
+  const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
 
   const activeStation = getStationById(targetSection);
   const activeIndex = STATIONS.findIndex((s) => s.id === targetSection);
@@ -134,14 +135,19 @@ export function TopNavHUD() {
         <div className="relative overflow-hidden rounded-[6px] studio-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 lg:flex-nowrap">
             {/* Brand */}
-            <div className="order-1 shrink-0">
-              <p className="whitespace-nowrap font-display text-base font-medium tracking-tight text-[var(--text-primary)] sm:text-lg">
+            <button
+              type="button"
+              onClick={returnToLanding}
+              aria-label={es ? `${PROFILE.shortName}, volver a la portada` : `${PROFILE.shortName}, back to the cover`}
+              className="studio-press order-1 shrink-0 rounded-[4px] text-left"
+            >
+              <span className="block whitespace-nowrap font-display text-base font-medium tracking-tight text-[var(--text-primary)] sm:text-lg">
                 {PROFILE.shortName}
-              </p>
-              <p className="hidden whitespace-nowrap text-xs text-[var(--text-secondary)] sm:block">
+              </span>
+              <span className="hidden whitespace-nowrap text-xs text-[var(--text-secondary)] sm:block">
                 {PROFILE.role[locale]}
-              </p>
-            </div>
+              </span>
+            </button>
 
             {/* Mobile drawer trigger (<768px) */}
             <div className="order-3 w-full border-t border-[var(--border-subtle)] pt-1.5 md:hidden">

@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { ArrowLeft, FileText } from 'lucide-react';
 import { ensureAudioBus, resumeAudioBus } from '@/audio/audioBus';
 import { playSfx } from '@/audio/sfx';
 import { toggleLofi } from '@/audio/useLofiController';
@@ -120,6 +121,8 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
   const setQualityPreset = usePortfolioStore((s) => s.setQualityPreset);
   const setAutoQuality = usePortfolioStore((s) => s.setAutoQuality);
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
+  const openClassic = usePortfolioStore((s) => s.openClassic);
+  const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
 
   const es = locale === 'es';
 
@@ -253,6 +256,30 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
               </div>
             ))}
           </dl>
+        </div>
+
+        <div className="px-4 pt-2.5 pb-3.5">
+          <h2 className="font-mono text-[11px] tracking-wide text-[var(--accent-primary)]">
+            {es ? 'Otras vistas' : 'Other views'}
+          </h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => openClassic()}
+              className="studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium"
+            >
+              <FileText className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              {es ? 'Versión sin 3D' : 'Version without 3D'}
+            </button>
+            <button
+              type="button"
+              onClick={returnToLanding}
+              className="studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              {es ? 'Volver a la portada' : 'Back to the cover'}
+            </button>
+          </div>
         </div>
       </div>
     </section>
