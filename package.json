@@ -9,7 +9,7 @@
     "build:pages": "tsc -b && vite build --base=/web3D-project/",
     "preview": "vite preview",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "assets:build": "node scripts/build-assets.mjs",
     "assets:audit": "node scripts/audit-models.mjs"
