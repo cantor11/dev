@@ -125,4 +125,20 @@ describe('Classic portfolio page (no 3D)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(launcher).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('lets visitors toggle animations and enable WorkTogether scrollytelling from reduced motion', () => {
+    localStorage.setItem('jc-portfolio-motion', 'off');
+    render(<ClassicPage />);
+    const story = document.querySelector('.worktogether');
+    expect(story).toHaveAttribute('data-scrolly', 'off');
+    const enableBtn = screen.getByRole('button', { name: 'Activar animación de scroll' });
+    fireEvent.click(enableBtn);
+    expect(story).toHaveAttribute('data-scrolly', 'on');
+    expect(localStorage.getItem('jc-portfolio-motion')).toBe('on');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar animaciones' }));
+    expect(story).toHaveAttribute('data-scrolly', 'off');
+    expect(localStorage.getItem('jc-portfolio-motion')).toBe('off');
+    localStorage.removeItem('jc-portfolio-motion');
+  });
 });

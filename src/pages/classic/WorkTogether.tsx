@@ -1,7 +1,8 @@
 import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, Sparkles } from 'lucide-react';
 import type { Locale } from '@/data/portfolioData';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const COPY = {
   es: {
@@ -16,6 +17,7 @@ const COPY = {
     title: 'Trabajemos juntos',
     lead: 'Si tu equipo necesita datos confiables, software sólido o una experiencia web que se recuerde, conversemos.',
     cta: 'Escríbeme',
+    animate: 'Activar animación de scroll',
   },
   en: {
     intro: 'From problem to product',
@@ -29,6 +31,7 @@ const COPY = {
     title: "Let's work together",
     lead: 'If your team needs reliable data, solid software or a web experience people remember, let us talk.',
     cta: 'Write to me',
+    animate: 'Enable scroll animation',
   },
 } as const;
 
@@ -64,6 +67,7 @@ export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherPro
   const t = COPY[locale];
   const rootRef = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
+  const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -88,12 +92,30 @@ export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherPro
     update();
     scroller.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onScroll) : null;
+    observer?.observe(root);
+    observer?.observe(scroller);
     return () => {
       scroller.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      observer?.disconnect();
       cancelAnimationFrame(frame);
     };
   }, [reduced, scrollerRef]);
+
+  const enableScrollStory = () => {
+    setAmbientMotion(true);
+    requestAnimationFrame(() => {
+      const scroller = scrollerRef.current;
+      const root = rootRef.current;
+      if (!scroller || !root) return;
+      const pad = parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0;
+      const top =
+        root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - pad;
+      scroller.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    });
+  };
 
   return (
     <div ref={rootRef} className="worktogether" data-scrolly={reduced ? 'off' : 'on'}>
@@ -146,13 +168,25 @@ export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherPro
             {t.title}
           </h2>
           <p className="mx-auto mt-4 max-w-xl leading-relaxed text-[var(--text-secondary)]">{t.lead}</p>
-          <a
-            href="#contacto-formulario"
-            className="studio-cta studio-press mt-6 inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-semibold"
-          >
-            {t.cta}
-            <ArrowDown className="h-4 w-4" aria-hidden="true" />
-          </a>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+            <a
+              href="#contacto-formulario"
+              className="studio-cta studio-press inline-flex items-center justify-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-semibold"
+            >
+              {t.cta}
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+            </a>
+            {reduced && (
+              <button
+                type="button"
+                onClick={enableScrollStory}
+                className="studio-control studio-press inline-flex items-center justify-center gap-2 rounded-[6px] px-4 py-2.5 text-sm font-medium"
+              >
+                <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                {t.animate}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

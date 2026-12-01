@@ -24,7 +24,7 @@ export function PortfolioPage() {
 
   useEffect(() => {
     // Automatic: follows the OS or the saved choice, without saving anything
-    if (prefersReducedMotion) setAmbientMotion(false, { remember: false });
+    setAmbientMotion(!prefersReducedMotion, { remember: false });
   }, [prefersReducedMotion, setAmbientMotion]);
 
   return (

@@ -20,7 +20,7 @@ import {
 import { NewTabHint } from '@/components/a11y/NewTabHint';
 import { SoundToggle } from '@/components/hud/SoundToggle';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
-import { LocaleToggle, ThemeToggle } from '@/components/ui/PageToggles';
+import { LocaleToggle, MotionToggle, ThemeToggle } from '@/components/ui/PageToggles';
 import {
   type CaseStudy,
   type Locale,
@@ -447,6 +447,7 @@ export function ClassicPage() {
               </button>
             )}
             <SoundToggle />
+            <MotionToggle />
             <ThemeToggle />
             <LocaleToggle />
           </div>

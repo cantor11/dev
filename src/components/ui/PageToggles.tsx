@@ -1,4 +1,5 @@
-import { Globe, Moon, Sun } from 'lucide-react';
+import { Globe, Moon, Sparkles, Sun } from 'lucide-react';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const CONTROL =
@@ -51,6 +52,40 @@ export function LocaleToggle() {
     >
       <Globe className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
       <span>{locale.toUpperCase()}</span>
+    </button>
+  );
+}
+
+/**
+ * Motion switch for the 2D views: lets visitors with OS animations disabled in
+ * Windows opt into scrollytelling and reveals (or pause motion at any time).
+ * Action label flips between Enable/Pause, so aria-pressed is omitted on purpose.
+ */
+export function MotionToggle() {
+  const reduced = usePrefersReducedMotion();
+  const locale = usePortfolioStore((s) => s.locale);
+  const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
+  const es = locale === 'es';
+  const label = reduced
+    ? es
+      ? 'Activar animaciones'
+      : 'Enable animations'
+    : es
+      ? 'Pausar animaciones'
+      : 'Pause animations';
+
+  return (
+    <button
+      type="button"
+      onClick={() => setAmbientMotion(reduced)}
+      aria-label={label}
+      title={label}
+      className="icon-tilt studio-control studio-press inline-flex h-9 w-9 items-center justify-center rounded-[6px]"
+    >
+      <Sparkles
+        className={`h-4 w-4 ${reduced ? 'text-[var(--text-secondary)] opacity-60' : 'text-[var(--accent-primary)]'}`}
+        aria-hidden="true"
+      />
     </button>
   );
 }
