@@ -1,0 +1,160 @@
+import { type CSSProperties, type RefObject, useEffect, useRef } from 'react';
+import { ArrowDown } from 'lucide-react';
+import type { Locale } from '@/data/portfolioData';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+
+const COPY = {
+  es: {
+    intro: 'Del problema al producto',
+    hint: 'Sigue bajando',
+    nodes: [
+      { title: 'Idea', note: 'el problema real' },
+      { title: 'Datos', note: 'ETL y modelos' },
+      { title: 'Software', note: 'APIs y web' },
+      { title: 'Producto', note: 'impacto medible' },
+    ],
+    title: 'Trabajemos juntos',
+    lead: 'Si tu equipo necesita datos confiables, software sólido o una experiencia web que se recuerde, conversemos.',
+    cta: 'Escríbeme',
+  },
+  en: {
+    intro: 'From problem to product',
+    hint: 'Keep scrolling',
+    nodes: [
+      { title: 'Idea', note: 'the real problem' },
+      { title: 'Data', note: 'ETL and models' },
+      { title: 'Software', note: 'APIs and web' },
+      { title: 'Product', note: 'measurable impact' },
+    ],
+    title: "Let's work together",
+    lead: 'If your team needs reliable data, solid software or a web experience people remember, let us talk.',
+    cta: 'Write to me',
+  },
+} as const;
+
+/** Code fragments drifting in the foreground, each at its own parallax speed. */
+const FLOATERS = [
+  { text: 'airflow.DAG(...)', x: '6%', y: '18%', speed: 220 },
+  { text: 'SELECT * FROM ventas', x: '74%', y: '14%', speed: 140 },
+  { text: "@app.get('/')", x: '12%', y: '78%', speed: 300 },
+  { text: 'new THREE.Scene()', x: '70%', y: '80%', speed: 260 },
+  { text: 'pl.scan_parquet()', x: '84%', y: '46%', speed: 180 },
+  { text: 'git push origin', x: '2%', y: '50%', speed: 120 },
+];
+
+const NODE_X = [90, 310, 530, 750];
+
+interface WorkTogetherProps {
+  locale: Locale;
+  scrollerRef: RefObject<HTMLDivElement | null>;
+  headingId: string;
+}
+
+/**
+ * Scrollytelling before the contact form: a tall section whose stage stays
+ * pinned while the reader scrolls. Scroll progress (0 to 1) is written to
+ * `--p` once per frame and the CSS turns it into the story: a blueprint of
+ * the work (idea, data, software, product) draws itself while grid and code
+ * fragments move at different speeds (parallax), then "Let's work together"
+ * takes the stage and the form follows. Only transform, opacity and the
+ * stroke offset change. With reduced motion the section is a plain block
+ * with everything already drawn.
+ */
+export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherProps) {
+  const t = COPY[locale];
+  const rootRef = useRef<HTMLDivElement>(null);
+  const reduced = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const scroller = scrollerRef.current;
+    if (!root || !scroller) return;
+    if (reduced) {
+      root.style.setProperty('--p', '1');
+      return;
+    }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = root.getBoundingClientRect();
+      const viewport = scroller.getBoundingClientRect();
+      const travel = rect.height - viewport.height;
+      const progress = travel > 0 ? (viewport.top - rect.top) / travel : 1;
+      root.style.setProperty('--p', Math.min(1, Math.max(0, progress)).toFixed(4));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [reduced, scrollerRef]);
+
+  return (
+    <div ref={rootRef} className="worktogether" data-scrolly={reduced ? 'off' : 'on'}>
+      <div className="worktogether__stage">
+        <div aria-hidden="true" className="worktogether__grid" />
+        <div aria-hidden="true" className="worktogether__floaters">
+          {FLOATERS.map((f) => (
+            <span key={f.text} style={{ left: f.x, top: f.y, '--speed': f.speed } as CSSProperties}>
+              {f.text}
+            </span>
+          ))}
+        </div>
+
+        <p aria-hidden="true" className="worktogether__intro">
+          {t.intro}
+          <span>
+            {t.hint}
+            <ArrowDown className="h-3.5 w-3.5" />
+          </span>
+        </p>
+
+        <svg className="worktogether__plan" viewBox="0 0 840 220" aria-hidden="true">
+          <path
+            className="worktogether__path"
+            pathLength={1000}
+            d="M90 110 C 170 40, 230 40, 310 110 S 450 180, 530 110 S 670 40, 750 110"
+          />
+          {t.nodes.map((node, i) => (
+            <g
+              key={node.title}
+              className="worktogether__node"
+              style={{ '--t': 0.1 + i * 0.14, transformOrigin: `${NODE_X[i]}px 110px` } as CSSProperties}
+            >
+              <circle cx={NODE_X[i]} cy={110} r={30} />
+              <text x={NODE_X[i]} y={115} textAnchor="middle" className="worktogether__index">
+                0{i + 1}
+              </text>
+              <text x={NODE_X[i]} y={172} textAnchor="middle" className="worktogether__label">
+                {node.title}
+              </text>
+              <text x={NODE_X[i]} y={192} textAnchor="middle" className="worktogether__note">
+                {node.note}
+              </text>
+            </g>
+          ))}
+        </svg>
+
+        <div className="worktogether__copy">
+          <h2 id={headingId} className="font-display text-[clamp(2.6rem,7vw,5.5rem)] leading-[0.95] font-medium tracking-[-0.02em]">
+            {t.title}
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl leading-relaxed text-[var(--text-secondary)]">{t.lead}</p>
+          <a
+            href="#contacto-formulario"
+            className="studio-cta studio-press mt-6 inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-semibold"
+          >
+            {t.cta}
+            <ArrowDown className="h-4 w-4" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -25,8 +25,11 @@ const BUDGET_KB = {
   'react-vendor.js': 52,
   'vite-runtime.js': 3,
   'PortfolioPage.js': 56,
-  // Full one-page portfolio since 2026-12-01 (hero, timeline, cards, skills, contact)
-  'ClassicPage.js': 9,
+  // One-page portfolio with console, scrollytelling and contact form (2026-12-01);
+  // the assistant is its own lazy chunk and its styles ship as ClassicPage.css
+  'ClassicPage.js': 15,
+  'ClassicPage.css': 4,
+  'AssistantPanel.js': 8,
   'gsap-motion.js': 30,
   'three-core.js': 190,
   'r3f-ecosystem.js': 226,

@@ -15,8 +15,10 @@ describe('Classic portfolio page (no 3D)', () => {
   it('has one h1 and the six sections of a portfolio, in order, with a section nav', () => {
     render(<ClassicPage />);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(h2).toEqual(['Sobre mí', 'Experiencia', 'Proyectos', 'Habilidades', 'Formación', 'Contacto']);
+    const h2 = within(screen.getByRole('main'))
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent);
+    expect(h2).toEqual(['Sobre mí', 'Experiencia', 'Proyectos', 'Habilidades', 'Formación', 'Trabajemos juntos']);
     const nav = screen.getByRole('navigation', { name: 'Secciones' });
     expect(within(nav).getAllByRole('link')).toHaveLength(6);
     expect(document.body.textContent).not.toContain(String.fromCharCode(0x2014));
@@ -39,7 +41,7 @@ describe('Classic portfolio page (no 3D)', () => {
 
   it('keeps contact one step away and leads back to the cover', () => {
     render(<ClassicPage />);
-    const contact = screen.getByRole('region', { name: 'Contacto' });
+    const contact = screen.getByRole('region', { name: 'Trabajemos juntos' });
     expect(within(contact).getByRole('link', { name: 'junior.cantor11@gmail.com' })).toHaveAttribute(
       'href',
       'mailto:junior.cantor11@gmail.com',
@@ -58,5 +60,48 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(screen.getByText(/sin aceleración gráfica/).closest('[role="status"]')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir el 3D de todos modos' }));
     expect(usePortfolioStore.getState().appPhase).toBe('world');
+  });
+
+  it('runs console commands from the portfolio data, in Spanish and English', () => {
+    render(<ClassicPage />);
+    const input = screen.getByLabelText('Escribe un comando de la consola');
+    fireEvent.change(input, { target: { value: 'help' } });
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+    const log = screen.getByRole('log', { name: /junior@portafolio/ });
+    expect(within(log).getByText('Comandos disponibles:')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'proyectos' }));
+    const firstCase = NODE_DETAILS['projects-data'].cases?.[0];
+    expect(within(log).getByText(new RegExp(firstCase?.title.es ?? ''))).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'rm -rf' } });
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+    expect(within(log).getByText(/comando no encontrado: rm -rf/)).toBeInTheDocument();
+  });
+
+  it('validates the contact form and hands the message to the mail app', () => {
+    render(<ClassicPage />);
+    const form = document.getElementById('contacto-formulario') as HTMLFormElement;
+    fireEvent.submit(form);
+    expect(screen.getByText('Escribe tu nombre o el de tu empresa.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre o empresa')).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.change(screen.getByLabelText('Nombre o empresa'), { target: { value: 'Ana Gómez' } });
+    fireEvent.change(screen.getByLabelText('Tu correo'), { target: { value: 'ana@empresa.co' } });
+    fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Hola Junior, conversemos sobre una vacante.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Datos y ETL' }));
+    fireEvent.submit(form);
+    expect(screen.getByText('Tu correo se abrió con el mensaje listo')).toBeInTheDocument();
+  });
+
+  it('opens the assistant from the corner and closes it with Escape', () => {
+    render(<ClassicPage />);
+    const launcher = screen.getByRole('button', { name: 'Preguntarle al asistente' });
+    expect(launcher).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(launcher);
+    expect(launcher).toHaveAttribute('aria-expanded', 'true');
+    expect(document.querySelector('.classic-chat')).toHaveAttribute('data-open', 'true');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(launcher).toHaveAttribute('aria-expanded', 'false');
   });
 });

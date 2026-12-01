@@ -1,0 +1,606 @@
+/* Styles of the page without 3D (ClassicPage and its pieces). They ship in
+   the classic chunk, so the 2D cover does not download them up front. */
+
+.classic {
+  scroll-padding-block-start: calc(var(--classic-header, 112px) + 8px);
+  scroll-behavior: smooth;
+}
+
+.classic-section {
+  padding-block: 4.5rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.classic-card {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: inset 0 1px 0 var(--control-highlight);
+  transition: border-color 200ms ease, transform 200ms var(--ease-out-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .classic-card:hover {
+    border-color: var(--border-control);
+  }
+}
+
+/* Section links: the current one gets the copper rule */
+.classic-nav-link {
+  position: relative;
+  color: var(--text-secondary);
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.classic-nav-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-muted);
+}
+
+.classic-nav-link[aria-current='true'] {
+  color: var(--text-primary);
+}
+
+.classic-nav-link[aria-current='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 2px;
+  block-size: 2px;
+  border-radius: 1px;
+  background: var(--accent-primary);
+}
+
+.classic-nav-strip {
+  scrollbar-width: none;
+}
+
+.classic-nav-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.classic-status-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--status-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-ok) 22%, transparent);
+}
+
+.classic-result {
+  border-inline-start: 2px solid var(--accent-primary);
+  padding-inline-start: 10px;
+}
+
+.classic-timeline-item {
+  border-inline-start: 1px solid var(--border-control);
+  padding-inline-start: 20px;
+  position: relative;
+}
+
+.classic-timeline-item::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -5px;
+  inset-block-start: 6px;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+  background: var(--bg-stage);
+  border: 2px solid var(--accent-primary);
+}
+
+.classic-header {
+  background: color-mix(in srgb, var(--bg-stage) 86%, transparent);
+  backdrop-filter: blur(10px);
+  padding-top: env(safe-area-inset-top);
+}
+
+.classic-bullet {
+  position: relative;
+  padding-inline-start: 18px;
+}
+
+.classic-bullet::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block-start: 0.7em;
+  inline-size: 8px;
+  block-size: 1px;
+  background: var(--accent-primary);
+}
+
+/* ---------- Classic page: dynamic pieces ---------- */
+.classic {
+  --classic-header: 112px;
+}
+
+@media (min-width: 1024px) {
+  .classic {
+    --classic-header: 72px;
+  }
+}
+
+/* Reading progress under the sticky header */
+.classic-progress {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 2px;
+}
+
+.classic-progress span {
+  display: block;
+  block-size: 100%;
+  background: var(--accent-primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* Console: always a dark terminal window, in both themes */
+.classic-terminal {
+  overflow: hidden;
+  border: 1px solid #34302a;
+  border-radius: 12px;
+  background: #12110f;
+  color: #e9e4d9;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 24px 60px -28px rgba(0, 0, 0, 0.55);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+.classic-terminal__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #2a2722;
+  background: #1a1916;
+}
+
+.classic-terminal__bar span {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 999px;
+  background: #3b3731;
+}
+
+.classic-terminal__bar span:first-child {
+  background: #eb8647;
+}
+
+.classic-terminal__bar p {
+  margin-inline-start: 8px;
+  font-size: 11px;
+  color: #a39d92;
+}
+
+.classic-terminal__body {
+  padding: 12px 14px 10px;
+  cursor: text;
+}
+
+.classic-terminal__log {
+  block-size: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 12.5px;
+  line-height: 1.6;
+  scrollbar-width: thin;
+}
+
+.classic-terminal__line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.classic-terminal__line--command {
+  color: #eb8647;
+}
+
+.classic-terminal__line--output {
+  color: #e9e4d9;
+}
+
+.classic-terminal__line--accent {
+  color: #e7b48a;
+}
+
+.classic-terminal__caret {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 1em;
+  margin-inline-start: 2px;
+  vertical-align: text-bottom;
+  background: #eb8647;
+  animation: terminal-caret 1s steps(1) infinite;
+}
+
+@keyframes terminal-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.classic-terminal__prompt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 6px;
+  padding-block-start: 8px;
+  border-top: 1px dashed #2f2b26;
+  color: #eb8647;
+  font-size: 13px;
+}
+
+.classic-terminal__prompt input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  border: 0;
+  background: transparent;
+  color: #f3efe6;
+  caret-color: #eb8647;
+  font: inherit;
+}
+
+.classic-terminal__prompt input::placeholder {
+  color: #8f897e;
+}
+
+.classic-terminal__prompt input:focus {
+  outline: none;
+}
+
+.classic-terminal:focus-within {
+  border-color: #eb8647;
+}
+
+.classic-terminal__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid #2a2722;
+  background: #161513;
+}
+
+.classic-terminal__chips button {
+  min-block-size: 28px;
+  padding: 2px 10px;
+  border: 1px solid #3b3731;
+  border-radius: 999px;
+  color: #d8d2c6;
+  font-size: 12px;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.classic-terminal__chips button:hover {
+  border-color: #eb8647;
+  color: #fff;
+}
+
+/* Scrollytelling: "Let's work together" */
+.worktogether {
+  --p: 0;
+  position: relative;
+}
+
+.worktogether[data-scrolly='on'] {
+  block-size: 300vh;
+}
+
+.worktogether__stage {
+  position: sticky;
+  inset-block-start: calc(var(--classic-header) + 8px);
+  block-size: calc(100dvh - var(--classic-header) - 24px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-surface);
+}
+
+.worktogether__grid {
+  position: absolute;
+  inset: -25% 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--border-subtle) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border-subtle) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 75%);
+  transform: translate3d(0, calc(var(--p) * -140px), 0);
+}
+
+.worktogether__floaters span {
+  position: absolute;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  /* Gone before the headline arrives, so nothing lands on the plan's labels */
+  opacity: clamp(0, 0.65 - var(--p) * 0.95, 0.65);
+  transform: translate3d(0, calc(var(--p) * var(--speed) * -1px), 0);
+}
+
+@media (max-width: 639px) {
+  .worktogether__floaters span:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+.worktogether__intro {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 14%;
+  padding-inline: 1rem;
+  text-align: center;
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  opacity: clamp(0, 1 - var(--p) * 5, 1);
+  transform: translate3d(0, calc(var(--p) * -60px), 0);
+}
+
+.worktogether__intro span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-block-start: 10px;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.worktogether__plan {
+  position: absolute;
+  inset-block-start: 30%;
+  inset-inline-start: 50%;
+  inline-size: min(92%, 840px);
+  overflow: visible;
+  opacity: clamp(0.3, 2 - var(--p) * 1.9, 1);
+  transform: translate3d(-50%, calc(var(--p) * -70px), 0);
+}
+
+.worktogether__path {
+  fill: none;
+  stroke: var(--accent-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: calc((1 - clamp(0, (var(--p) - 0.05) / 0.5, 1)) * 1000);
+}
+
+.worktogether__node {
+  transform-box: view-box;
+  opacity: clamp(0, (var(--p) - var(--t)) * 8, 1);
+  transform: scale(calc(0.8 + 0.2 * clamp(0, (var(--p) - var(--t)) * 8, 1)));
+}
+
+.worktogether__node circle {
+  fill: var(--bg-surface-elevated);
+  stroke: var(--accent-primary);
+  stroke-width: 2;
+}
+
+.worktogether__index {
+  fill: var(--accent-primary);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 18px;
+}
+
+.worktogether__label {
+  fill: var(--text-primary);
+  font-family: 'Newsreader Variable', Georgia, serif;
+  font-size: 26px;
+}
+
+.worktogether__note {
+  fill: var(--text-secondary);
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 15px;
+}
+
+@media (max-width: 639px) {
+  .worktogether__note {
+    display: none;
+  }
+
+  .worktogether__label {
+    font-size: 34px;
+  }
+
+  .worktogether__index {
+    font-size: 24px;
+  }
+}
+
+.worktogether__copy {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  margin-block-end: 9%;
+  padding-inline: 1rem;
+  text-align: center;
+  opacity: clamp(0, (var(--p) - 0.6) * 4, 1);
+  transform: translate3d(0, calc((1 - clamp(0, (var(--p) - 0.6) * 4, 1)) * 48px), 0);
+}
+
+/* Keyboard users reaching the CTA always see it */
+.worktogether__copy:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+/* Reduced motion: a plain block with everything already drawn */
+.worktogether[data-scrolly='off'] .worktogether__stage {
+  position: relative;
+  inset-block-start: auto;
+  block-size: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  padding: 3rem 1rem;
+}
+
+.worktogether[data-scrolly='off'] .worktogether__intro,
+.worktogether[data-scrolly='off'] .worktogether__floaters {
+  display: none;
+}
+
+.worktogether[data-scrolly='off'] .worktogether__plan,
+.worktogether[data-scrolly='off'] .worktogether__copy {
+  position: relative;
+  inset: auto;
+  margin: 0;
+  opacity: 1;
+  transform: none;
+}
+
+/* Floating assistant */
+.classic-chat-launcher {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: max(1rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-inline-size: 48px;
+  block-size: 48px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.classic-chat {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  inset-block-end: calc(max(1rem, env(safe-area-inset-bottom)) + 60px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(390px, calc(100vw - 2rem));
+  block-size: min(580px, calc(100dvh - 170px));
+  border: 1px solid var(--border-control);
+  border-radius: 14px;
+  background: var(--bg-surface-elevated);
+  box-shadow: var(--shadow-dialog);
+  transform-origin: bottom right;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.97);
+  transition:
+    opacity 160ms ease,
+    transform 220ms var(--ease-out-strong),
+    visibility 0s linear 220ms;
+}
+
+.classic-chat[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 160ms ease,
+    transform 220ms var(--ease-out-strong);
+}
+
+.classic-chat__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  padding: 12px 16px 16px;
+}
+
+/* Inside the floating panel the conversation is the only area that scrolls */
+.classic-chat__body > section {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.classic-chat__body [role='log'] {
+  flex: 1;
+  max-block-size: none;
+  min-block-size: 120px;
+}
+
+.classic-chat__body > section > :last-child {
+  max-block-size: 42%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Contact form topics */
+.classic-topic {
+  min-block-size: 32px;
+  border: 1px solid var(--border-control);
+  color: var(--text-secondary);
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.classic-topic[aria-pressed='true'] {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.classic-featured-media {
+  background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 68%);
+}
+
+.classic-section--story {
+  padding-block-start: 2.5rem;
+}
+
+/* Footer links share one size and baseline */
+.classic-footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-control);
+  text-underline-offset: 4px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.classic-footer-link:hover {
+  color: var(--text-primary);
+  text-decoration-color: var(--accent-primary);
+}
+
+/* Motion preference */
+:root[data-motion='reduced'] .classic {
+  scroll-behavior: auto;
+}
+
+:root[data-motion='full'] .classic .reveal {
+  transition:
+    opacity 520ms var(--ease-out-strong),
+    transform 520ms var(--ease-out-strong);
+}
+
+:root[data-motion='full'] .classic .reveal:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+:root[data-motion='reduced'] .classic-chat,
+:root[data-motion='reduced'] .classic-chat[data-open='true'] {
+  transform: none;
+  transition: none;
+}
+
+:root[data-motion='reduced'] .classic-terminal__caret {
+  animation: none;
+}

@@ -8,7 +8,7 @@ import {
   type AssistantAction,
   type AssistantEntry,
 } from '@/data/assistantKnowledge';
-import { getStationById, PROFILE, type Locale } from '@/data/portfolioData';
+import { getStationById, PROFILE, type Locale, type StationId } from '@/data/portfolioData';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -64,6 +64,8 @@ function wordsOf(entry: AssistantEntry | null, locale: Locale): string[] {
 interface AssistantPanelProps {
   locale: Locale;
   onCompose: () => void;
+  /** Where "go to station" leads. Defaults to the 3D camera flight; the 2D page scrolls instead. */
+  onStation?: (station: StationId) => void;
 }
 
 /**
@@ -71,8 +73,9 @@ interface AssistantPanelProps {
  * word (instantly with reduced motion); screen readers get each answer once,
  * complete, through the log region. While it "speaks" the beacon breathes.
  */
-export function AssistantPanel({ locale, onCompose }: AssistantPanelProps) {
+export function AssistantPanel({ locale, onCompose, onStation }: AssistantPanelProps) {
   const navigateTo = usePortfolioStore((s) => s.navigateTo);
+  const goToStation = onStation ?? navigateTo;
   const t = UI[locale];
   const [messages, setMessages] = useState<Message[]>([
     { key: 0, role: 'assistant', entry: null, shown: Number.POSITIVE_INFINITY },
@@ -150,7 +153,7 @@ export function AssistantPanel({ locale, onCompose }: AssistantPanelProps) {
       case 'station': {
         const station = getStationById(action.station);
         return (
-          <button key={index} type="button" className={base} onClick={() => navigateTo(action.station)}>
+          <button key={index} type="button" className={base} onClick={() => goToStation(action.station)}>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.station(station.shortLabel[locale])}</span>
           </button>
