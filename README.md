@@ -89,7 +89,7 @@ Pasos:
 ## Calidad, seguridad y despliegue
 
 - **CI** (`.github/workflows/deploy-pages.yml`): cada push y pull request corre typecheck, lint, pruebas con cobertura, build, presupuesto de bundle y E2E. Solo los push a `develop` o `main` despliegan a GitHub Pages, y un deploy nunca se cancela a medias. Dependabot propone actualizaciones semanales; las versiones mayores del stack 3D se actualizan a mano.
-- **E2E** (`e2e/`): axe WCAG 2.2 AA en la portada y la versión clásica, 390 px sin scroll horizontal, el 3D carga o muestra la tarjeta de recuperación (en CI, sin GPU, por la ruta de software) y un chunk caído termina en tarjeta, nunca en pantalla en blanco.
+- **E2E** (`e2e/`): axe WCAG 2.2 AA en la portada y la versión clásica, 390 px sin scroll horizontal, el 3D carga o muestra la tarjeta de recuperación (en CI, sin GPU, por la ruta de software) y un chunk caído termina en tarjeta, nunca en pantalla en blanco. `alignment.spec.ts` mide la portada y la versión sin 3D de 360 a 1440 px (también en inglés y tema claro) y falla si un botón o enlace tiene el texto descentrado en su caja, si los hijos de una fila centrada no comparten eje, si bordes apilados casi coinciden (1,5 a 6 px) o si algo se sale de su tarjeta.
 - **Presupuesto** (`scripts/check-bundle.mjs`): techo gzip por chunk y la portada solo precarga `vite-runtime` y `react-vendor`.
 - **Sin scroll del documento**: cada vista hace scroll en su propio contenedor; los enlaces internos de la versión sin 3D no tocan la URL ni el documento (`src/utils/documentScroll.ts`).
 - **CSP** inyectada en el build (GitHub Pages no permite cabeceras): solo el propio sitio, `wasm-unsafe-eval` para Rapier y DRACO, y `blob:` para los workers de DRACO y troika. `Referrer-Policy: strict-origin-when-cross-origin`.
