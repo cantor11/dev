@@ -1,3 +1,4 @@
+import { RollText } from '@/components/motion/RollText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, Globe, Moon, Sun } from 'lucide-react';
 import { SoundToggle } from '@/components/hud/SoundToggle';
@@ -205,9 +206,9 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                 onPointerLeave={() => setCtaActive(false)}
                 onFocus={activateCta}
                 onBlur={() => setCtaActive(false)}
-                className="studio-cta studio-press landing-cta inline-flex items-center justify-center gap-2.5 rounded-[6px] px-6 py-3 text-sm font-semibold"
+                className="studio-cta studio-press landing-cta roll-host inline-flex items-center justify-center gap-2.5 rounded-[6px] px-6 py-3 text-sm font-semibold"
               >
-                <span>{LANDING_COPY.cta[locale]}</span>
+                <RollText text={LANDING_COPY.cta[locale]} />
                 <ArrowRight className="landing-cta__arrow h-4 w-4" aria-hidden="true" />
               </button>
               <a

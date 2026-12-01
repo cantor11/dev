@@ -5,6 +5,7 @@ import {
   PROFILE,
   type InteractiveNodeId,
 } from '@/data/portfolioData';
+import { ScrambleText } from '@/components/motion/ScrambleText';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 export function BottomTelemetryHUD() {
@@ -65,7 +66,7 @@ export function BottomTelemetryHUD() {
               <span className="mr-2 font-mono text-xs text-[var(--accent-primary)]">
                 0{station.index} / 05
               </span>
-              <span>{station.shortLabel[locale]}</span>
+              <ScrambleText text={station.shortLabel[locale]} animateOnMount />
             </p>
             <p className="truncate text-xs text-[var(--text-secondary)]">
               {station.subtitle[locale]}
