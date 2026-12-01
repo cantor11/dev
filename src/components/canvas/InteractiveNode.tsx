@@ -4,7 +4,7 @@ import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { Select } from '@react-three/postprocessing';
 import { playSfx } from '@/audio/sfx';
 import { InteractiveNodeContext } from '@/components/canvas/interactiveNodeContext';
-import type { InteractiveNodeId } from '@/data/portfolioData';
+import { NODE_DETAILS, type InteractiveNodeId } from '@/data/portfolioData';
 import { useInteractiveLayer } from '@/hooks/useInteractiveLayer';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -35,6 +35,18 @@ export function InteractiveNode({
   const setHoveredNode = usePortfolioStore((s) => s.setHoveredNode);
   const selectNode = usePortfolioStore((s) => s.selectNode);
   const setRaycastTimeMs = usePortfolioStore((s) => s.setRaycastTimeMs);
+  // Only the station in view is interactive: models of other stations that
+  // show up in the background must not hover or open their card.
+  const stationId = NODE_DETAILS[nodeId].stationId;
+  const isActiveStation = usePortfolioStore(
+    (s) => s.currentSection === stationId && !s.isTransitioning,
+  );
+
+  useEffect(() => {
+    if (!isActiveStation && usePortfolioStore.getState().hoveredNodeId === nodeId) {
+      setHoveredNode(null);
+    }
+  }, [isActiveStation, nodeId, setHoveredNode]);
 
   useInteractiveLayer(groupRef, true);
 
@@ -59,7 +71,10 @@ export function InteractiveNode({
     group.position.y = nextY;
   });
 
+  // Inactive nodes let the event through (no stopPropagation) so an object of
+  // the current station behind them can still receive it.
   const handlePointerEnter = (e: ThreeEvent<PointerEvent>) => {
+    if (!isActiveStation) return;
     const start = performance.now();
     e.stopPropagation();
     if (usePortfolioStore.getState().hoveredNodeId !== nodeId) playSfx('tick');
@@ -68,6 +83,7 @@ export function InteractiveNode({
   };
 
   const handlePointerLeave = (e: ThreeEvent<PointerEvent>) => {
+    if (!isActiveStation) return;
     e.stopPropagation();
     if (usePortfolioStore.getState().hoveredNodeId === nodeId) {
       setHoveredNode(null);
@@ -75,15 +91,16 @@ export function InteractiveNode({
   };
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (!isActiveStation) return;
     e.stopPropagation();
     pointerDownPos.current = { x: e.clientX, y: e.clientY };
   };
 
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
     const down = pointerDownPos.current;
     pointerDownPos.current = null;
-    if (!down) return;
+    if (!isActiveStation || !down) return;
+    e.stopPropagation();
     const dx = e.clientX - down.x;
     const dy = e.clientY - down.y;
     if (Math.hypot(dx, dy) <= DRAG_THRESHOLD_PX) {
