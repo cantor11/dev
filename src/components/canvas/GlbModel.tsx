@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
@@ -6,10 +6,38 @@ import { DRACO_DECODER_PATH } from '@/components/canvas/modelPreload';
 import { INTERACTIVE_LAYER } from '@/hooks/useInteractiveLayer';
 import { useStudioSurface } from '@/hooks/useStudioSurface';
 import { studioClock } from '@/shaders/studioSurface';
-import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { withBase } from '@/utils/assetUrl';
 
 useGLTF.setDecoderPath(DRACO_DECODER_PATH);
+
+/**
+ * Textures the asset pipeline embeds, byte for byte identical, in several
+ * GLBs (checked by src/test/assets.test.ts). Each GLB still parses its own
+ * copy, but only the first one is ever uploaded: the rest of the models point
+ * to it, so the GPU keeps one texture per name instead of one per model.
+ * `baked-ao` is NOT here: every model has its own map under that same name.
+ */
+export const SHARED_TEXTURE_NAMES = ['metal-albedo', 'metal-roughness', 'metal-normal', 'uplanner-screen'] as const;
+const SHARED_NAMES = new Set<string>(SHARED_TEXTURE_NAMES);
+const TEXTURE_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const;
+const sharedTextures = new Map<string, THREE.Texture>();
+
+function shareTextures(root: THREE.Object3D): void {
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    const materials = Array.isArray(child.material) ? child.material : [child.material];
+    for (const material of materials) {
+      const slots = material as Partial<Record<(typeof TEXTURE_SLOTS)[number], THREE.Texture | null>>;
+      for (const slot of TEXTURE_SLOTS) {
+        const texture = slots[slot];
+        if (!texture || !SHARED_NAMES.has(texture.name)) continue;
+        const canonical = sharedTextures.get(texture.name);
+        if (!canonical) sharedTextures.set(texture.name, texture);
+        else if (canonical !== texture) slots[slot] = canonical;
+      }
+    }
+  });
+}
 
 export type ModelNodes = Record<string, THREE.Object3D>;
 
@@ -45,11 +73,10 @@ export function GlbModel({
 }: GlbModelProps) {
   const resolvedUrl = withBase(url);
   const gltf = useGLTF(resolvedUrl, DRACO_DECODER_PATH);
-  const setDracoInitMs = usePortfolioStore((s) => s.setDracoInitMs);
   const objectRef = useRef<THREE.Group>(null);
 
   const clonedScene = useMemo(() => {
-    const decodeStart = performance.now();
+    shareTextures(gltf.scene);
     const clone = gltf.scene.clone(true);
     clone.traverse((child) => {
       if (interactive) {
@@ -60,8 +87,7 @@ export function GlbModel({
         child.receiveShadow = receiveShadow;
       }
     });
-    const decodeMs = Math.max(1, Math.round(performance.now() - decodeStart));
-    return { clone, decodeMs };
+    return { clone };
   }, [gltf.scene, castShadow, receiveShadow, interactive]);
 
   const nodeMap = useMemo<ModelNodes>(() => {
@@ -74,12 +100,6 @@ export function GlbModel({
   }, [clonedScene.clone, nodes]);
 
   const hoverRef = useStudioSurface(objectRef, url, clonedScene.clone);
-
-  useEffect(() => {
-    if (usePortfolioStore.getState().dracoInitMs === null) {
-      setDracoInitMs(clonedScene.decodeMs);
-    }
-  }, [clonedScene.decodeMs, setDracoInitMs]);
 
   useFrame(() => {
     if (onFrame) onFrame(nodeMap, studioClock.delta, hoverRef.current ?? 0);

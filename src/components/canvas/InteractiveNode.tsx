@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { type ThreeEvent, useFrame } from '@react-three/fiber';
-import { Select } from '@react-three/postprocessing';
+import { OutlineSelect } from '@/components/canvas/OutlineSelect';
 import { playSfx } from '@/audio/sfx';
 import { InteractiveNodeContext } from '@/components/canvas/interactiveNodeContext';
 import { NODE_DETAILS, type InteractiveNodeId } from '@/data/portfolioData';
@@ -34,7 +34,6 @@ export function InteractiveNode({
   const isSelected = usePortfolioStore((s) => s.selectedNodeId === nodeId);
   const setHoveredNode = usePortfolioStore((s) => s.setHoveredNode);
   const selectNode = usePortfolioStore((s) => s.selectNode);
-  const setRaycastTimeMs = usePortfolioStore((s) => s.setRaycastTimeMs);
   // Only the station in view is interactive: models of other stations that
   // show up in the background must not hover or open their card.
   const stationId = NODE_DETAILS[nodeId].stationId;
@@ -48,10 +47,14 @@ export function InteractiveNode({
     }
   }, [isActiveStation, nodeId, setHoveredNode]);
 
-  useInteractiveLayer(groupRef, true);
+  // Only the station in view takes part in raycasting: the others leave the
+  // interactive layer, so a pointer move tests a handful of meshes, not all
+  useInteractiveLayer(groupRef, isActiveStation);
 
+  // Every node reads the shared hover state, so moving between nested nodes
+  // (the skills hub and its crown) never leaves the cursor in the wrong state
   useEffect(() => {
-    document.body.style.cursor = isHovered ? 'pointer' : 'auto';
+    document.body.style.cursor = usePortfolioStore.getState().hoveredNodeId ? 'pointer' : 'auto';
     return () => {
       if (usePortfolioStore.getState().hoveredNodeId === null) {
         document.body.style.cursor = 'auto';
@@ -75,11 +78,9 @@ export function InteractiveNode({
   // the current station behind them can still receive it.
   const handlePointerEnter = (e: ThreeEvent<PointerEvent>) => {
     if (!isActiveStation) return;
-    const start = performance.now();
     e.stopPropagation();
     if (usePortfolioStore.getState().hoveredNodeId !== nodeId) playSfx('tick');
     setHoveredNode(nodeId);
-    setRaycastTimeMs(Number((performance.now() - start).toFixed(3)));
   };
 
   const handlePointerLeave = (e: ThreeEvent<PointerEvent>) => {
@@ -111,7 +112,7 @@ export function InteractiveNode({
 
   return (
     <InteractiveNodeContext.Provider value={nodeId}>
-      <Select enabled={isHovered || isSelected}>
+      <OutlineSelect enabled={isHovered || isSelected}>
         <group
           ref={groupRef}
           name={`interactive-${nodeId}`}
@@ -124,7 +125,7 @@ export function InteractiveNode({
         >
           {children}
         </group>
-      </Select>
+      </OutlineSelect>
     </InteractiveNodeContext.Provider>
   );
 }

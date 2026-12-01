@@ -21,6 +21,8 @@ interface GameRef {
   state: RunnerState;
   trail: Trail;
   paused: boolean;
+  /** The paused frame is drawn once, then nothing is uploaded until play resumes. */
+  pausedDrawn?: boolean;
 }
 
 /**
@@ -42,7 +44,10 @@ export function DeskArcade() {
     texture.colorSpace = THREE.SRGBColorSpace;
     // Same convention as the glTF screen textures (the mesh UVs expect it)
     texture.flipY = false;
-    texture.anisotropy = 4;
+    // Redrawn every frame and seen head-on: mipmaps would be rebuilt 60 times
+    // a second for nothing
+    texture.generateMipmaps = false;
+    texture.minFilter = THREE.LinearFilter;
     return { canvas, ctx: canvas.getContext('2d'), texture };
   }, []);
 
@@ -115,9 +120,13 @@ export function DeskArcade() {
       // The first input after a pause only resumes, it never flaps
       if (flap) {
         g.paused = false;
+        g.pausedDrawn = false;
         setArcadeHud({ phase: g.state.phase });
+        draw();
+      } else if (!g.pausedDrawn) {
+        g.pausedDrawn = true;
+        draw();
       }
-      draw();
       return;
     }
 

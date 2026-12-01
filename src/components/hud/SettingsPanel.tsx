@@ -266,14 +266,28 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
           />
           <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-[var(--border-subtle)] pt-2.5 font-mono text-[11px] tabular-nums">
             {[
-              { label: 'FPS', value: renderStats.fps, ok: true },
+              {
+                label: 'FPS',
+                value: renderStats.fps,
+                tone: renderStats.fps >= 55 ? 'ok' : renderStats.fps >= 30 ? 'warn' : 'bad',
+              },
               { label: 'Draw calls', value: renderStats.calls },
               { label: es ? 'Triáng.' : 'Tris', value: renderStats.triangles.toLocaleString(locale) },
               { label: es ? 'Texturas' : 'Textures', value: renderStats.textures },
             ].map((stat) => (
               <div key={stat.label} className="min-w-0">
                 <dt className="truncate text-[var(--text-secondary)]">{stat.label}</dt>
-                <dd className={`font-semibold ${stat.ok ? 'text-[var(--status-ok)]' : 'text-[var(--text-primary)]'}`}>
+                <dd
+                  className={`font-semibold ${
+                    'tone' in stat
+                      ? stat.tone === 'ok'
+                        ? 'text-[var(--status-ok)]'
+                        : stat.tone === 'warn'
+                          ? 'text-[var(--accent-primary)]'
+                          : 'text-[var(--status-error)]'
+                      : 'text-[var(--text-primary)]'
+                  }`}
+                >
                   {stat.value}
                 </dd>
               </div>

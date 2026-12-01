@@ -99,6 +99,25 @@ function SceneReadyAndTelemetry() {
   return null;
 }
 
+/**
+ * A card covers the stage: once the camera has settled on its focus pose,
+ * stop drawing a scene nobody sees (the backdrop keeps the last frame). Any
+ * invalidate (controls, resize) still renders on demand.
+ */
+function PauseUnderCards() {
+  const setFrameloop = useThree((s) => s.setFrameloop);
+  const covered = usePortfolioStore((s) => s.selectedNodeId !== null);
+  useEffect(() => {
+    if (!covered) {
+      setFrameloop('always');
+      return;
+    }
+    const id = window.setTimeout(() => setFrameloop('demand'), 1400);
+    return () => window.clearTimeout(id);
+  }, [covered, setFrameloop]);
+  return null;
+}
+
 interface SceneCanvasProps {
   children: ReactNode;
 }
@@ -152,6 +171,11 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const stepDownQuality = usePortfolioStore((s) => s.stepDownQuality);
   const sceneEpoch = usePortfolioStore((s) => s.sceneEpoch);
+  // First answer to a frame-rate drop: render fewer pixels (cheap, no shader
+  // recompiles). Only when that is spent does the profile itself step down.
+  const [dprFactor, setDprFactor] = useState(1);
+  const dprFactorRef = useRef(1);
+  dprFactorRef.current = dprFactor;
 
   useWindowResize(rootState, 12);
 
@@ -167,7 +191,7 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   useEffect(() => {
     if (!rootState) return;
     const maxCap = qualityPreset === 'performance' ? 1 : qualityPreset === 'balanced' ? 1.5 : 2;
-    const targetDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), maxCap);
+    const targetDpr = Math.max(1, Math.min(Math.max(window.devicePixelRatio || 1, 1), maxCap) * dprFactor);
     rootState.setDpr(targetDpr);
 
     rootState.gl.shadowMap.enabled = enableShadows;
@@ -184,7 +208,10 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
       }
     });
     rootState.invalidate();
-  }, [rootState, enableShadows, qualityPreset]);
+  }, [rootState, enableShadows, qualityPreset, dprFactor]);
+
+  // A new profile starts again from full resolution
+  useEffect(() => setDprFactor(1), [qualityPreset]);
 
   return (
     // A new epoch (context restored, manual restart) remounts the canvas with a fresh context
@@ -227,12 +254,20 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
         }}
       >
         <PerformanceMonitor
-          ms={1800}
-          flipflops={2}
+          ms={500}
+          iterations={6}
           onDecline={() => {
+            if (!usePortfolioStore.getState().autoQuality) return;
+            const maxCap = qualityPreset === 'performance' ? 1 : qualityPreset === 'balanced' ? 1.5 : 2;
+            const deviceDpr = Math.min(window.devicePixelRatio || 1, maxCap);
+            if (dprFactorRef.current > 0.7 && deviceDpr * dprFactorRef.current > 1.05) {
+              setDprFactor((factor) => Math.max(0.7, factor - 0.15));
+              return;
+            }
             stepDownQuality();
           }}
         />
+        <PauseUnderCards />
         <Suspense fallback={null}>
           <Selection>{children}</Selection>
           <Preload all />

@@ -434,8 +434,18 @@ export function CameraRig() {
     controls.update();
   });
 
+  // Abandoning the 3D view mid-intro must not leave the skip listeners behind
+  useEffect(() => () => {
+    tweenRef.current?.kill();
+  }, []);
+
   useEffect(() => {
-    const onResizeReframe = () => {
+    // Only a real width change (rotation, window resize) reframes the camera.
+    // Height-only changes are the mobile URL bar or the on-screen keyboard,
+    // and snapping back would throw away the visitor's orbit.
+    let lastWidth = window.innerWidth;
+    let timer = 0;
+    const reframe = () => {
       if (usePortfolioStore.getState().isTransitioning) return;
       const controls = controlsRef.current;
       if (!controls) return;
@@ -445,12 +455,21 @@ export function CameraRig() {
       controls.target.copy(target);
       controls.update();
     };
+    const onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (window.innerWidth === lastWidth) return;
+        lastWidth = window.innerWidth;
+        reframe();
+      }, 160);
+    };
 
-    window.addEventListener('resize', onResizeReframe, { passive: true });
-    window.addEventListener('orientationchange', onResizeReframe, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', reframe, { passive: true });
     return () => {
-      window.removeEventListener('resize', onResizeReframe);
-      window.removeEventListener('orientationchange', onResizeReframe);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', reframe);
     };
   }, [camera]);
 

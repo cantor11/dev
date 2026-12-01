@@ -85,8 +85,6 @@ export interface PortfolioState {
   setContextLost: (lost: boolean) => void;
   remountScene: () => void;
   setPhysicsStatus: (status: PhysicsStatus) => void;
-  dracoInitMs: number | null;
-  raycastTimeMs: number;
   /** Packet Runner is being played on the desk monitor. */
   arcadeActive: boolean;
   arcadeHud: ArcadeHud;
@@ -126,8 +124,6 @@ export interface PortfolioState {
   stepDownQuality: () => void;
   setRenderStats: (stats: RenderTelemetryStats) => void;
   setAssetReady: (ready: boolean) => void;
-  setDracoInitMs: (ms: number) => void;
-  setRaycastTimeMs: (ms: number) => void;
   syncFromHash: (hash: string) => void;
 }
 
@@ -166,6 +162,8 @@ const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
 const SFX_PREFERENCE_KEY = 'jc-portfolio-sfx';
 const SHORTCUTS_PREFERENCE_KEY = 'jc-portfolio-shortcuts';
 const LOCALE_KEY = 'jc-portfolio-locale';
+/** Saved only when the visitor picks a profile by hand (automatic tuning stays off then). */
+const QUALITY_KEY = 'jc-portfolio-quality';
 const THEME_KEY = 'jc-portfolio-theme';
 const ARCADE_BEST_KEY = 'jc-portfolio-packet-best';
 
@@ -233,6 +231,25 @@ function readInitialTheme(): ThemeMode {
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
+/**
+ * A manual choice wins. Otherwise modest hardware (4 GB or less, 4 cores or
+ * fewer) starts on Rendimiento instead of waiting for the FPS monitor to
+ * step down after a few janky seconds.
+ */
+function readInitialQuality(): { preset: QualityPreset; auto: boolean } {
+  try {
+    const saved = window.localStorage.getItem(QUALITY_KEY);
+    if (saved === 'performance' || saved === 'balanced' || saved === 'ultra') return { preset: saved, auto: false };
+  } catch {
+    // Fall through to the hardware hint
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const lowEnd =
+    (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) ||
+    (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 4);
+  return { preset: lowEnd ? 'performance' : 'balanced', auto: true };
+}
+
 const DOCUMENT_TITLE: Record<Locale, string> = {
   es: 'Junior Cantor · Portafolio Web 3D, Sistemas y Datos',
   en: 'Junior Cantor · Web 3D Portfolio, Systems and Data',
@@ -253,6 +270,7 @@ function syncDocumentTheme(theme: ThemeMode): void {
 
 const initialLocale: Locale = typeof window === 'undefined' ? 'es' : readInitialLocale();
 const initialTheme: ThemeMode = typeof window === 'undefined' ? 'dark' : readInitialTheme();
+const initialQuality = typeof window === 'undefined' ? { preset: 'balanced' as const, auto: true } : readInitialQuality();
 // Applied before the first render so neither the language nor the theme flashes
 syncDocumentLocale(initialLocale);
 syncDocumentTheme(initialTheme);
@@ -272,8 +290,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   initialModalView: 'overview',
   locale: initialLocale,
   theme: initialTheme,
-  qualityPreset: 'balanced',
-  autoQuality: true,
+  qualityPreset: initialQuality.preset,
+  autoQuality: initialQuality.auto,
   ambientMotion: !prefersReducedMotion,
   soundEnabled: readOnOffPreference(SOUND_PREFERENCE_KEY),
   sfxEnabled: readOnOffPreference(SFX_PREFERENCE_KEY),
@@ -292,8 +310,6 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   contextLost: false,
   sceneEpoch: 0,
   physicsStatus: 'idle',
-  dracoInitMs: null,
-  raycastTimeMs: 0,
   arcadeActive: false,
   ordersPlaced: 0,
   arcadeHud: { phase: 'ready', score: 0, best: typeof window === 'undefined' ? 0 : readArcadeBest() },
@@ -486,10 +502,19 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   pushParcels: () => set({ parcelPushes: get().parcelPushes + 1 }),
 
   setQualityPreset: (qualityPreset) => {
+    persistValue(QUALITY_KEY, qualityPreset);
     set({ qualityPreset, autoQuality: false });
   },
 
   setAutoQuality: (autoQuality) => {
+    // Back to automatic: forget the manual profile
+    if (autoQuality) {
+      try {
+        window.localStorage.removeItem(QUALITY_KEY);
+      } catch {
+        // Nothing saved to forget
+      }
+    }
     set({ autoQuality });
   },
 
@@ -539,10 +564,6 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   setPhysicsStatus: (physicsStatus) => {
     if (get().physicsStatus !== physicsStatus) set({ physicsStatus });
   },
-
-  setDracoInitMs: (ms) => set({ dracoInitMs: ms }),
-
-  setRaycastTimeMs: (ms) => set({ raycastTimeMs: ms }),
 
   syncFromHash: (hash) => {
     const section = getStationFromHash(hash) ?? 'sobre-mi';
