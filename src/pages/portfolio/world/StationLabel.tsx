@@ -36,7 +36,9 @@ export function StationLabel({ position, text, fontSize = 0.15 }: StationLabelPr
     const distance = label.getWorldPosition(worldPosition).distanceTo(focus);
     const reveal = THREE.MathUtils.smoothstep(studioUniforms.uStudioReveal.value, 0.55, 0.95);
     const nearness = 1 - THREE.MathUtils.smoothstep(distance, LABEL_FADE_NEAR, LABEL_FADE_FAR);
-    const opacity = Math.round(reveal * nearness * 100) / 100;
+    // The arcade close-up sits right under the desk caption: hide captions while playing
+    const playing = usePortfolioStore.getState().arcadeActive ? 0 : 1;
+    const opacity = Math.round(reveal * nearness * playing * 100) / 100;
     if (label.fillOpacity !== opacity) {
       label.fillOpacity = opacity;
       label.visible = opacity > 0.001;

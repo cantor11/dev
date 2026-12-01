@@ -5,13 +5,15 @@ import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
+  ARCADE_SCREEN,
   getStationById,
   NODE_DETAILS,
   STATIONS,
   type StationId,
 } from '@/data/portfolioData';
 import { playSfx } from '@/audio/sfx';
-import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { type PortfolioState, usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const MIN_POLAR_RAD = THREE.MathUtils.degToRad(15);
 const MAX_POLAR_RAD = THREE.MathUtils.degToRad(85);
@@ -21,6 +23,9 @@ const IDLE_DRIFT_DELAY_S = 6;
 const IDLE_DRIFT_AMPLITUDE_RAD = THREE.MathUtils.degToRad(7);
 const IDLE_DRIFT_SPEED = 0.18;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
+const ORBIT_MIN_DISTANCE = 3.0;
+/** Lets the camera sit close to the monitor while Packet Runner is played. */
+const ARCADE_MIN_DISTANCE = 0.3;
 
 function getResponsiveCameraCoords(
   camPos: [number, number, number],
@@ -38,6 +43,30 @@ function getResponsiveCameraCoords(
     targetPos[1] + dy * scale,
     targetPos[2] + dz * scale,
   ];
+}
+
+/** Station (or focused node) pose the camera rests at, responsive to the viewport. */
+function getRestingPose(state: PortfolioState): [THREE.Vector3, THREE.Vector3] {
+  const station = getStationById(state.targetSection);
+  const focused = state.focusedNodeId ? NODE_DETAILS[state.focusedNodeId] : null;
+  const useFocus = focused !== null && focused.stationId === station.id;
+  const cam = useFocus ? focused.focusCameraPosition : station.cameraPosition;
+  const target = useFocus ? focused.focusCameraTarget : station.cameraTarget;
+  return [new THREE.Vector3(...getResponsiveCameraCoords(cam, target)), new THREE.Vector3(...target)];
+}
+
+/** Square-on view of the desk monitor that fits the screen in any aspect ratio. */
+function getArcadePose(camera: THREE.Camera): [THREE.Vector3, THREE.Vector3] {
+  const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 45;
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+  const aspect =
+    typeof window === 'undefined' ? 16 / 9 : window.innerWidth / Math.max(window.innerHeight, 1);
+  // Leave room for the top bar and the arcade controls at the bottom
+  const fitHeight = (ARCADE_SCREEN.height * 1.55) / (2 * tanHalf);
+  const fitWidth = (ARCADE_SCREEN.width * 1.08) / (2 * tanHalf * aspect);
+  const distance = Math.max(fitHeight, fitWidth);
+  const target = new THREE.Vector3(...ARCADE_SCREEN.center);
+  return [target.clone().add(new THREE.Vector3(0, 0.02, distance)), target];
 }
 
 export function CameraRig() {
@@ -58,6 +87,8 @@ export function CameraRig() {
   const navigateTo = usePortfolioStore((s) => s.navigateTo);
   const stepStation = usePortfolioStore((s) => s.stepStation);
   const syncFromHash = usePortfolioStore((s) => s.syncFromHash);
+  const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
+  const arcadeWasActiveRef = useRef(false);
 
   useEffect(() => {
     const onPopState = () => {
@@ -70,6 +101,8 @@ export function CameraRig() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      // Packet Runner owns the keyboard while it is being played
+      if (usePortfolioStore.getState().arcadeActive) return;
       if (
         target &&
         (target.tagName === 'INPUT' ||
@@ -191,6 +224,8 @@ export function CameraRig() {
       },
       onComplete: () => {
         controls.enabled = true;
+        // A flight may start from the arcade close-up; orbit limits come back on landing
+        controls.minDistance = ORBIT_MIN_DISTANCE;
         controls.update();
         if (pendingStationGoalRef.current) {
           const { id, requestId } = pendingStationGoalRef.current;
@@ -209,6 +244,56 @@ export function CameraRig() {
       tween.kill();
     };
   }, [camera, targetSection, transitionRequestId, focusedNodeId, completeTransition]);
+
+  // Packet Runner: fly to the monitor and back. Declared after the station
+  // effect so that, when both fire in one commit, this tween wins.
+  useEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls) return;
+    if (!arcadeActive && !arcadeWasActiveRef.current) return;
+    const entering = arcadeActive;
+    arcadeWasActiveRef.current = arcadeActive;
+
+    const state = usePortfolioStore.getState();
+    // Leaving through the navigation: the station flight already took over
+    if (!entering && state.isTransitioning) return;
+
+    if (tweenRef.current) {
+      tweenRef.current.kill();
+      tweenRef.current = null;
+    }
+
+    const [endCam, endTarget] = entering ? getArcadePose(camera) : getRestingPose(state);
+    const startCam = camera.position.clone();
+    const startTarget = controls.target.clone();
+    if (entering) controls.minDistance = ARCADE_MIN_DISTANCE;
+    controls.enabled = false;
+
+    const duration = readPrefersReducedMotion() ? 0.3 : 0.95;
+    playSfx('whoosh', { durationMs: duration * 1000 });
+    const progress = { u: 0 };
+    const tween = gsap.to(progress, {
+      u: 1,
+      duration,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        camera.position.lerpVectors(startCam, endCam, progress.u);
+        controls.target.lerpVectors(startTarget, endTarget, progress.u);
+        controls.update();
+      },
+      onComplete: () => {
+        if (!entering) {
+          controls.minDistance = ORBIT_MIN_DISTANCE;
+          controls.enabled = true;
+        }
+        controls.update();
+      },
+    });
+    tweenRef.current = tween;
+    return () => {
+      tween.kill();
+    };
+  }, [arcadeActive, camera]);
 
   // Any direct input cancels the idle drift and makes the current pose the new base
   useEffect(() => {
@@ -229,6 +314,7 @@ export function CameraRig() {
     if (!controls) return;
     const state = usePortfolioStore.getState();
     const busy =
+      state.arcadeActive ||
       state.isTransitioning ||
       state.selectedNodeId !== null ||
       state.hoveredNodeId !== null ||
@@ -265,23 +351,9 @@ export function CameraRig() {
       const controls = controlsRef.current;
       if (!controls) return;
       const state = usePortfolioStore.getState();
-      const activeStation = getStationById(state.targetSection);
-      const focusedDetail = state.focusedNodeId
-        ? NODE_DETAILS[state.focusedNodeId]
-        : null;
-      const baseCam =
-        focusedDetail && focusedDetail.stationId === activeStation.id
-          ? focusedDetail.focusCameraPosition
-          : activeStation.cameraPosition;
-      const baseTarget =
-        focusedDetail && focusedDetail.stationId === activeStation.id
-          ? focusedDetail.focusCameraTarget
-          : activeStation.cameraTarget;
-
-      const [camX, camY, camZ] = getResponsiveCameraCoords(baseCam, baseTarget);
-      const [tgtX, tgtY, tgtZ] = baseTarget;
-      camera.position.set(camX, camY, camZ);
-      controls.target.set(tgtX, tgtY, tgtZ);
+      const [cam, target] = state.arcadeActive ? getArcadePose(camera) : getRestingPose(state);
+      camera.position.copy(cam);
+      controls.target.copy(target);
       controls.update();
     };
 
@@ -300,7 +372,7 @@ export function CameraRig() {
       enableDamping
       dampingFactor={0.055}
       enablePan={false}
-      minDistance={3.0}
+      minDistance={ORBIT_MIN_DISTANCE}
       maxDistance={22}
       minPolarAngle={MIN_POLAR_RAD}
       maxPolarAngle={MAX_POLAR_RAD}

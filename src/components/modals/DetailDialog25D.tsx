@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Mail, Send, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Gamepad2, Mail, Send, X } from 'lucide-react';
 import {
   type InteractiveNodeId,
   NODE_DETAILS,
@@ -74,6 +74,7 @@ export function DetailDialog25D() {
   const locale = usePortfolioStore((s) => s.locale);
   const selectNode = usePortfolioStore((s) => s.selectNode);
   const closeModal = usePortfolioStore((s) => s.closeModal);
+  const startArcade = usePortfolioStore((s) => s.startArcade);
 
   const [closingNodeId, setClosingNodeId] = useState<InteractiveNodeId | null>(null);
   const [secondaryView, setSecondaryView] = useState(false);
@@ -800,6 +801,22 @@ export function DetailDialog25D() {
                             }`}
                           >
                             <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{link.label[locale]}</span>
+                          </button>
+                        );
+                      }
+
+                      if (link.action === 'play-arcade') {
+                        return (
+                          <button
+                            key={link.label.en}
+                            type="button"
+                            onClick={startArcade}
+                            className={`studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-medium ${
+                              link.primary ? 'font-semibold studio-cta' : 'studio-control'
+                            }`}
+                          >
+                            <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{link.label[locale]}</span>
                           </button>
                         );

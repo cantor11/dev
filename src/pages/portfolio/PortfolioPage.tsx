@@ -1,4 +1,5 @@
 import { SceneCanvas } from '@/components/canvas/SceneCanvas';
+import { ArcadeOverlay } from '@/components/hud/ArcadeOverlay';
 import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
 import { LoadingOverlay } from '@/components/hud/LoadingOverlay';
 import { ReactiveCursor } from '@/components/hud/ReactiveCursor';
@@ -48,6 +49,7 @@ export function PortfolioPage() {
       </main>
 
       <BottomTelemetryHUD />
+      <ArcadeOverlay />
       <ReactiveCursor />
       <DetailDialog25D />
       <LoadingOverlay />

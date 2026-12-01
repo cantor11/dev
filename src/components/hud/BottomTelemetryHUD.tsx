@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ExternalLink, Mail } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Gamepad2, Mail } from 'lucide-react';
 import {
   getStationById,
   NODE_DETAILS,
@@ -16,12 +16,17 @@ export function BottomTelemetryHUD() {
   const navDirection = usePortfolioStore((s) => s.navDirection);
   const stepStation = usePortfolioStore((s) => s.stepStation);
   const selectNode = usePortfolioStore((s) => s.selectNode);
+  const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
+  const startArcade = usePortfolioStore((s) => s.startArcade);
 
   const station = getStationById(targetSection || currentSection);
 
   const stationNodes = (Object.keys(NODE_DETAILS) as InteractiveNodeId[])
     .map((id) => NODE_DETAILS[id])
     .filter((d) => d.stationId === station.id);
+
+  // The arcade overlay takes this slot while Packet Runner is played
+  if (arcadeActive) return null;
 
   return (
     <footer
@@ -87,6 +92,18 @@ export function BottomTelemetryHUD() {
               </button>
             );
           })}
+
+          {station.id === 'sobre-mi' && (
+            <button
+              id="arcade-launch"
+              type="button"
+              onClick={startArcade}
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+            >
+              <Gamepad2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <span>{locale === 'es' ? 'Jugar en el PC' : 'Play on the PC'}</span>
+            </button>
+          )}
 
           {station.id === 'contacto' && (
             <>

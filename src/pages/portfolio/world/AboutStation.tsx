@@ -1,6 +1,7 @@
 import { GlbModel } from '@/components/canvas/GlbModel';
 import { InteractiveNode } from '@/components/canvas/InteractiveNode';
 import { getStationById } from '@/data/portfolioData';
+import { DeskArcade } from '@/pages/portfolio/world/DeskArcade';
 import { StationLabel } from '@/pages/portfolio/world/StationLabel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -13,6 +14,7 @@ export function AboutStation() {
       <InteractiveNode nodeId="workstation-hero">
         <GlbModel url="/models-3d/workstation.glb" />
       </InteractiveNode>
+      <DeskArcade />
 
       <StationLabel
         position={[0, 2.08, -0.25]}

@@ -14,6 +14,15 @@ export type AudioStatus = 'idle' | 'playing' | 'paused';
 /** `landing`: 2D cover. `world`: 3D portfolio (mounted lazily). */
 export type AppPhase = 'landing' | 'world';
 
+export type ArcadePhase = 'ready' | 'running' | 'over' | 'paused';
+
+/** Mirror of the desk arcade for the DOM overlay (updated on changes only). */
+export interface ArcadeHud {
+  phase: ArcadePhase;
+  score: number;
+  best: number;
+}
+
 export interface RenderTelemetryStats {
   fps: number;
   calls: number;
@@ -50,6 +59,12 @@ export interface PortfolioState {
   isAssetReady: boolean;
   dracoInitMs: number | null;
   raycastTimeMs: number;
+  /** Packet Runner is being played on the desk monitor. */
+  arcadeActive: boolean;
+  arcadeHud: ArcadeHud;
+  startArcade: () => void;
+  exitArcade: () => void;
+  setArcadeHud: (hud: Partial<ArcadeHud>) => void;
   enterPortfolio: (section?: StationId) => void;
   navigateTo: (
     section: StationId,
@@ -90,6 +105,24 @@ const prefersReducedMotion =
 
 const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
 const SFX_PREFERENCE_KEY = 'jc-portfolio-sfx';
+const ARCADE_BEST_KEY = 'jc-portfolio-packet-best';
+
+function readArcadeBest(): number {
+  try {
+    const value = Number(window.localStorage.getItem(ARCADE_BEST_KEY));
+    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function persistArcadeBest(best: number): void {
+  try {
+    window.localStorage.setItem(ARCADE_BEST_KEY, String(best));
+  } catch {
+    // Blocked storage: the best score lasts for this visit only
+  }
+}
 
 function readOnOffPreference(key: string): boolean {
   try {
@@ -143,6 +176,32 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   isAssetReady: false,
   dracoInitMs: null,
   raycastTimeMs: 0,
+  arcadeActive: false,
+  arcadeHud: { phase: 'ready', score: 0, best: typeof window === 'undefined' ? 0 : readArcadeBest() },
+
+  startArcade: () => {
+    set({
+      arcadeActive: true,
+      selectedNodeId: null,
+      focusedNodeId: null,
+      hoveredNodeId: null,
+      openComposerOnModal: false,
+      arcadeHud: { ...get().arcadeHud, phase: 'ready', score: 0 },
+    });
+  },
+
+  exitArcade: () => {
+    if (get().arcadeActive) set({ arcadeActive: false });
+  },
+
+  setArcadeHud: (hud) => {
+    const current = get().arcadeHud;
+    const next = { ...current, ...hud };
+    if (next.score > next.best) next.best = next.score;
+    if (next.best !== current.best) persistArcadeBest(next.best);
+    if (next.phase === current.phase && next.score === current.score && next.best === current.best) return;
+    set({ arcadeHud: next });
+  },
 
   enterPortfolio: (section) => {
     const target = section ?? get().targetSection;
@@ -164,8 +223,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   navigateTo: (section, options) => {
-    const { targetSection, isTransitioning, transitionRequestId, focusedNodeId } = get();
-    if (section === targetSection && !isTransitioning && !focusedNodeId) {
+    const { targetSection, isTransitioning, transitionRequestId, focusedNodeId, arcadeActive } = get();
+    if (section === targetSection && !isTransitioning && !focusedNodeId && !arcadeActive) {
       return;
     }
 
@@ -189,6 +248,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       selectedNodeId: null,
       focusedNodeId: null,
       openComposerOnModal: false,
+      arcadeActive: false,
     });
   },
 

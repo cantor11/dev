@@ -42,7 +42,7 @@ export interface NodeLink {
   href: string;
   external?: boolean;
   primary?: boolean;
-  action?: 'compose-email' | 'open-tsl-lab';
+  action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade';
 }
 
 export interface NodeDetail {
@@ -166,6 +166,13 @@ export const PROFILE = {
   },
 };
 
+/** Desk monitor that runs Packet Runner (world position of the screen plane, metres). */
+export const ARCADE_SCREEN = {
+  center: [-0.1, 1.4, -0.2565] as [number, number, number],
+  width: 1.24,
+  height: 0.63,
+} as const;
+
 export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
   'workstation-hero': {
     id: 'workstation-hero',
@@ -218,6 +225,11 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     focusCameraPosition: [0, 2.55, 5.2],
     focusCameraTarget: [0, 1.15, 0],
     links: [
+      {
+        label: { es: 'Jugar en el PC', en: 'Play on the PC' },
+        href: '#sobre-mi',
+        action: 'play-arcade',
+      },
       {
         label: { es: 'Descargar hoja de vida (PDF)', en: 'Download resume (PDF)' },
         href: withBase('cv/Junior_Cantor_CV.pdf'),
