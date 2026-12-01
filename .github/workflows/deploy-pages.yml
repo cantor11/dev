@@ -19,7 +19,9 @@ concurrency:
 jobs:
   checks:
     name: Checks and build
-    runs-on: ubuntu-latest
+    # Pinned: Playwright installs its Chromium per OS release, and ubuntu-latest
+    # moves to new releases before Playwright supports them
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -84,7 +86,7 @@ jobs:
     name: Deploy
     if: github.event_name != 'pull_request'
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pages: write
       id-token: write
