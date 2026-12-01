@@ -108,6 +108,8 @@ interface RoboticArmProps {
   position?: [number, number, number];
   rotationY?: number;
   scale?: number;
+  /** Seconds to wait before the first move (keeps several arms out of sync). */
+  delay?: number;
 }
 
 /**
@@ -116,7 +118,7 @@ interface RoboticArmProps {
  * interpolated in task space and solved with two-link IK, so the block moves
  * between two pads in an endless stack and unstack cycle (seven draw calls).
  */
-export function RoboticArm({ isDark, position = [-25, 0, -40], rotationY = 3.36, scale = 1.6 }: RoboticArmProps) {
+export function RoboticArm({ isDark, position = [-25, 0, -40], rotationY = 3.36, scale = 1.6, delay = 0 }: RoboticArmProps) {
   const turretRef = useRef<THREE.Group>(null);
   const shoulderRef = useRef<THREE.Group>(null);
   const elbowRef = useRef<THREE.Group>(null);
@@ -129,7 +131,7 @@ export function RoboticArm({ isDark, position = [-25, 0, -40], rotationY = 3.36,
 
   const sim = useRef({
     phase: 'rest' as Phase,
-    elapsed: 0,
+    elapsed: -delay,
     step: 0,
     stacks: [[0, 1, 2], []] as number[][],
     carried: -1,

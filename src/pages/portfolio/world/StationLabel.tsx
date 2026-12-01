@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Text } from '@react-three/drei';
+import { Billboard, Text } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { studioUniforms } from '@/shaders/studioSurface';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -45,18 +45,20 @@ export function StationLabel({ position, text, fontSize = 0.15 }: StationLabelPr
     }
   });
 
+  // Yaw-only billboard: readable from any orbit angle, never mirrored
   return (
-    <Text
-      ref={textRef}
-      position={position}
-      font={STATION_LABEL_FONT}
-      fontSize={fontSize}
-      color={isDark ? '#f3efe6' : '#161513'}
-      anchorX="center"
-      anchorY="middle"
-      fillOpacity={0}
-    >
-      {text}
-    </Text>
+    <Billboard position={position} lockX lockZ>
+      <Text
+        ref={textRef}
+        font={STATION_LABEL_FONT}
+        fontSize={fontSize}
+        color={isDark ? '#f3efe6' : '#161513'}
+        anchorX="center"
+        anchorY="middle"
+        fillOpacity={0}
+      >
+        {text}
+      </Text>
+    </Billboard>
   );
 }

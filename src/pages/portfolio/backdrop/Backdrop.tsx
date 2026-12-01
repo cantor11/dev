@@ -1,5 +1,8 @@
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { DataMotes } from './DataMotes';
+import { GearTrain } from './GearTrain';
+import { LatticeTowers } from './LatticeTowers';
+import { RadioTelescope } from './RadioTelescope';
 import { RoboticArm } from './RoboticArm';
 import { RubikCube } from './RubikCube';
 import { Satellites } from './Satellites';
@@ -23,6 +26,11 @@ export function Backdrop() {
       <RubikCube position={[0, 5, -54]} scale={1.5} />
       <Satellites isDark={isDark} beams={rich} />
       <RoboticArm isDark={isDark} />
+      {/* Pieces around the campus, seen when orbiting away from the stations */}
+      <RoboticArm isDark={isDark} position={[44, 0, 6]} rotationY={Math.PI / 2} delay={2.6} />
+      <RadioTelescope isDark={isDark} />
+      <GearTrain isDark={isDark} />
+      <LatticeTowers isDark={isDark} />
       {rich && <DataMotes isDark={isDark} />}
     </group>
   );
