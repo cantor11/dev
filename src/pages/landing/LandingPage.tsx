@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { RollText } from '@/components/motion/RollText';
 import { ScrambleText } from '@/components/motion/ScrambleText';
+import { useMagnetic } from '@/hooks/useMagnetic';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, Globe, Moon, Sun } from 'lucide-react';
@@ -58,6 +59,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
 
   const plateRef = useRef<HTMLImageElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const ctaMagnetRef = useMagnetic<HTMLSpanElement>();
   const pendingStationRef = useRef<StationId>(targetSection);
   const [assetsReady, setAssetsReady] = useState(false);
   const [direction, setDirection] = useState<ScribbleDirection>('uncover');
@@ -102,6 +105,45 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
     return () => window.clearTimeout(id);
   }, [assetsReady, reducedMotion]);
 
+  // Pointer light over the grid and a slight tilt of the setup (fine pointers only)
+  useEffect(() => {
+    const root = rootRef.current;
+    const plate = plateRef.current;
+    if (!root || !plate || reducedMotion) return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    let frame = 0;
+    let last: PointerEvent | null = null;
+    const apply = () => {
+      frame = 0;
+      if (!last) return;
+      const rootRect = root.getBoundingClientRect();
+      const rect = plate.getBoundingClientRect();
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      root.style.setProperty('--px', `${Math.round(last.clientX - rootRect.left)}px`);
+      root.style.setProperty('--py', `${Math.round(last.clientY - rootRect.top + root.scrollTop)}px`);
+      root.style.setProperty('--tilt-x', clamp((last.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)).toFixed(3));
+      root.style.setProperty('--tilt-y', clamp((last.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)).toFixed(3));
+      root.dataset.pointer = 'on';
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      last = event;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    const onLeave = () => {
+      root.dataset.pointer = 'off';
+      root.style.setProperty('--tilt-x', '0');
+      root.style.setProperty('--tilt-y', '0');
+    };
+    root.addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('pointerleave', onLeave);
+    return () => {
+      root.removeEventListener('pointermove', onMove);
+      root.removeEventListener('pointerleave', onLeave);
+      cancelAnimationFrame(frame);
+    };
+  }, [reducedMotion]);
+
   // Once the cover is gone, fetch the 3D chunk in idle time
   useEffect(() => {
     if (!uncovered) return;
@@ -137,12 +179,14 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
 
   return (
     <div
+      ref={rootRef}
       className="landing relative h-dvh w-full overflow-x-hidden overflow-y-auto bg-[var(--bg-stage)] text-[var(--text-primary)]"
       data-cta-active={ctaActive ? 'true' : 'false'}
       data-motion={reducedMotion ? 'reduced' : 'full'}
       data-entrance={entered ? 'in' : 'pending'}
     >
       <div aria-hidden="true" className="landing-grid pointer-events-none absolute inset-0" />
+      <div aria-hidden="true" className="landing-spotlight" />
       <span aria-hidden="true" className="landing-crop landing-crop--tl" />
       <span aria-hidden="true" className="landing-crop landing-crop--tr" />
       <span aria-hidden="true" className="landing-crop landing-crop--bl" />
@@ -179,7 +223,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                     ? 'Cambiar a tema oscuro'
                     : 'Switch to dark theme'
               }
-              className="studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
+              className="icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium"
             >
               {theme === 'dark' ? (
                 <Sun className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
@@ -195,7 +239,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
               onClick={toggleLocale}
               // The visible code (ES or EN) starts the accessible name (WCAG 2.5.3)
               aria-label={locale === 'es' ? 'ES · Cambiar idioma a inglés' : 'EN · Switch language to Spanish'}
-              className="studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 font-mono text-xs font-medium"
+              className="icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 font-mono text-xs font-medium"
             >
               <Globe className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
@@ -236,18 +280,20 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             </p>
 
             <div className="enter-fade mt-7 flex flex-col gap-3 sm:flex-row sm:items-center" style={enterDelay(500)}>
-              <button
-                type="button"
-                onClick={() => enter()}
-                onPointerEnter={activateCta}
-                onPointerLeave={() => setCtaActive(false)}
-                onFocus={activateCta}
-                onBlur={() => setCtaActive(false)}
-                className="studio-cta studio-press landing-cta roll-host inline-flex items-center justify-center gap-2.5 rounded-[6px] px-6 py-3 text-sm font-semibold"
-              >
-                <RollText text={LANDING_COPY.cta[locale]} />
-                <ArrowRight className="landing-cta__arrow h-4 w-4" aria-hidden="true" />
-              </button>
+              <span ref={ctaMagnetRef} className="magnetic">
+                <button
+                  type="button"
+                  onClick={() => enter()}
+                  onPointerEnter={activateCta}
+                  onPointerLeave={() => setCtaActive(false)}
+                  onFocus={activateCta}
+                  onBlur={() => setCtaActive(false)}
+                  className="studio-cta studio-press landing-cta roll-host inline-flex items-center justify-center gap-2.5 rounded-[6px] px-6 py-3 text-sm font-semibold"
+                >
+                  <RollText text={LANDING_COPY.cta[locale]} />
+                  <ArrowRight className="landing-cta__arrow h-4 w-4" aria-hidden="true" />
+                </button>
+              </span>
               <a
                 href={PROFILE.cvPath}
                 download="Junior_Cantor_CV.pdf"

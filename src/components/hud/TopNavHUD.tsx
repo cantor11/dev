@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type PointerEvent as ReactPointerEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, Download, Settings } from 'lucide-react';
 import { SettingsPanel } from '@/components/hud/SettingsPanel';
 import { SoundToggle } from '@/components/hud/SoundToggle';
+import { useMagnetic } from '@/hooks/useMagnetic';
 import { PROFILE, STATIONS, getStationById } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -33,9 +34,11 @@ function useIsMobileNav(): boolean {
  */
 export function TopNavHUD() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const resumeMagnetRef = useMagnetic<HTMLSpanElement>();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const isMobileNav = useIsMobileNav();
   const navButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const hoverPillRef = useRef<HTMLLIElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
   const settingsToggleRef = useRef<HTMLButtonElement>(null);
   const settingsPanelRef = useRef<HTMLElement>(null);
@@ -71,6 +74,25 @@ export function TopNavHUD() {
     window.addEventListener('resize', measure, { passive: true });
     return () => window.removeEventListener('resize', measure);
   }, [activeIndex, locale, isMobileNav]);
+
+  // Hover pill: one soft plate that glides between the station tabs under the
+  // mouse instead of each tab lighting up on its own. Written straight to the
+  // DOM (no re-render per hover); touch keeps the plain pressed state.
+  const showHoverPill = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    const pill = hoverPillRef.current;
+    if (!pill || event.pointerType !== 'mouse') return;
+    const button = event.currentTarget;
+    const wasHidden = pill.dataset.visible !== 'true';
+    pill.style.width = `${button.offsetWidth}px`;
+    pill.style.height = `${button.offsetHeight}px`;
+    pill.style.transform = `translate3d(${button.offsetLeft}px, ${button.offsetTop}px, 0)`;
+    // From hidden, settle on the tab before fading in so it never slides in from the last spot
+    if (wasHidden) pill.getBoundingClientRect();
+    pill.dataset.visible = 'true';
+  };
+  const hideHoverPill = () => {
+    if (hoverPillRef.current) hoverPillRef.current.dataset.visible = 'false';
+  };
 
   // Escape closes the open layer and returns focus to the control that opened it
   useEffect(() => {
@@ -160,7 +182,16 @@ export function TopNavHUD() {
               {...inertWhen(isMobileNav && !mobileMenuOpen)}
             >
               <div className="hud-drawer__inner">
-                <ul className="relative grid grid-cols-1 gap-1 border-t border-[var(--border-subtle)] pt-2 md:flex md:items-center md:justify-between md:border-t-0 md:pt-0 lg:justify-center lg:gap-1 xl:gap-2">
+                <ul
+                  onPointerLeave={hideHoverPill}
+                  className="relative grid grid-cols-1 gap-1 border-t border-[var(--border-subtle)] pt-2 md:flex md:items-center md:justify-between md:border-t-0 md:pt-0 lg:justify-center lg:gap-1 xl:gap-2"
+                >
+                  <li
+                    ref={hoverPillRef}
+                    aria-hidden="true"
+                    data-visible="false"
+                    className="nav-hover-pill pointer-events-none absolute left-0 top-0 hidden md:block"
+                  />
                   {STATIONS.map((station, index) => {
                     const isActive = targetSection === station.id;
                     return (
@@ -174,11 +205,12 @@ export function TopNavHUD() {
                             navigateTo(station.id);
                             setMobileMenuOpen(false);
                           }}
+                          onPointerEnter={showHoverPill}
                           aria-current={isActive ? 'page' : undefined}
                           className={`studio-press relative flex w-full items-baseline justify-between gap-2 whitespace-nowrap rounded-[6px] px-3 py-2 text-xs md:inline-flex md:w-auto md:justify-start md:rounded-[4px] md:px-2.5 md:py-1.5 ${
                             isActive
                               ? 'border border-[var(--accent-primary)] bg-[var(--accent-soft)] font-semibold text-[var(--text-primary)] md:border-transparent md:bg-transparent'
-                              : 'border border-transparent font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]'
+                              : 'border border-transparent font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] md:hover:bg-transparent'
                           }`}
                         >
                           <span className="md:order-2">{station.label[locale]}</span>
@@ -223,15 +255,17 @@ export function TopNavHUD() {
                 <span className="hidden xl:inline">{es ? 'Ajustes' : 'Settings'}</span>
               </button>
 
-              <a
-                href={PROFILE.cvPath}
-                download="Junior_Cantor_CV.pdf"
-                className="inline-flex items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition studio-cta"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{es ? 'Hoja de vida' : 'Resume PDF'}</span>
-                <span className="sm:hidden">CV</span>
-              </a>
+              <span ref={resumeMagnetRef} className="magnetic">
+                <a
+                  href={PROFILE.cvPath}
+                  download="Junior_Cantor_CV.pdf"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-semibold transition studio-cta"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{es ? 'Hoja de vida' : 'Resume PDF'}</span>
+                  <span className="sm:hidden">CV</span>
+                </a>
+              </span>
             </div>
           </div>
 

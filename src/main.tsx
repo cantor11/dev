@@ -12,8 +12,10 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '@/index.css';
 import { installMotionAttribute } from '@/hooks/usePrefersReducedMotion';
+import { installPointerSpotlight } from '@/utils/pointerSpotlight';
 
 installMotionAttribute();
+installPointerSpotlight();
 
 const root = createRoot(document.getElementById('root')!);
 
