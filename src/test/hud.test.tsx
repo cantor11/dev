@@ -123,7 +123,13 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     });
 
     expect(screen.getByRole('heading', { name: /Referencias profesionales/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Preparar y enviar correo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Preparar borrador/i })).not.toBeInTheDocument();
+    // The email is a real mailto link with an explicit copy button
+    expect(screen.getByRole('link', { name: /junior\.cantor11@gmail\.com/i })).toHaveAttribute(
+      'href',
+      'mailto:junior.cantor11@gmail.com',
+    );
+    expect(screen.getByRole('button', { name: /Copiar Correo/i })).toBeInTheDocument();
 
     const linkedinLink = screen.getByRole('link', { name: /LinkedIn/i });
     expect(linkedinLink).toHaveAttribute(
@@ -143,7 +149,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     // Re-open Composer, validate empty submit, fill fields, and prepare draft
     fireEvent.click(screen.getByRole('button', { name: /Escribir correo/i }));
 
-    const submitBtn = screen.getByRole('button', { name: /Preparar y enviar correo/i });
+    const submitBtn = screen.getByRole('button', { name: /Preparar borrador/i });
     fireEvent.click(submitBtn);
 
     // Validation errors should appear for empty fields
@@ -166,10 +172,8 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
 
     fireEvent.click(submitBtn);
 
-    expect(
-      screen.getByText(/Mensaje preparado y copiado al portapapeles/i),
-    ).toBeInTheDocument();
-    const mailtoLink = screen.getByRole('link', { name: /Abrir en cliente de correo/i });
+    expect(screen.getByText(/Borrador listo/i)).toBeInTheDocument();
+    const mailtoLink = screen.getByRole('link', { name: /Abrir en tu correo/i });
     expect(mailtoLink.getAttribute('href')).toContain('mailto:junior.cantor11@gmail.com');
   });
 

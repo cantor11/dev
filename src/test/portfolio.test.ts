@@ -5,6 +5,7 @@ import {
   PROFILE,
   STATIONS,
   getStationFromHash,
+  stackLabel,
 } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -82,6 +83,39 @@ describe('Portfolio spatial configuration & state machine', () => {
     usePortfolioStore.getState().completeTransition('proyectos', finalReq);
     expect(usePortfolioStore.getState().isTransitioning).toBe(false);
     expect(usePortfolioStore.getState().currentSection).toBe('proyectos');
+  });
+
+  it('tells every project as a complete bilingual case study with public links', () => {
+    const cases = NODE_DETAILS['projects-data'].cases ?? [];
+    expect(cases.length).toBeGreaterThanOrEqual(3);
+    const ids = new Set<string>();
+    for (const study of cases) {
+      expect(ids.has(study.id)).toBe(false);
+      ids.add(study.id);
+      for (const field of ['title', 'kind', 'context', 'role', 'approach', 'outcome'] as const) {
+        expect(study[field].es.trim().length, `${study.id}.${field}.es`).toBeGreaterThan(8);
+        expect(study[field].en.trim().length, `${study.id}.${field}.en`).toBeGreaterThan(8);
+        expect(study[field].es).not.toBe(study[field].en);
+      }
+      expect(study.year).toMatch(/^20\d{2}$/);
+      expect(study.stack.length).toBeGreaterThan(2);
+      expect(study.repoUrl).toMatch(/^https:\/\/github\.com\/cantor11\/[\w.-]+$/);
+      if (study.demoUrl) expect(study.demoUrl).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('translates descriptive stack chips and links the contact facts', () => {
+    for (const detail of Object.values(NODE_DETAILS)) {
+      for (const item of detail.stack) {
+        if (typeof item !== 'string') {
+          expect(stackLabel(item, 'es')).not.toBe('');
+          expect(stackLabel(item, 'en')).not.toBe('');
+        }
+      }
+    }
+    const email = NODE_DETAILS['contact-terminal'].facts.find((f) => f.label.en === 'Email');
+    expect(email?.href).toBe(`mailto:${PROFILE.email}`);
+    expect(email?.copyable).toBe(true);
   });
 
   it('maps hash routes, LinkedIn URL, quality presets, and contains zero em dashes (R-02)', () => {

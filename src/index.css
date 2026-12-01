@@ -1073,3 +1073,31 @@ dialog.studio-dialog::backdrop {
 :root[data-motion='reduced'] .nav-hover-pill[data-visible='true'] {
   transition: opacity 120ms ease;
 }
+
+/* Case study disclosure: a small chevron instead of the native triangle */
+.case-details > summary {
+  list-style: none;
+}
+
+.case-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.case-details > summary::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-end: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 200ms var(--ease-out-strong);
+}
+
+.case-details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+:root[data-motion='reduced'] .case-details > summary::before {
+  transition: none;
+}

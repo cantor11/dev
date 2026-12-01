@@ -45,6 +45,37 @@ export interface NodeLink {
   action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade' | 'open-assistant';
 }
 
+/** A stack chip: tool names stay as written, descriptive chips are translated. */
+export type StackItem = string | LocalizedText;
+
+export function stackLabel(item: StackItem, locale: Locale): string {
+  return typeof item === 'string' ? item : item[locale];
+}
+
+export interface DetailFact {
+  label: LocalizedText;
+  value: LocalizedText;
+  /** Turns the value into a link (mailto: or https). */
+  href?: string;
+  /** Adds a copy button next to the value. */
+  copyable?: boolean;
+}
+
+/** A project told as a short case study: context, role, what was built and the result. */
+export interface CaseStudy {
+  id: string;
+  title: LocalizedText;
+  kind: LocalizedText;
+  year: string;
+  context: LocalizedText;
+  role: LocalizedText;
+  approach: LocalizedText;
+  outcome: LocalizedText;
+  stack: string[];
+  repoUrl: string;
+  demoUrl?: string;
+}
+
 export interface NodeDetail {
   id: InteractiveNodeId;
   stationId: StationId;
@@ -57,9 +88,11 @@ export interface NodeDetail {
   highlightsTitle?: LocalizedText;
   highlights: { es: string[]; en: string[] };
   highlightsFooterNote?: LocalizedText;
-  stack: string[];
+  stack: StackItem[];
   sceneContext: LocalizedText;
-  facts: { label: LocalizedText; value: LocalizedText }[];
+  facts: DetailFact[];
+  /** Case studies listed in the card (projects station). */
+  cases?: CaseStudy[];
   focusCameraPosition: [number, number, number];
   focusCameraTarget: [number, number, number];
   links?: NodeLink[];
@@ -118,8 +151,8 @@ export const STATIONS: StationConfig[] = [
     label: { es: 'Proyectos', en: 'Projects' },
     shortLabel: { es: 'Proyectos', en: 'Projects' },
     subtitle: {
-      es: 'Arquitectura Web 3D con pipeline DRACO y sistemas de datos en Python.',
-      en: 'Web 3D architecture with DRACO asset pipeline and Python data systems.',
+      es: 'Este portafolio Web 3D y cinco casos de datos, IA y software.',
+      en: 'This Web 3D portfolio and five data, AI and software case studies.',
     },
     position: [10.5, 0, -14.5],
     cameraPosition: [10.5, 2.95, -6.8],
@@ -134,7 +167,7 @@ export const STATIONS: StationConfig[] = [
     shortLabel: { es: 'Contacto', en: 'Contact' },
     subtitle: {
       es: 'Canales directos, LinkedIn, referencias profesionales y hoja de vida.',
-      en: 'Direct contact form, LinkedIn, industry references, and PDF resume.',
+      en: 'Direct channels, LinkedIn, professional references and PDF resume.',
     },
     position: [-10.5, 0, -14.5],
     cameraPosition: [-10.5, 2.85, -7.0],
@@ -147,8 +180,8 @@ export const PROFILE = {
   fullName: 'Junior Orlando Cantor Arévalo',
   shortName: 'Junior Cantor',
   role: {
-    es: 'Ing. de Sistemas · Software, Datos y Web 3D',
-    en: 'Systems Eng. · Software, Data & Web 3D',
+    es: 'Ing. de Sistemas · Software, datos e IA',
+    en: 'Systems Eng. · Software, data and AI',
   },
   university: 'Universidad del Valle, Cali',
   email: 'junior.cantor11@gmail.com',
@@ -308,7 +341,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     category: { es: 'Experiencia laboral · Móvil', en: 'Work experience · Mobile' },
     actionLabel: { es: 'Ficha Global System', en: 'GSS dossier' },
     title: {
-      es: 'Desarrollador (Servicios Profesionales)',
+      es: 'Desarrollador (servicios profesionales)',
       en: 'Software Developer (Professional Services)',
     },
     organization: { es: 'Global System Solutions', en: 'Global System Solutions' },
@@ -331,7 +364,13 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Participated in functional QA cycles through production release.',
       ],
     },
-    stack: ['Desarrollo Móvil', 'APIs REST', 'Autenticación', 'UI Responsiva', 'QA y Despliegue'],
+    stack: [
+      { es: 'Desarrollo móvil', en: 'Mobile development' },
+      { es: 'APIs REST', en: 'REST APIs' },
+      { es: 'Autenticación', en: 'Authentication' },
+      { es: 'UI responsiva', en: 'Responsive UI' },
+      { es: 'QA y despliegue', en: 'QA and release' },
+    ],
     sceneContext: {
       es: 'Teléfono con la app de pedidos sujeto por una placa trasera y su vástago, conectado por barras de cobre a tres módulos: autenticación, API REST y pedidos registrados.',
       en: 'Phone running the orders app, held by a rear plate and stem, wired with copper bars to three modules: authentication, REST API and registered orders.',
@@ -359,7 +398,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     category: { es: 'Competencias técnicas', en: 'Technical capabilities' },
     actionLabel: { es: 'Ver stack técnico', en: 'Inspect tech stack' },
     title: {
-      es: 'Ingeniería de Software, Datos y Nube',
+      es: 'Ingeniería de software, datos y nube',
       en: 'Software, Data Engineering & Cloud',
     },
     organization: {
@@ -389,7 +428,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Cloud, DevOps and AI: AWS, GCP, Docker, Kubernetes, GitHub Actions, Jenkins, ML, and NLP.',
       ],
     },
-    stack: ['FastAPI', 'Django', 'React', 'Airflow', 'dbt', 'Polars', 'Docker', 'Kubernetes', 'ML / PLN'],
+    stack: ['FastAPI', 'Django', 'React', 'Airflow', 'dbt', 'Polars', 'Docker', 'Kubernetes', { es: 'ML / PLN', en: 'ML / NLP' }],
     sceneContext: {
       es: 'Cuatro columnas, una por dominio de la lista; cada módulo apilado es una herramienta citada en la hoja de vida (7, 6, 6 y 8).',
       en: 'Four columns, one per domain in the list; each stacked module is a tool named in the resume (7, 6, 6 and 8).',
@@ -417,8 +456,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     category: { es: 'Formación y certificaciones', en: 'Education & certifications' },
     actionLabel: { es: 'Formación (10)', en: 'Education (10)' },
     title: {
-      es: 'Historial Académico y Certificaciones (2021 a 2026)',
-      en: 'Academic Record & Certifications (2021 to 2026)',
+      es: 'Historial académico y certificaciones (2021 a 2026)',
+      en: 'Academic record and certifications (2021 to 2026)',
     },
     organization: {
       es: 'Univalle, U. del Rosario, AWS Academy, MinTIC, DataCamp',
@@ -487,8 +526,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     category: { es: 'Proyecto Web 3D', en: 'Web 3D project' },
     actionLabel: { es: 'Arquitectura Web 3D', en: 'Web 3D architecture' },
     title: {
-      es: 'Portafolio Espacial WebGL2 y Pipeline GLB/DRACO',
-      en: 'WebGL2 Spatial Portfolio & GLB/DRACO Pipeline',
+      es: 'Portafolio espacial WebGL2 y pipeline GLB/DRACO',
+      en: 'WebGL2 spatial portfolio and GLB/DRACO pipeline',
     },
     organization: {
       es: 'React, Three.js y TypeScript estricto',
@@ -512,7 +551,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       ],
       en: [
         'Orbital controls constrained between 15 and 85 degrees (damping 0.05) paired with adaptive GSAP camera flights.',
-        'Layer-isolated raycasting (Layer 1) keeping frame hover checks below 2ms.',
+        'Layer-isolated raycasting (Layer 1) to keep per-frame intersections to a minimum.',
         'Custom GLSL shaders (.vert and .frag), 6-face studio cubemap, and stone/metal PBR textures.',
         'Automated @gltf-transform optimization applying DRACO mesh compression, WebP textures, and GPU quality tiers.',
         'Chamfered low-poly topology, custom UV2 unwrapping and per-model baked ambient occlusion in the build pipeline.',
@@ -560,55 +599,190 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
   'projects-data': {
     id: 'projects-data',
     stationId: 'proyectos',
-    category: { es: 'Proyecto Datos y Backend', en: 'Data & backend project' },
-    actionLabel: { es: 'Sistemas de datos', en: 'Data systems' },
+    category: { es: 'Casos de estudio', en: 'Case studies' },
+    actionLabel: { es: 'Proyectos seleccionados (5)', en: 'Selected projects (5)' },
     title: {
-      es: 'Arquitecturas ETL, Paridad y Servicios API',
-      en: 'ETL Architectures, Data Parity & APIs',
+      es: 'Proyectos de datos, IA y software',
+      en: 'Data, AI and software projects',
     },
     organization: {
-      es: 'Ecosistema Python, Airflow, Polars y FastAPI',
-      en: 'Python, Airflow, Polars & FastAPI ecosystem',
+      es: 'Repositorios públicos en GitHub',
+      en: 'Public repositories on GitHub',
     },
-    period: { es: '2024 a 2026', en: '2024 to 2026' },
+    period: { es: '2025 a 2026', en: '2025 to 2026' },
     summary: {
-      es: 'Sistemas orientados a integridad entre fuentes relacionales y tabulares, automatización de pruebas de paridad, tableros operativos y servicios REST contenerizados.',
-      en: 'Systems focused on cross-source data integrity, automated parity verification, operational dashboards, and containerized REST APIs.',
+      es: 'Cinco proyectos con código abierto: un ETL hacia un data mart, una plataforma de IA para una empresa real, un producto full-stack, un sistema IoT por voz y un modelo de optimización. Cada uno cuenta el problema, mi rol, lo que construí y el resultado.',
+      en: 'Five open-source projects: an ETL into a data mart, an AI platform for a real company, a full-stack product, a voice IoT system and an optimization model. Each one covers the problem, my role, what I built and the result.',
     },
-    highlights: {
-      es: [
-        'Orquestación por lotes y verificación automática de paridad entre motores SQL y DataFrames Polars.',
-        'Exposición de endpoints REST en FastAPI y Django para clientes web y móviles.',
-        'Empaquetado reproducible con Docker y pipelines de integración en GitHub Actions y Jenkins.',
-      ],
-      en: [
-        'Batch DAG scheduling and automated parity checks between SQL stores and Polars DataFrames.',
-        'REST service delivery with FastAPI and Django powering web and mobile frontends.',
-        'Reproducible Docker environments alongside CI/CD pipelines in GitHub Actions and Jenkins.',
-      ],
-    },
-    highlightsTitle: { es: 'Decisiones técnicas', en: 'Technical decisions' },
-    stack: ['Python', 'Polars', 'Apache Airflow', 'FastAPI', 'Docker', 'PostgreSQL', 'Redis'],
+    highlightsTitle: { es: 'Casos de estudio', en: 'Case studies' },
+    highlights: { es: [], en: [] },
+    stack: ['Python', 'SQL', 'PostgreSQL', 'Keras', 'XGBoost', 'FastAPI', 'React', 'TypeScript', 'Kotlin', 'MQTT', 'MiniZinc'],
     sceneContext: {
-      es: 'Ensamblaje modular derecho de tres etapas conectadas por tuberías de cobre que ilustra ingesta, transformación y entrega API.',
-      en: 'Right-hand three-stage manifold assembly depicting data ingestion, Polars transformation, and API delivery.',
+      es: 'Ensamblaje modular de tres etapas unidas por tuberías de cobre: ingesta, transformación y entrega, el recorrido que comparten estos proyectos.',
+      en: 'Three-stage modular assembly joined by copper pipes: ingestion, transformation and delivery, the path these projects share.',
     },
     facts: [
       {
-        label: { es: 'Procesamiento', en: 'Processing' },
-        value: { es: 'Polars, Pandas y SQL', en: 'Polars, Pandas & SQL' },
+        label: { es: 'Datos e IA', en: 'Data and AI' },
+        value: { es: 'ETL, modelado y ML', en: 'ETL, modeling and ML' },
       },
       {
-        label: { es: 'Backend', en: 'Backend' },
-        value: { es: 'FastAPI y Django', en: 'FastAPI & Django' },
+        label: { es: 'Producto', en: 'Product' },
+        value: { es: 'Full-stack e IoT', en: 'Full-stack and IoT' },
       },
       {
-        label: { es: 'Empaquetado', en: 'Packaging' },
-        value: { es: 'Docker y CI/CD', en: 'Docker & CI/CD' },
+        label: { es: 'Código', en: 'Code' },
+        value: { es: 'Público en GitHub', en: 'Public on GitHub' },
+      },
+    ],
+    cases: [
+      {
+        id: 'adventure-works-etl',
+        title: {
+          es: 'Data mart de ventas con ETL incremental',
+          en: 'Sales data mart with incremental ETL',
+        },
+        kind: { es: 'Ingeniería de datos', en: 'Data engineering' },
+        year: '2025',
+        context: {
+          es: 'La base transaccional AdventureWorks, en SQL Server, no está pensada para analizar ventas.',
+          en: 'The AdventureWorks transactional database, on SQL Server, is not built for sales analysis.',
+        },
+        role: {
+          es: 'Diseñé el modelo dimensional y desarrollé el pipeline en Python.',
+          en: 'I designed the dimensional model and built the pipeline in Python.',
+        },
+        approach: {
+          es: 'Extracción desde SQL Server, limpieza de nulos y tipos, carga con COPY a tablas de staging en PostgreSQL, UPSERT de dimensiones y carga de hechos con su granularidad final.',
+          en: 'Extraction from SQL Server, null and type cleanup, COPY into PostgreSQL staging tables, dimension UPSERTs and fact loads at their final grain.',
+        },
+        outcome: {
+          es: 'Cargas incrementales controladas por la marca de tiempo de la última ejecución, con cada corrida registrada en un log.',
+          en: 'Incremental loads driven by the last run timestamp, with every run recorded in a log.',
+        },
+        stack: ['Python', 'SQL Server', 'PostgreSQL', 'pyodbc', 'psycopg2', 'SQL'],
+        repoUrl: 'https://github.com/cantor11/adventure_works_etl_datamart',
+      },
+      {
+        id: 'predictive-player',
+        title: {
+          es: 'PredictivePlayer: churn y engagement de jugadores',
+          en: 'PredictivePlayer: player churn and engagement',
+        },
+        kind: { es: 'Inteligencia artificial · Samsung Innovation Campus', en: 'Artificial intelligence · Samsung Innovation Campus' },
+        year: '2026',
+        context: {
+          es: 'Colombia Games SAS necesitaba anticipar qué jugadores abandonan su plataforma y cuáles tienen perfil de compra.',
+          en: 'Colombia Games SAS needed to anticipate which players leave its platform and which ones are likely to buy.',
+        },
+        role: {
+          es: 'Lideré un equipo de cinco personas en el proyecto final del curso de IA.',
+          en: 'I led a five-person team in the AI course capstone.',
+        },
+        approach: {
+          es: 'Análisis exploratorio, clasificación de engagement con una red neuronal en Keras, churn con XGBoost y SMOTE, segmentación con K-Means, y modelos servidos por una API en FastAPI con un tablero en Streamlit.',
+          en: 'Exploratory analysis, engagement classification with a Keras neural network, churn with XGBoost and SMOTE, K-Means segmentation, and models served through a FastAPI API with a Streamlit dashboard.',
+        },
+        outcome: {
+          es: 'Prototipo validado en un entorno relevante (TRL 6), con ROC-AUC de 0,95 en churn y pruebas automatizadas de la API, los modelos y la interfaz.',
+          en: 'Prototype validated in a relevant environment (TRL 6), with a 0.95 ROC-AUC on churn and automated tests for the API, models and interface.',
+        },
+        stack: ['Python', 'Keras', 'XGBoost', 'K-Means', 'FastAPI', 'Streamlit'],
+        repoUrl: 'https://github.com/cantor11/colombiaGames-SIC-project',
+      },
+      {
+        id: 'nail-studio',
+        title: {
+          es: 'Nail Studio: gestión para salones de uñas',
+          en: 'Nail Studio: management app for nail salons',
+        },
+        kind: { es: 'Producto full-stack · PWA', en: 'Full-stack product · PWA' },
+        year: '2026',
+        context: {
+          es: 'Salones y manicuristas independientes llevan clientes, citas, insumos y finanzas en herramientas separadas.',
+          en: 'Nail salons and independent technicians keep clients, bookings, supplies and finances in separate tools.',
+        },
+        role: {
+          es: 'Diseñé y desarrollé la aplicación.',
+          en: 'I designed and built the app.',
+        },
+        approach: {
+          es: 'PWA en React y TypeScript con calendario de citas, historial de clientes, catálogo de servicios, inventario y reportes financieros con gráficos.',
+          en: 'React and TypeScript PWA with a booking calendar, client history, service catalog, inventory and financial reports with charts.',
+        },
+        outcome: {
+          es: 'Aplicación responsiva con modo claro y oscuro, publicada en Vercel.',
+          en: 'Responsive app with light and dark modes, live on Vercel.',
+        },
+        stack: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Recharts', 'Framer Motion'],
+        repoUrl: 'https://github.com/cantor11/nailsoft',
+        demoUrl: 'https://nailsoft.vercel.app',
+      },
+      {
+        id: 'alexa-tv-remote',
+        title: {
+          es: 'Control por voz para Google TV con Alexa y MQTT',
+          en: 'Voice remote for Google TV with Alexa and MQTT',
+        },
+        kind: { es: 'IoT y sistemas distribuidos', en: 'IoT and distributed systems' },
+        year: '2026',
+        context: {
+          es: 'Manejar un televisor Google TV desde Alexa sin servidor local y sin costo de infraestructura.',
+          en: 'Control a Google TV from Alexa with no local server and no infrastructure cost.',
+        },
+        role: {
+          es: 'Diseñé la arquitectura y desarrollé la skill y la app del televisor.',
+          en: 'I designed the architecture and built both the skill and the TV app.',
+        },
+        approach: {
+          es: 'Skill de Alexa en Python que publica comandos por MQTT sobre TLS en un broker EMQX serverless, y una app nativa en Kotlin para Android TV que los ejecuta.',
+          en: 'A Python Alexa skill that publishes commands over MQTT with TLS to a serverless EMQX broker, and a native Kotlin Android TV app that runs them.',
+        },
+        outcome: {
+          es: '19 comandos bilingües con protección anti-replay, deduplicación y reconexión exponencial, más pruebas con pytest.',
+          en: '19 bilingual commands with anti-replay protection, deduplication and exponential reconnection, plus pytest tests.',
+        },
+        stack: ['Python', 'Kotlin', 'MQTT', 'EMQX', 'Alexa Skills Kit', 'Android TV'],
+        repoUrl: 'https://github.com/cantor11/alexa-googletv-remote',
+      },
+      {
+        id: 'telenovela-cop',
+        title: {
+          es: 'Planificación de ensayos con programación por restricciones',
+          en: 'Rehearsal scheduling with constraint programming',
+        },
+        kind: { es: 'Optimización · Universidad del Valle', en: 'Optimization · Universidad del Valle' },
+        year: '2026',
+        context: {
+          es: 'Ordenar los ensayos de una telenovela para pagar lo menos posible por el tiempo que los actores esperan en el estudio.',
+          en: 'Order the rehearsals of a soap opera so the least is paid for the time actors wait in the studio.',
+        },
+        role: {
+          es: 'Integrante de un equipo de tres en el curso de Programación por Restricciones.',
+          en: 'Member of a three-person team in the Constraint Programming course.',
+        },
+        approach: {
+          es: 'Modelos en MiniZinc con ruptura de simetrías y restricciones redundantes, resueltos con Gecode y Chuffed, más una interfaz en Python que valida soluciones y dibuja el diagrama de Gantt.',
+          en: 'MiniZinc models with symmetry breaking and redundant constraints, solved with Gecode and Chuffed, plus a Python interface that checks solutions and draws the Gantt chart.',
+        },
+        outcome: {
+          es: 'Soluciones verificadas contra un oráculo exacto independiente (Held-Karp y Branch-and-Bound) en 13 instancias.',
+          en: 'Solutions checked against an independent exact oracle (Held-Karp and Branch-and-Bound) on 13 instances.',
+        },
+        stack: ['MiniZinc', 'Gecode', 'Chuffed', 'Python', 'Tkinter', 'LaTeX'],
+        repoUrl: 'https://github.com/cantor11/proyecto-novelas',
       },
     ],
     focusCameraPosition: [10.5, 2.55, -8.8],
     focusCameraTarget: [10.5, 1.15, -14.5],
+    links: [
+      {
+        label: { es: 'Ver todos los repositorios', en: 'See all repositories' },
+        href: 'https://github.com/cantor11?tab=repositories',
+        external: true,
+        primary: true,
+      },
+    ],
   },
   'contact-terminal': {
     id: 'contact-terminal',
@@ -616,8 +790,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     category: { es: 'Contacto y referencias', en: 'Contact & references' },
     actionLabel: { es: 'Canales y correo', en: 'Contact & email' },
     title: {
-      es: 'Contacto Directo, LinkedIn y Referencias',
-      en: 'Direct Contact, LinkedIn & References',
+      es: 'Contacto directo, LinkedIn y referencias',
+      en: 'Direct contact, LinkedIn and references',
     },
     organization: {
       es: 'Disponible para roles de Software, Datos e IA',
@@ -648,7 +822,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       es: 'Los números telefónicos de contacto directo y verificación de referencias se encuentran en la hoja de vida descargable en PDF.',
       en: 'Direct phone contact and reference phone numbers are included in the downloadable PDF resume.',
     },
-    stack: ['LinkedIn', 'Correo directo', 'GitHub', 'CV PDF'],
+    stack: ['LinkedIn', { es: 'Correo directo', en: 'Direct email' }, 'GitHub', { es: 'CV en PDF', en: 'PDF resume' }],
     sceneContext: {
       es: 'Atril con la hoja de vida sobre su caballete, un tarjetero con las tres referencias profesionales y una baliza con halo giratorio.',
       en: 'Lectern with the resume on its easel, a card holder with the three professional references and a beacon with a spinning halo.',
@@ -661,10 +835,13 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       {
         label: { es: 'Correo', en: 'Email' },
         value: { es: 'junior.cantor11@gmail.com', en: 'junior.cantor11@gmail.com' },
+        href: 'mailto:junior.cantor11@gmail.com',
+        copyable: true,
       },
       {
         label: { es: 'LinkedIn', en: 'LinkedIn' },
         value: { es: '/in/junior-cantor-arevalo', en: '/in/junior-cantor-arevalo' },
+        href: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
       },
     ],
     focusCameraPosition: [-10.5, 2.55, -8.9],

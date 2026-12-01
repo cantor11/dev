@@ -9,11 +9,15 @@ import {
   useState,
 } from 'react';
 import { ArrowLeft, Check, Copy, ExternalLink, FlaskConical, Gamepad2, Mail, MessageSquare, Send, X } from 'lucide-react';
+import { NewTabHint } from '@/components/a11y/NewTabHint';
+import { CaseStudyCard } from '@/components/cases/CaseStudyCard';
 import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import {
   type InteractiveNodeId,
+  type Locale,
   NODE_DETAILS,
   PROFILE,
+  stackLabel,
 } from '@/data/portfolioData';
 import { playSfx } from '@/audio/sfx';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -65,6 +69,40 @@ const SUBJECT_PRESETS = {
 } as const;
 
 type DialogView = 'overview' | 'composer' | 'assistant' | 'lab';
+
+/** Copies a value on an explicit click and confirms it for sighted and screen reader users. */
+function CopyValueButton({ value, label, locale }: { value: string; label: string; locale: Locale }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(false), 2200);
+    return () => window.clearTimeout(id);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard?.writeText(value);
+          setCopied(true);
+        } catch {
+          setCopied(false);
+        }
+      }}
+      aria-label={`${locale === 'es' ? 'Copiar' : 'Copy'} ${label}`}
+      className="studio-press inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] studio-control"
+    >
+      {copied ? (
+        <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" aria-hidden="true" />
+      ) : (
+        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+      <span role="status" className="sr-only">
+        {copied ? (locale === 'es' ? 'Copiado' : 'Copied') : ''}
+      </span>
+    </button>
+  );
+}
 
 export function DetailDialog25D() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -351,19 +389,15 @@ export function DetailDialog25D() {
       cleanSubject,
     )}&body=${encodeURIComponent(formattedBody)}`;
 
-    const plainText = `Para: ${PROFILE.email}\nDe: ${cleanName} <${cleanEmail}>\nAsunto: ${cleanSubject}\n\n${cleanMessage}`;
+    const draftLabels =
+      locale === 'es'
+        ? { to: 'Para', from: 'De', subject: 'Asunto' }
+        : { to: 'To', from: 'From', subject: 'Subject' };
+    const plainText = `${draftLabels.to}: ${PROFILE.email}\n${draftLabels.from}: ${cleanName} <${cleanEmail}>\n${draftLabels.subject}: ${cleanSubject}\n\n${cleanMessage}`;
 
+    // The clipboard is only touched when the visitor asks for it ("Copiar texto")
+    setCopiedFeedback(false);
     setSubmittedDraft({ mailtoHref, plainText });
-
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(plainText);
-        setCopiedFeedback(true);
-        window.setTimeout(() => setCopiedFeedback(false), 2600);
-      }
-    } catch {
-      // Clipboard API may be unavailable in restricted contexts; mailto fallback stays active.
-    }
   };
 
   const handleCopyDraft = async () => {
@@ -401,8 +435,8 @@ export function DetailDialog25D() {
                 <p className="text-xs font-medium text-[var(--accent-primary)]">
                   {isComposerView
                     ? locale === 'es'
-                      ? 'Correo directo · Frontend Mailer'
-                      : 'Direct email · Frontend Mailer'
+                      ? 'Correo directo · Borrador en el navegador'
+                      : 'Direct email · Draft in your browser'
                     : isAssistantView
                       ? locale === 'es'
                         ? 'Asistente · Respuestas predefinidas'
@@ -521,14 +555,12 @@ export function DetailDialog25D() {
                 >
                   <div className="rounded-[6px] border border-[var(--status-ok)] bg-[var(--status-ok-soft)] p-3.5">
                     <p className="text-xs font-semibold text-[var(--text-primary)]">
-                      {locale === 'es'
-                        ? 'Mensaje preparado y copiado al portapapeles'
-                        : 'Message prepared and copied to clipboard'}
+                      {locale === 'es' ? 'Borrador listo' : 'Draft ready'}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
                       {locale === 'es'
-                        ? `El borrador para ${PROFILE.email} está listo. Abre tu cliente de correo o pega el texto directamente.`
-                        : `Your draft for ${PROFILE.email} is ready. Open your mail client or paste the message directly.`}
+                        ? `Ábrelo en tu correo para enviarlo a ${PROFILE.email}, o copia el texto y pégalo donde prefieras.`
+                        : `Open it in your mail app to send it to ${PROFILE.email}, or copy the text and paste it wherever you like.`}
                     </p>
                   </div>
 
@@ -543,9 +575,7 @@ export function DetailDialog25D() {
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
-                        {locale === 'es'
-                          ? 'Abrir en cliente de correo'
-                          : 'Open in email client'}
+                        {locale === 'es' ? 'Abrir en tu correo' : 'Open in your mail app'}
                       </span>
                     </a>
 
@@ -588,6 +618,9 @@ export function DetailDialog25D() {
                   onSubmit={handleComposerSubmit}
                   className="space-y-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
                 >
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {locale === 'es' ? 'Todos los campos son obligatorios.' : 'All fields are required.'}
+                  </p>
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <div>
                       <label
@@ -756,17 +789,15 @@ export function DetailDialog25D() {
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <p className="text-[11px] text-[var(--text-secondary)]">
                       {locale === 'es'
-                        ? 'Prepara el borrador en tu portapapeles y enlaza con tu cliente de correo.'
-                        : 'Prepares the draft in your clipboard and hands off to your mail client.'}
+                        ? 'Nada se envía desde aquí: el borrador se abre en tu correo.'
+                        : 'Nothing is sent from here: the draft opens in your mail app.'}
                     </p>
                     <button
                       type="submit"
                       className="inline-flex items-center gap-1.5 rounded-[6px] px-4 py-2 text-xs font-semibold studio-cta"
                     >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {locale === 'es' ? 'Preparar y enviar correo' : 'Prepare & send email'}
-                      </span>
+                      <span>{locale === 'es' ? 'Preparar borrador' : 'Prepare draft'}</span>
                     </button>
                   </div>
                 </form>
@@ -839,8 +870,23 @@ export function DetailDialog25D() {
                       <dt className="text-xs text-[var(--text-secondary)]">
                         {fact.label[locale]}
                       </dt>
-                      <dd className="font-mono text-xs font-medium text-[var(--text-primary)]">
-                        {fact.value[locale]}
+                      <dd className="flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--text-primary)]">
+                        {fact.href ? (
+                          <a
+                            href={fact.href}
+                            target={fact.href.startsWith('http') ? '_blank' : undefined}
+                            rel={fact.href.startsWith('http') ? 'noreferrer noopener' : undefined}
+                            className="underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]"
+                          >
+                            {fact.value[locale]}
+                            {fact.href.startsWith('http') && <NewTabHint locale={locale} />}
+                          </a>
+                        ) : (
+                          fact.value[locale]
+                        )}
+                        {fact.copyable && (
+                          <CopyValueButton value={fact.value[locale]} label={fact.label[locale]} locale={locale} />
+                        )}
                       </dd>
                     </div>
                   ))}
@@ -928,7 +974,10 @@ export function DetailDialog25D() {
                         >
                           <span>{link.label[locale]}</span>
                           {link.external && (
-                            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                            <>
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              <NewTabHint locale={locale} />
+                            </>
                           )}
                         </a>
                       );
@@ -947,6 +996,7 @@ export function DetailDialog25D() {
               </div>
 
               <div className="space-y-6 p-5 sm:p-6">
+                {detail.highlights[locale].length > 0 && (
                 <div>
                   <h2 className="text-xs font-semibold text-[var(--text-secondary)]">
                     {highlightsHeading}
@@ -971,6 +1021,20 @@ export function DetailDialog25D() {
                     </p>
                   )}
                 </div>
+                )}
+
+                {detail.cases && detail.cases.length > 0 && (
+                  <section aria-labelledby="detail-cases-heading">
+                    <h2 id="detail-cases-heading" className="text-xs font-semibold text-[var(--text-secondary)]">
+                      {highlightsHeading}
+                    </h2>
+                    <ol className="mt-3 space-y-3">
+                      {detail.cases.map((study, idx) => (
+                        <CaseStudyCard key={study.id} study={study} index={idx} locale={locale} />
+                      ))}
+                    </ol>
+                  </section>
+                )}
 
                 {/* The contact card lists its channels as links already */}
                 {detail.id !== 'contact-terminal' && (
@@ -981,10 +1045,10 @@ export function DetailDialog25D() {
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {detail.stack.map((tech) => (
                       <span
-                        key={tech}
+                        key={stackLabel(tech, 'en')}
                         className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)]"
                       >
-                        {tech}
+                        {stackLabel(tech, locale)}
                       </span>
                     ))}
                   </div>

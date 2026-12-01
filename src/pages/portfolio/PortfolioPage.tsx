@@ -27,11 +27,12 @@ export function PortfolioPage() {
   }, [prefersReducedMotion, setAmbientMotion]);
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-[var(--bg-stage)] select-none">
+    <div className="relative h-dvh w-screen overflow-hidden bg-[var(--bg-stage)]">
       <TopNavHUD />
 
+      {/* Only the stage blocks text selection (drag to orbit); cards and HUD stay copyable */}
       <main
-        className="h-full w-full"
+        className="h-full w-full select-none"
         aria-label={
           locale === 'es'
             ? 'Escenario 3D interactivo del portafolio de Junior Cantor'

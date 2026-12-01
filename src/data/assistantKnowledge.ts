@@ -92,6 +92,15 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     actions: [],
   },
   {
+    id: 'projects',
+    question: { es: '¿Qué proyectos ha construido?', en: 'What projects has he built?' },
+    answer: {
+      es: 'Además de este portafolio, cinco proyectos con código público: un ETL incremental de SQL Server a un data mart en PostgreSQL, PredictivePlayer (modelos de churn y engagement servidos con FastAPI para Colombia Games, como líder del equipo), Nail Studio (una PWA de gestión en React), un control por voz para Google TV con Alexa y MQTT, y un modelo de optimización en MiniZinc.',
+      en: 'Besides this portfolio, five projects with public code: an incremental ETL from SQL Server into a PostgreSQL data mart, PredictivePlayer (churn and engagement models served with FastAPI for Colombia Games, as team lead), Nail Studio (a React management PWA), a Google TV voice remote with Alexa and MQTT, and a MiniZinc optimization model.',
+    },
+    actions: [{ kind: 'station', station: 'proyectos' }, { kind: 'github' }],
+  },
+  {
     id: 'this-site',
     question: { es: '¿Cómo se construyó este portafolio?', en: 'How was this portfolio built?' },
     answer: {
