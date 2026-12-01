@@ -16,7 +16,11 @@ import {
   PROFILE,
 } from '@/data/portfolioData';
 import { playSfx } from '@/audio/sfx';
+import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { apertureOrigin, insetFrom, recordPointer } from '@/utils/aperture';
+
+const APERTURE_MS = 460;
 
 // WebGPU + TSL lab: three/webgpu is only downloaded when the visitor opens it
 const TslLab = lazy(() => import('@/pages/portfolio/lab/TslLab'));
@@ -203,7 +207,20 @@ export function DetailDialog25D() {
       setView(selectedNodeId === 'contact-terminal' ? initialModalView : 'overview');
 
       if (!dialog.open) {
+        // Aperture: the card grows from the control (or 3D point) that opened it
+        const origin = readPrefersReducedMotion() ? null : apertureOrigin(document.activeElement);
+        if (origin) dialog.dataset.aperture = 'true';
         dialog.showModal();
+        if (origin) {
+          const box = dialog.getBoundingClientRect();
+          dialog.animate(
+            [
+              { clipPath: insetFrom(box, origin), opacity: 0.35 },
+              { clipPath: 'inset(0px 0px 0px 0px round 6px)', opacity: 1 },
+            ],
+            { duration: APERTURE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+          );
+        }
         playSfx('open');
       }
     } else if (dialog.open && !isClosingRef.current) {
@@ -219,11 +236,18 @@ export function DetailDialog25D() {
     }
   }, [isComposerView]);
 
+  // 3D clicks focus nothing, so the aperture grows from the last pointer press
+  useEffect(() => {
+    window.addEventListener('pointerdown', recordPointer, true);
+    return () => window.removeEventListener('pointerdown', recordPointer, true);
+  }, []);
+
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     const onClose = () => {
+      delete dialog.dataset.aperture;
       isClosingRef.current = false;
       delete dialog.dataset.closing;
       dialog.returnValue = '';

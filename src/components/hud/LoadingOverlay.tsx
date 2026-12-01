@@ -3,7 +3,8 @@ import { useProgress } from '@react-three/drei';
 import { LoaderPanel } from '@/components/hud/LoaderPanel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
-const EXIT_MS = 440;
+/** Six blinds staggered 55 ms apart, each closing in 480 ms. */
+const EXIT_MS = 900;
 
 export function LoadingOverlay() {
   const { active, progress, loaded, total } = useProgress();
