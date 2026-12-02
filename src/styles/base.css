@@ -67,9 +67,16 @@ body,
   font-family: var(--font-sans);
 }
 
+::selection {
+  background-color: color-mix(in srgb, var(--accent-primary) 26%, transparent);
+  color: var(--text-primary);
+}
+
 /* Native interactive affordance across the application */
 :where(button, a[href], summary, select, label[for], [role='button'], [role='tab'], [role='switch']):not(:disabled):not([aria-disabled='true']) {
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 :where(button, input, select, textarea):disabled,

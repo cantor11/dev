@@ -30,6 +30,7 @@ import {
 } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { scrollWithin } from '@/utils/documentScroll';
+import { inertWhen } from '@/utils/inert';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { reloadInto3d } from '@/utils/recovery';
 import { detectWebGLSupport } from '@/utils/webglSupport';
@@ -47,6 +48,18 @@ import { ClassicTerminal } from '@/pages/classic/ClassicTerminal';
 import { ContactForm } from '@/pages/classic/ContactForm';
 import { WorkTogether } from '@/pages/classic/WorkTogether';
 
+type ProjectDomain = 'all' | 'data' | 'software' | 'optimization';
+
+const PROJECT_DOMAIN: Record<string, Exclude<ProjectDomain, 'all'>> = {
+  'adventure-works-etl': 'data',
+  'predictive-player': 'data',
+  'nail-studio': 'software',
+  'alexa-tv-remote': 'software',
+  'telenovela-cop': 'optimization',
+};
+
+const DOMAIN_ORDER: readonly ProjectDomain[] = ['all', 'data', 'software', 'optimization'];
+
 /** One-page HTML portfolio backed by the same data modules as the 3D scene. */
 export function ClassicPage() {
   const locale = usePortfolioStore((s) => s.locale);
@@ -59,6 +72,10 @@ export function ClassicPage() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusTimerRef = useRef<number | null>(null);
   const [active, setActive] = useState<ClassicSectionId>('sobre-mi');
+  const [domain, setDomain] = useState<ProjectDomain>('all');
+  const [hasFiltered, setHasFiltered] = useState(false);
+  const [showTop, setShowTop] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(
     () => () => {
@@ -75,13 +92,14 @@ export function ClassicPage() {
   const experience = [NODE_DETAILS['uplanner-rack'], NODE_DETAILS['gss-mobile']];
   const site = NODE_DETAILS['projects-web3d'];
   const cases = NODE_DETAILS['projects-data'].cases ?? [];
+  const visibleCases = domain === 'all' ? cases : cases.filter((study) => PROJECT_DOMAIN[study.id] === domain);
   const education = NODE_DETAILS['certifications-totem'].highlights[locale].map(splitDotEntry);
   const references = NODE_DETAILS['contact-terminal'].highlights[locale].map(splitDotEntry);
-  const stats = [
-    { value: String(experience.length), label: t.stats.experience },
-    { value: String(cases.length + 1), label: t.stats.projects },
-    { value: String(education.length), label: t.stats.education },
-    { value: 'B2', label: t.stats.english },
+  const stats: { value: string; label: string; target: ClassicSectionId }[] = [
+    { value: String(experience.length), label: t.stats.experience, target: 'experiencia' },
+    { value: String(cases.length + 1), label: t.stats.projects, target: 'proyectos' },
+    { value: String(education.length), label: t.stats.education, target: 'formacion' },
+    { value: 'B2', label: t.stats.english, target: 'sobre-mi' },
   ];
   const linkedinHandle = new URL(PROFILE.linkedinUrl).pathname.replace(/\/$/, '');
   const githubHandle = new URL(PROFILE.githubUrl).pathname.replace(/\/$/, '');
@@ -155,6 +173,7 @@ export function ClassicPage() {
         if (el && el.getBoundingClientRect().top <= line) current = section.id;
       }
       setActive(current);
+      setShowTop(root.scrollTop > 560);
       const max = root.scrollHeight - root.clientHeight;
       if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? root.scrollTop / max : 0})`;
     };
@@ -221,6 +240,7 @@ export function ClassicPage() {
           >
             <span
               aria-hidden="true"
+              translate="no"
               className="shrink-0 font-display text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
             >
               JC
@@ -337,14 +357,19 @@ export function ClassicPage() {
             <ClassicTerminal locale={locale} canTry3d={canTry3d} />
           </div>
 
-          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-4 lg:col-span-12">
+          <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-4 lg:col-span-12">
             {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col-reverse bg-[var(--bg-surface)] px-5 py-4">
-                <dt className="mt-1 text-xs text-[var(--text-secondary)]">{stat.label}</dt>
-                <dd className="font-display text-3xl font-medium sm:text-4xl">{stat.value}</dd>
-              </div>
+              <li key={stat.label} className="flex">
+                <a
+                  href={`#${sectionDomId(stat.target)}`}
+                  className="classic-stat-link w-full px-5 py-4"
+                >
+                  <span className="mt-1 text-xs text-[var(--text-secondary)]">{stat.label}</span>
+                  <span className="font-display text-3xl font-medium tabular-nums sm:text-4xl">{stat.value}</span>
+                </a>
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
 
         <section id={sectionDomId('sobre-mi')} aria-labelledby="clasica-sobre-mi-title" className="classic-section">
@@ -469,9 +494,34 @@ export function ClassicPage() {
             </div>
           </article>
 
+          <div
+            role="group"
+            aria-label={t.filterLabel}
+            className="mb-5 flex flex-wrap items-center gap-2"
+          >
+            {DOMAIN_ORDER.map((id) => {
+              const count = id === 'all' ? cases.length : cases.filter((study) => PROJECT_DOMAIN[study.id] === id).length;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={domain === id}
+                  onClick={() => {
+                    setHasFiltered(true);
+                    setDomain(id);
+                  }}
+                  className="classic-filter studio-press"
+                >
+                  <span>{t.filters[id]}</span>
+                  <span className="classic-filter__count tabular-nums">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="grid gap-6 md:grid-cols-2">
-            {cases.map((study) => (
-              <ProjectCard key={study.id} study={study} locale={locale} />
+            {visibleCases.map((study) => (
+              <ProjectCard key={study.id} study={study} locale={locale} shown={hasFiltered} />
             ))}
           </div>
 
@@ -509,7 +559,7 @@ export function ClassicPage() {
           <ol className="grid gap-3 md:grid-cols-2">
             {education.map((entry, idx) => (
               <li key={entry.rest} className="classic-card reveal flex gap-4 p-4">
-                <span className="font-mono text-sm text-[var(--accent-primary)]">{entry.lead}</span>
+                <span className="font-mono text-sm tabular-nums text-[var(--accent-primary)]">{entry.lead}</span>
                 <span className="flex items-start gap-2 text-sm leading-relaxed">
                   {idx === 0 ? (
                     <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
@@ -535,49 +585,51 @@ export function ClassicPage() {
             <div className="classic-card reveal flex flex-col p-5 sm:p-6">
               <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.info}</h3>
               <dl className="mb-5 mt-3 divide-y divide-[var(--border-subtle)]">
-                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                    <Mail className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                    {t.email}
-                  </dt>
-                  <dd className="flex items-center gap-1.5 text-sm">
-                    <a href={`mailto:${PROFILE.email}`} className="landing-text-link inline-flex items-center">
-                      {PROFILE.email}
-                    </a>
-                    <CopyValueButton value={PROFILE.email} label={t.email.toLowerCase()} locale={locale} />
-                  </dd>
-                </div>
-                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                    <Linkedin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                    LinkedIn
-                  </dt>
-                  <dd className="text-sm">
-                    <ExternalLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link inline-flex items-center">
-                      {linkedinHandle}
-                    </ExternalLink>
-                  </dd>
-                </div>
-                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                    <Github className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                    GitHub
-                  </dt>
-                  <dd className="text-sm">
-                    <ExternalLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link inline-flex items-center">
-                      {githubHandle}
-                    </ExternalLink>
-                  </dd>
-                </div>
-                <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
-                  <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                    <MapPin className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                    {t.location}
-                  </dt>
-                  <dd className="text-sm">
-                    {PROFILE.location}, {t.modalityValue}
-                  </dd>
-                </div>
+                {[
+                  {
+                    Icon: Mail,
+                    label: t.email,
+                    value: (
+                      <>
+                        <a href={`mailto:${PROFILE.email}`} translate="no" className="landing-text-link inline-flex items-center">
+                          {PROFILE.email}
+                        </a>
+                        <CopyValueButton value={PROFILE.email} label={t.email.toLowerCase()} locale={locale} />
+                      </>
+                    ),
+                  },
+                  {
+                    Icon: Linkedin,
+                    label: 'LinkedIn',
+                    value: (
+                      <ExternalLink href={PROFILE.linkedinUrl} locale={locale} translate="no" className="landing-text-link inline-flex items-center">
+                        {linkedinHandle}
+                      </ExternalLink>
+                    ),
+                  },
+                  {
+                    Icon: Github,
+                    label: 'GitHub',
+                    value: (
+                      <ExternalLink href={PROFILE.githubUrl} locale={locale} translate="no" className="landing-text-link inline-flex items-center">
+                        {githubHandle}
+                      </ExternalLink>
+                    ),
+                  },
+                  {
+                    Icon: MapPin,
+                    label: t.location,
+                    value: `${PROFILE.location}, ${t.modalityValue}`,
+                  },
+                ].map(({ Icon, label, value }) => (
+                  <div key={label} className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
+                    <dt className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                      <Icon className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                      {label}
+                    </dt>
+                    <dd className="flex items-center gap-1.5 text-sm">{value}</dd>
+                  </div>
+                ))}
               </dl>
               <button
                 type="button"
@@ -637,8 +689,21 @@ export function ClassicPage() {
         </div>
       </footer>
 
+      <button
+        type="button"
+        onClick={() => scrollerRef.current?.scrollTo({ top: 0, behavior: readPrefersReducedMotion() ? 'auto' : 'smooth' })}
+        aria-label={t.backToTop}
+        title={t.backToTop}
+        data-visible={showTop && !chatOpen ? 'true' : 'false'}
+        className="classic-top-btn studio-control studio-press"
+        {...inertWhen(!showTop || chatOpen)}
+      >
+        <ArrowRight className="h-4 w-4 -rotate-90 text-[var(--accent-primary)]" aria-hidden="true" />
+      </button>
+
       <ChatLauncher
         locale={locale}
+        onOpenChange={setChatOpen}
         onSection={(station: StationId) => scrollToSection(station)}
         onCompose={() => {
           scrollToId('contacto-formulario');

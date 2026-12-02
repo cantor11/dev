@@ -19,7 +19,7 @@ export function SectionHeading({
 }) {
   return (
     <header className="reveal mb-10 max-w-2xl">
-      <p className="font-mono text-xs text-[var(--accent-primary)]">0{index}</p>
+      <p className="font-mono text-xs tabular-nums text-[var(--accent-primary)]">0{index}</p>
       <h2 id={`${sectionDomId(id)}-title`} className="mt-1 font-display text-4xl font-medium tracking-tight sm:text-5xl">
         {title}
       </h2>
@@ -30,7 +30,7 @@ export function SectionHeading({
 
 export function Chips({ items, label }: { items: string[]; label: string }) {
   return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={label}>
+    <ul translate="no" className="flex flex-wrap gap-1.5" aria-label={label}>
       {items.map((item) => (
         <li
           key={item}
@@ -43,10 +43,14 @@ export function Chips({ items, label }: { items: string[]; label: string }) {
   );
 }
 
-export function ProjectCard({ study, locale }: { study: CaseStudy; locale: Locale }) {
+export function ProjectCard({ study, locale, shown }: { study: CaseStudy; locale: Locale; shown?: boolean }) {
   const t = CLASSIC_COPY[locale];
   return (
-    <article aria-labelledby={`proj-${study.id}`} className="classic-card reveal flex flex-col p-5 sm:p-6">
+    <article
+      aria-labelledby={`proj-${study.id}`}
+      data-shown={shown ? 'true' : undefined}
+      className="classic-card reveal flex flex-col p-5 sm:p-6"
+    >
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
         <span className="text-[var(--accent-primary)]">{study.kind[locale]}</span>
         <span aria-hidden="true">·</span>

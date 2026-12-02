@@ -145,4 +145,38 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(localStorage.getItem('jc-portfolio-motion')).toBe('off');
     localStorage.removeItem('jc-portfolio-motion');
   });
+
+  it('filters project case studies by domain and restores all projects', () => {
+    render(<ClassicPage />);
+    const group = screen.getByRole('group', { name: 'Filtrar proyectos por dominio' });
+    const dataBtn = within(group).getByRole('button', { name: /Datos e IA/ });
+    fireEvent.click(dataBtn);
+    expect(dataBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('article', { name: /Data mart de ventas/ })).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: /Nail Studio/ })).toBeNull();
+
+    const allBtn = within(group).getByRole('button', { name: /Todos/ });
+    fireEvent.click(allBtn);
+    expect(allBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('article', { name: /Nail Studio/ })).toBeInTheDocument();
+  });
+
+  it('syncs theme-color meta and live terminal locale on theme and language toggles', () => {
+    localStorage.setItem('jc-portfolio-motion', 'off');
+    render(<ClassicPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar a tema claro' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.querySelector('meta[name="theme-color"][data-dynamic]')?.getAttribute('content')).toBe('#eae5da');
+
+    fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma a inglés/ }));
+    expect(document.documentElement.lang).toBe('en');
+    const log = screen.getByRole('log', { name: /junior@portfolio/ });
+    expect(log.textContent).toContain('Spanish native, English B2');
+    expect(log.textContent).not.toContain('Español nativo');
+
+    // Restore defaults for sibling tests
+    usePortfolioStore.getState().setTheme('dark');
+    usePortfolioStore.getState().setLocale('es');
+    localStorage.removeItem('jc-portfolio-motion');
+  });
 });

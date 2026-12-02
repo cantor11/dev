@@ -33,6 +33,8 @@ interface ChatLauncherProps {
   onSection: (station: StationId) => void;
   /** Takes the visitor to the contact form. */
   onCompose: () => void;
+  /** Notifies the host page when the panel opens or closes (hides overlapping corner buttons). */
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -41,11 +43,15 @@ interface ChatLauncherProps {
  * dismiss it and focus returns to the launcher; "go to" answers scroll the
  * page instead of flying a camera.
  */
-export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps) {
+export function ChatLauncher({ locale, onSection, onCompose, onOpenChange }: ChatLauncherProps) {
   const t = COPY[locale];
   const [open, setOpen] = useState(false);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
 
   const close = (returnFocus = true) => {
     setOpen(false);

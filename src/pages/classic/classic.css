@@ -4,6 +4,40 @@
 .classic {
   scroll-padding-block-start: calc(var(--classic-header, 112px) + 8px);
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-control) transparent;
+}
+
+.classic::-webkit-scrollbar,
+.classic-terminal__log::-webkit-scrollbar,
+.classic-chat [role='log']::-webkit-scrollbar,
+.classic-chat__body > section > :last-child::-webkit-scrollbar {
+  inline-size: 8px;
+  block-size: 8px;
+}
+
+.classic::-webkit-scrollbar-track,
+.classic-terminal__log::-webkit-scrollbar-track,
+.classic-chat [role='log']::-webkit-scrollbar-track,
+.classic-chat__body > section > :last-child::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.classic::-webkit-scrollbar-thumb,
+.classic-terminal__log::-webkit-scrollbar-thumb,
+.classic-chat [role='log']::-webkit-scrollbar-thumb,
+.classic-chat__body > section > :last-child::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  background-color: var(--border-control);
+}
+
+.classic::-webkit-scrollbar-thumb:hover,
+.classic-terminal__log::-webkit-scrollbar-thumb:hover,
+.classic-chat [role='log']::-webkit-scrollbar-thumb:hover,
+.classic-chat__body > section > :last-child::-webkit-scrollbar-thumb:hover {
+  background-color: var(--accent-primary);
 }
 
 .classic-section {
@@ -189,6 +223,7 @@
   font-size: 12.5px;
   line-height: 1.6;
   scrollbar-width: thin;
+  scrollbar-color: #3b3731 transparent;
 }
 
 .classic-terminal__line {
@@ -261,19 +296,19 @@
 .classic-terminal__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 10px 14px 12px;
+  gap: 5px;
+  padding: 10px 12px 12px;
   border-top: 1px solid #2a2722;
   background: #161513;
 }
 
 .classic-terminal__chips button {
   min-block-size: 28px;
-  padding: 2px 10px;
+  padding: 2px 9px;
   border: 1px solid #3b3731;
   border-radius: 999px;
   color: #d8d2c6;
-  font-size: 12px;
+  font-size: 11.5px;
   transition: border-color 160ms ease, color 160ms ease;
 }
 
@@ -457,6 +492,7 @@
 .worktogether[data-scrolly='off'] .worktogether__copy {
   position: relative;
   inset: auto;
+  align-self: center;
   margin: 0;
   opacity: 1;
   transform: none;
@@ -546,14 +582,114 @@
   flex: 1;
   max-block-size: none;
   min-block-size: 120px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-control) transparent;
 }
 
 .classic-chat__body > section > :last-child {
-  max-block-size: 42%;
+  max-block-size: 46%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2px 4px 4px 2px;
-  margin: -2px -4px -4px -2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-control) transparent;
+  border-top: 1px solid var(--border-subtle);
+  padding: 10px 4px 4px 0;
+  margin: 0;
+}
+
+/* Interactive Hero KPI jump links */
+.classic-stat-link {
+  display: flex;
+  flex-direction: column-reverse;
+  background: var(--bg-surface);
+  transition: background-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .classic-stat-link:hover {
+    background: var(--bg-surface-elevated);
+  }
+}
+
+/* Project domain filter pills */
+.classic-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.classic-filter:hover {
+  border-color: var(--border-control);
+  color: var(--text-primary);
+}
+
+.classic-filter[aria-pressed='true'] {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.classic-filter__count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.classic-filter[aria-pressed='true'] .classic-filter__count {
+  color: var(--accent-primary);
+}
+
+/* Floating Back-to-Top pill stacked cleanly above the assistant launcher */
+.classic-top-btn {
+  position: fixed;
+  inset-inline-end: calc(var(--classic-sbw, 0px) + max(1.25rem, env(safe-area-inset-right)));
+  inset-block-end: calc(max(1.25rem, env(safe-area-inset-bottom)) + 56px);
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 999px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition:
+    opacity 180ms ease,
+    transform 200ms var(--ease-out-strong),
+    visibility 0s linear 200ms,
+    border-color 180ms ease;
+}
+
+.classic-top-btn[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 180ms ease,
+    transform 200ms var(--ease-out-strong),
+    border-color 180ms ease;
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .classic-top-btn {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}
+
+:root[data-motion='reduced'] .classic-top-btn {
+  transform: none;
+  transition: opacity 140ms ease;
 }
 
 /* Contact form topics */

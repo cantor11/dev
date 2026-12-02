@@ -75,7 +75,7 @@ export function BottomTelemetryHUD() {
               tabIndex={-1}
               className="truncate text-sm font-medium text-[var(--text-primary)] outline-none"
             >
-              <span className="mr-2 font-mono text-xs text-[var(--accent-primary)]">
+              <span className="mr-2 font-mono text-xs tabular-nums text-[var(--accent-primary)]">
                 0{station.index} / 05
               </span>
               <ScrambleText text={station.shortLabel[locale]} animateOnMount />

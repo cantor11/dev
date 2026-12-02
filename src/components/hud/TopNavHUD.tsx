@@ -154,7 +154,7 @@ export function TopNavHUD() {
                 className="flex w-full items-center justify-between gap-2 rounded-[4px] px-1 py-1 text-left text-xs font-medium text-[var(--text-primary)]"
               >
                 <span className="flex min-w-0 items-baseline gap-2">
-                  <span className="font-mono text-[11px] text-[var(--accent-primary)]">
+                  <span className="font-mono text-[11px] tabular-nums text-[var(--accent-primary)]">
                     0{activeStation.index} / 05
                   </span>
                   <span className="truncate font-semibold">{activeStation.label[locale]}</span>

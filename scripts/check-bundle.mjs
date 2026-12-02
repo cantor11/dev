@@ -25,9 +25,9 @@ const BUDGET_KB = {
   'react-vendor.js': 52,
   'vite-runtime.js': 3,
   'PortfolioPage.js': 56,
-  // One-page portfolio with console, scrollytelling and contact form (2026-12-01);
+  // One-page portfolio with console, project domain filter, scrollytelling and contact form (2026-12-02);
   // the assistant is its own lazy chunk and its styles ship as ClassicPage.css
-  'ClassicPage.js': 15,
+  'ClassicPage.js': 17,
   'ClassicPage.css': 4,
   'AssistantPanel.js': 8,
   'gsap-motion.js': 30,
