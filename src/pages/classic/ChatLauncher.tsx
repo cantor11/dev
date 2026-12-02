@@ -88,7 +88,7 @@ export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps
         {...inertWhen(!open)}
       >
         {/* A div, not <header>: outside <main> a header would read as a second page banner */}
-        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
           <div>
             <h2 id="classic-chat-title" className="flex items-center gap-2 text-sm font-semibold">
               <span aria-hidden="true" className="classic-status-dot" />
@@ -133,7 +133,7 @@ export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps
         aria-label={t.open}
         className="classic-chat-launcher studio-cta studio-press"
       >
-        <MessageSquare className="h-5 w-5" aria-hidden="true" />
+        <MessageSquare className="shrink-0" aria-hidden="true" />
         <span className="hidden sm:inline">{t.short}</span>
       </button>
     </>

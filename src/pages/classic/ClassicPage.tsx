@@ -97,6 +97,24 @@ export function ClassicPage() {
     headingRef.current?.focus({ preventScroll: true });
   }, [classicBootActive]);
 
+  // Keep fixed corner controls (assistant) clear of the scroller's vertical scrollbar
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    const syncScrollbarWidth = () => {
+      const sbw = Math.max(0, root.offsetWidth - root.clientWidth);
+      root.style.setProperty('--classic-sbw', `${sbw}px`);
+    };
+    syncScrollbarWidth();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', syncScrollbarWidth, { passive: true });
+      return () => window.removeEventListener('resize', syncScrollbarWidth);
+    }
+    const ro = new ResizeObserver(syncScrollbarWidth);
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, []);
+
   // The nav follows the section in view, and blocks reveal quietly as they arrive
   useEffect(() => {
     const root = scrollerRef.current;
