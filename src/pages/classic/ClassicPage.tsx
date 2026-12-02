@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import '@/pages/classic/classic.css';
 import {
   ArrowRight,
-  ArrowUpRight,
   Award,
   Box,
   Briefcase,
@@ -23,246 +22,32 @@ import { ExternalLink } from '@/components/ui/ExternalLink';
 import { LocaleToggle, MotionToggle, ThemeToggle } from '@/components/ui/PageToggles';
 import { SetupIllustration } from '@/components/ui/SetupIllustration';
 import {
-  type CaseStudy,
-  type Locale,
   type StationId,
   NODE_DETAILS,
   PROFILE,
   SKILL_GROUPS,
   stackLabel,
 } from '@/data/portfolioData';
-import { type ClassicNotice, usePortfolioStore } from '@/stores/usePortfolioStore';
+import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { scrollWithin } from '@/utils/documentScroll';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { reloadInto3d } from '@/utils/recovery';
 import { detectWebGLSupport } from '@/utils/webglSupport';
 import { ChatLauncher } from '@/pages/classic/ChatLauncher';
+import {
+  CLASSIC_COPY,
+  CLASSIC_NOTICES,
+  CLASSIC_SECTIONS,
+  type ClassicSectionId,
+  sectionDomId,
+  splitDotEntry,
+} from '@/pages/classic/classicCopy';
+import { Chips, ProjectCard, SectionHeading, SMALL_BUTTON } from '@/pages/classic/ClassicPrimitives';
 import { ClassicTerminal } from '@/pages/classic/ClassicTerminal';
 import { ContactForm } from '@/pages/classic/ContactForm';
 import { WorkTogether } from '@/pages/classic/WorkTogether';
 
-type SectionId = 'sobre-mi' | 'experiencia' | 'proyectos' | 'habilidades' | 'formacion' | 'contacto';
-
-const SECTIONS: { id: SectionId; label: Record<Locale, string> }[] = [
-  { id: 'sobre-mi', label: { es: 'Sobre mí', en: 'About' } },
-  { id: 'experiencia', label: { es: 'Experiencia', en: 'Experience' } },
-  { id: 'proyectos', label: { es: 'Proyectos', en: 'Projects' } },
-  { id: 'habilidades', label: { es: 'Habilidades', en: 'Skills' } },
-  { id: 'formacion', label: { es: 'Formación', en: 'Education' } },
-  { id: 'contacto', label: { es: 'Contacto', en: 'Contact' } },
-];
-
-const COPY = {
-  es: {
-    skip: 'Saltar al contenido',
-    nav: 'Secciones',
-    home: 'Portada',
-    open3d: 'Ver en 3D',
-    resume: 'Hoja de vida',
-    status: 'Noveno semestre aprobado · Software, datos y agentes de IA',
-    hello: 'Hola, soy',
-    viewProjects: 'Ver proyectos',
-    downloadCv: 'Descargar hoja de vida',
-    stats: {
-      experience: 'experiencias profesionales',
-      projects: 'proyectos con código público',
-      education: 'formaciones entre 2021 y 2026',
-      english: 'nivel de inglés',
-    },
-    aboutTitle: 'Sobre mí',
-    aboutLead: 'Ingeniería de Sistemas con foco en software, datos e inteligencia artificial.',
-    linesTitle: 'Líneas de trabajo',
-    expTitle: 'Experiencia',
-    expLead: 'Prácticas y servicios profesionales, del pipeline de datos a la app móvil.',
-    projectsTitle: 'Proyectos',
-    projectsLead: 'Casos con código abierto: problema, rol, qué construí y resultado.',
-    featured: 'Proyecto destacado',
-    thisSite: 'Este portafolio',
-    role: 'Rol',
-    built: 'Qué construí',
-    result: 'Resultado',
-    repo: 'Código',
-    demo: 'Demo',
-    moreRepos: 'Más repositorios en GitHub',
-    skillsTitle: 'Habilidades',
-    skillsLead: 'Las herramientas que nombra la hoja de vida, agrupadas por dominio.',
-    eduTitle: 'Formación',
-    eduLead: 'Universidad, bootcamps y certificaciones, del más reciente al más antiguo.',
-    subject: 'Contacto desde tu portafolio',
-    info: 'Información',
-    email: 'Correo',
-    location: 'Ubicación',
-    modalityValue: 'remoto o híbrido',
-    references: 'Referencias profesionales',
-    referencesNote: 'Sus teléfonos están en la hoja de vida en PDF.',
-    footer: 'Versión sin 3D del portafolio; la misma información vive en el recorrido 3D.',
-    code: 'Código del sitio',
-    technologies: 'Tecnologías',
-  },
-  en: {
-    skip: 'Skip to content',
-    nav: 'Sections',
-    home: 'Cover',
-    open3d: 'View in 3D',
-    resume: 'Resume',
-    status: '9th semester completed · Software, data and AI agents',
-    hello: "Hi, I'm",
-    viewProjects: 'View projects',
-    downloadCv: 'Download resume',
-    stats: {
-      experience: 'professional roles',
-      projects: 'projects with public code',
-      education: 'programs from 2021 to 2026',
-      english: 'English level',
-    },
-    aboutTitle: 'About',
-    aboutLead: 'Systems Engineering focused on software, data and artificial intelligence.',
-    linesTitle: 'Lines of work',
-    expTitle: 'Experience',
-    expLead: 'Internship and professional services, from data pipelines to a mobile app.',
-    projectsTitle: 'Projects',
-    projectsLead: 'Open-source cases: problem, role, what I built and the result.',
-    featured: 'Featured project',
-    thisSite: 'This portfolio',
-    role: 'Role',
-    built: 'What I built',
-    result: 'Result',
-    repo: 'Code',
-    demo: 'Demo',
-    moreRepos: 'More repositories on GitHub',
-    skillsTitle: 'Skills',
-    skillsLead: 'The tools named in the resume, grouped by domain.',
-    eduTitle: 'Education',
-    eduLead: 'University, bootcamps and certifications, newest first.',
-    subject: 'Contact from your portfolio',
-    info: 'Information',
-    email: 'Email',
-    location: 'Location',
-    modalityValue: 'remote or hybrid',
-    references: 'Professional references',
-    referencesNote: 'Their phone numbers are in the PDF resume.',
-    footer: 'Version without 3D of the portfolio; the same information lives in the 3D tour.',
-    code: 'Site source code',
-    technologies: 'Technologies',
-  },
-} as const;
-
-const NOTICES: Record<Exclude<ClassicNotice, 'none'>, { text: Record<Locale, string>; action?: Record<Locale, string> }> = {
-  'no-webgl': {
-    text: {
-      es: 'Este navegador no ofrece WebGL2, por eso se abrió la versión sin 3D. El contenido es el mismo.',
-      en: 'This browser does not offer WebGL2, so the version without 3D opened instead. The content is the same.',
-    },
-  },
-  software: {
-    text: {
-      es: 'Este equipo dibujaría la escena 3D sin aceleración gráfica y se sentiría lenta, por eso se abrió la versión sin 3D.',
-      en: 'This device would draw the 3D scene without graphics acceleration and it would feel slow, so the version without 3D opened instead.',
-    },
-    action: { es: 'Abrir el 3D de todos modos', en: 'Open the 3D view anyway' },
-  },
-  'scene-error': {
-    text: {
-      es: 'La escena 3D no pudo cargar. Aquí está todo el contenido.',
-      en: 'The 3D scene could not load. All the content is here.',
-    },
-    action: { es: 'Intentar el 3D de nuevo', en: 'Try the 3D view again' },
-  },
-};
-
-const sectionDomId = (id: SectionId) => `clasica-${id}`;
-
-/** Splits "lead · rest." entries (education years and references) cleanly. */
-function splitDotEntry(entry: string): { lead: string; rest: string } {
-  const [lead, ...parts] = entry.split(' · ');
-  return { lead, rest: parts.join(' · ').replace(/\.$/, '') };
-}
-
-function SectionHeading({ id, index, title, lead }: { id: SectionId; index: number; title: string; lead: string }) {
-  return (
-    <header className="reveal mb-10 max-w-2xl">
-      <p className="font-mono text-xs text-[var(--accent-primary)]">0{index}</p>
-      <h2 id={`${sectionDomId(id)}-title`} className="mt-1 font-display text-4xl font-medium tracking-tight sm:text-5xl">
-        {title}
-      </h2>
-      <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{lead}</p>
-    </header>
-  );
-}
-
-function Chips({ items, label }: { items: string[]; label: string }) {
-  return (
-    <ul className="flex flex-wrap gap-1.5" aria-label={label}>
-      {items.map((item) => (
-        <li
-          key={item}
-          className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-primary)]"
-        >
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-const SMALL_BUTTON = 'studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium';
-
-function ProjectCard({ study, locale }: { study: CaseStudy; locale: Locale }) {
-  const t = COPY[locale];
-  return (
-    <article aria-labelledby={`proj-${study.id}`} className="classic-card reveal flex flex-col p-5 sm:p-6">
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
-        <span className="text-[var(--accent-primary)]">{study.kind[locale]}</span>
-        <span aria-hidden="true">·</span>
-        <span>{study.year}</span>
-      </p>
-      <h3 id={`proj-${study.id}`} className="mt-2 font-display text-2xl font-medium leading-snug">
-        {study.title[locale]}
-      </h3>
-      <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">{study.context[locale]}</p>
-      <dl className="mt-4 space-y-3 text-sm leading-relaxed">
-        <div>
-          <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{t.role}</dt>
-          <dd className="mt-0.5">{study.role[locale]}</dd>
-        </div>
-        <div>
-          <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{t.built}</dt>
-          <dd className="mt-0.5">{study.approach[locale]}</dd>
-        </div>
-        <div className="classic-result">
-          <dt className="font-mono text-[11px] text-[var(--accent-primary)]">{t.result}</dt>
-          <dd className="mt-0.5">{study.outcome[locale]}</dd>
-        </div>
-      </dl>
-      <div className="mt-5">
-        <Chips items={study.stack} label={t.technologies} />
-      </div>
-      <div className="mt-auto flex flex-wrap gap-2 pt-5">
-        <ExternalLink href={study.repoUrl} locale={locale} className={SMALL_BUTTON}>
-          <Github className="h-3.5 w-3.5" aria-hidden="true" />
-          {t.repo}
-          <span className="sr-only">: {study.title[locale]}</span>
-        </ExternalLink>
-        {study.demoUrl && (
-          <ExternalLink href={study.demoUrl} locale={locale} className={SMALL_BUTTON}>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-            {t.demo}
-            <span className="sr-only">: {study.title[locale]}</span>
-          </ExternalLink>
-        )}
-      </div>
-    </article>
-  );
-}
-
-/**
- * The portfolio as a conventional one-page site, for anyone who prefers to
- * read (recruiters in a hurry, screen readers, devices without WebGL2):
- * sticky navigation that follows the current section, hero with calls to
- * action and key figures, about, experience timeline, project cards, skills
- * by domain, education and contact. Everything comes from the same data as
- * the 3D cards, so both versions always say the same thing.
- */
+/** One-page HTML portfolio backed by the same data modules as the 3D scene. */
 export function ClassicPage() {
   const locale = usePortfolioStore((s) => s.locale);
   const notice = usePortfolioStore((s) => s.classicNotice);
@@ -272,7 +57,7 @@ export function ClassicPage() {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusTimerRef = useRef<number | null>(null);
-  const [active, setActive] = useState<SectionId>('sobre-mi');
+  const [active, setActive] = useState<ClassicSectionId>('sobre-mi');
 
   useEffect(
     () => () => {
@@ -281,9 +66,9 @@ export function ClassicPage() {
     [],
   );
   const progressRef = useRef<HTMLSpanElement>(null);
-  const t = COPY[locale];
+  const t = CLASSIC_COPY[locale];
   const canTry3d = detectWebGLSupport() !== 'none';
-  const noticeInfo = notice === 'none' ? null : NOTICES[notice];
+  const noticeInfo = notice === 'none' ? null : CLASSIC_NOTICES[notice];
 
   const profile = NODE_DETAILS['workstation-hero'];
   const experience = [NODE_DETAILS['uplanner-rack'], NODE_DETAILS['gss-mobile']];
@@ -344,8 +129,8 @@ export function ClassicPage() {
     const update = () => {
       frame = 0;
       const line = root.getBoundingClientRect().top + root.clientHeight * 0.4;
-      let current: SectionId = SECTIONS[0].id;
-      for (const section of SECTIONS) {
+      let current: ClassicSectionId = CLASSIC_SECTIONS[0].id;
+      for (const section of CLASSIC_SECTIONS) {
         const el = document.getElementById(sectionDomId(section.id));
         if (el && el.getBoundingClientRect().top <= line) current = section.id;
       }
@@ -369,7 +154,7 @@ export function ClassicPage() {
     const target = document.getElementById(id);
     if (root && target) scrollWithin(root, target, !readPrefersReducedMotion());
   };
-  const scrollToSection = (id: SectionId) => scrollToId(sectionDomId(id));
+  const scrollToSection = (id: ClassicSectionId) => scrollToId(sectionDomId(id));
 
   // In-page links (nav, skip link, CTAs) scroll this container only and keep
   // the URL clean; the default fragment jump also scrolled the document
@@ -382,7 +167,7 @@ export function ClassicPage() {
   };
 
   const navLinks = (className: string) =>
-    SECTIONS.map((section) => (
+    CLASSIC_SECTIONS.map((section) => (
       <li key={section.id} className="shrink-0">
         <a
           href={`#${sectionDomId(section.id)}`}
@@ -406,7 +191,6 @@ export function ClassicPage() {
         {t.skip}
       </a>
 
-      {/* ---------- Navigation ---------- */}
       <header className="classic-header sticky top-0 z-20 border-b border-[var(--border-subtle)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
           <button
@@ -450,7 +234,7 @@ export function ClassicPage() {
         </div>
 
         {/* Narrow screens: the same sections as a strip that scrolls sideways */}
-        <nav aria-label={`${t.nav} (${locale === 'es' ? 'móvil' : 'mobile'})`} className="lg:hidden">
+        <nav aria-label={`${t.nav} (${locale === 'es' ? 'mÃ³vil' : 'mobile'})`} className="lg:hidden">
           <ul className="classic-nav-strip mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 sm:px-8">
             {navLinks('classic-nav-link flex items-center rounded-[4px] px-2.5 py-1.5 text-sm')}
           </ul>
@@ -479,7 +263,6 @@ export function ClassicPage() {
       )}
 
       <main id="clasica-contenido" tabIndex={-1} className="mx-auto max-w-6xl px-4 outline-none sm:px-8">
-        {/* ---------- Hero ---------- */}
         <section aria-labelledby="clasica-titulo" className="grid items-center gap-10 pt-12 pb-12 sm:pt-16 lg:grid-cols-12 lg:pb-16">
           <div className="lg:col-span-7">
             <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border-control)] px-3 py-1 text-xs text-[var(--text-secondary)]">
@@ -544,7 +327,6 @@ export function ClassicPage() {
           </dl>
         </section>
 
-        {/* ---------- About ---------- */}
         <section id={sectionDomId('sobre-mi')} aria-labelledby="clasica-sobre-mi-title" className="classic-section">
           <SectionHeading id="sobre-mi" index={1} title={t.aboutTitle} lead={t.aboutLead} />
           <div className="grid gap-10 lg:grid-cols-12">
@@ -581,7 +363,6 @@ export function ClassicPage() {
           </div>
         </section>
 
-        {/* ---------- Experience ---------- */}
         <section id={sectionDomId('experiencia')} aria-labelledby="clasica-experiencia-title" className="classic-section">
           <SectionHeading id="experiencia" index={2} title={t.expTitle} lead={t.expLead} />
           <ol className="space-y-12">
@@ -613,7 +394,6 @@ export function ClassicPage() {
           </ol>
         </section>
 
-        {/* ---------- Projects ---------- */}
         <section id={sectionDomId('proyectos')} aria-labelledby="clasica-proyectos-title" className="classic-section">
           <SectionHeading id="proyectos" index={3} title={t.projectsTitle} lead={t.projectsLead} />
 
@@ -623,7 +403,7 @@ export function ClassicPage() {
                 sizes="(min-width: 1024px) 40vw, 90vw"
                 alt={
                   locale === 'es'
-                    ? 'Render del escritorio del recorrido 3D: monitor con código, pantalla de telemetría y lámpara de arquitecto.'
+                    ? 'Render del escritorio del recorrido 3D: monitor con cÃ³digo, pantalla de telemetrÃ­a y lÃ¡mpara de arquitecto.'
                     : 'Render of the 3D tour desk: code monitor, telemetry display and architect lamp.'
                 }
                 loading="lazy"
@@ -633,7 +413,7 @@ export function ClassicPage() {
             <div className="flex flex-col p-5 sm:p-7">
               <p className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent-primary)]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.featured} · 2026
+                {t.featured} Â· 2026
               </p>
               <h3 id="proj-this-site" className="mt-2 font-display text-2xl font-medium leading-snug sm:text-3xl">
                 {t.thisSite}: {site.title[locale]}
@@ -687,7 +467,6 @@ export function ClassicPage() {
           </p>
         </section>
 
-        {/* ---------- Skills ---------- */}
         <section id={sectionDomId('habilidades')} aria-labelledby="clasica-habilidades-title" className="classic-section">
           <SectionHeading id="habilidades" index={4} title={t.skillsTitle} lead={t.skillsLead} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -705,7 +484,6 @@ export function ClassicPage() {
           </div>
         </section>
 
-        {/* ---------- Education ---------- */}
         <section id={sectionDomId('formacion')} aria-labelledby="clasica-formacion-title" className="classic-section">
           <SectionHeading id="formacion" index={5} title={t.eduTitle} lead={t.eduLead} />
           <ol className="grid gap-3 md:grid-cols-2">
@@ -725,7 +503,6 @@ export function ClassicPage() {
           </ol>
         </section>
 
-        {/* ---------- Contact: scrollytelling, then the form ---------- */}
         <section id={sectionDomId('contacto')} aria-labelledby="clasica-contacto-title" className="classic-section classic-section--story">
           <WorkTogether locale={locale} scrollerRef={scrollerRef} headingId="clasica-contacto-title" />
 
@@ -809,13 +586,12 @@ export function ClassicPage() {
         </section>
       </main>
 
-      {/* ---------- Footer ---------- */}
       <footer className="mt-8 border-t border-[var(--border-subtle)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-8 pb-24 text-sm text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <div>
             <p className="font-display text-base text-[var(--text-primary)]">{PROFILE.shortName}</p>
             <p className="mt-1 text-xs">
-              © 2026 {PROFILE.fullName}. {t.footer}
+              Â© 2026 {PROFILE.fullName}. {t.footer}
             </p>
           </div>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">

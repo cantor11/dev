@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { alignBetween, chainRotation, chamferBox, chamferPrism, faceted, offsetAlong } from './modelKit.mjs';
 
@@ -32,9 +32,7 @@ function addArchitecturalPlinth(m, prefix, radius, trimMat = 'satinCopper') {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 01 Sobre Mí: engineering desk (profile, formation, daily stack)
-// ---------------------------------------------------------------------------
+// 01 Sobre MÃ­: engineering desk (profile, formation, daily stack)
 
 function buildWorkstation(m) {
   addArchitecturalPlinth(m, 'ws', 2.25);
@@ -161,9 +159,7 @@ function buildWorkstation(m) {
   });
 }
 
-// ---------------------------------------------------------------------------
 // 02 Experiencia: Uplanner (Airflow + Polars pipelines, parity audit, Streamlit)
-// ---------------------------------------------------------------------------
 
 function buildUplannerDatacenter(m) {
   addArchitecturalPlinth(m, 'up', 1.85, 'warmAluminum');
@@ -243,7 +239,7 @@ function buildUplannerDatacenter(m) {
   });
 
   // Data parity unit: identical source and target columns joined by a bridge
-  // with a status LED (CV: "validación / auditoría de paridad de datos")
+  // with a status LED (CV: "validaciÃ³n / auditorÃ­a de paridad de datos")
   m.add('up_parity_pad', chamferBox(0.5, 0.03, 0.2, 0.006), 'basaltPlinth', { position: [1.0, DECK_TOP + 0.015, 0.78] });
   m.add('up_parity_source', chamferPrism(0.07, 0.075, 0.28, 8, 0.008), 'warmAluminum', {
     position: [0.86, DECK_TOP + 0.03 + 0.14, 0.78],
@@ -259,9 +255,7 @@ function buildUplannerDatacenter(m) {
   }, { node: 'up_parity_led', emitter: true });
 }
 
-// ---------------------------------------------------------------------------
 // 02 Experiencia: Global System Solutions (orders app, REST APIs, auth)
-// ---------------------------------------------------------------------------
 
 function buildGssMobile(m) {
   addArchitecturalPlinth(m, 'gss', 1.52, 'satinCopper');
@@ -365,9 +359,7 @@ function buildGssMobile(m) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // 03 Habilidades: four domains of the CV and the formation timeline
-// ---------------------------------------------------------------------------
 
 /** Tools listed per domain in the CV (one stacked module per tool). */
 const SKILL_DOMAINS = [
@@ -432,9 +424,7 @@ function buildSkillsHub(m) {
   });
 }
 
-// ---------------------------------------------------------------------------
 // 04 Proyectos: Web 3D gimbal and Python data manifold
-// ---------------------------------------------------------------------------
 
 function buildProjectsStage(m) {
   addArchitecturalPlinth(m, 'pr', 2.2, 'satinCopper');
@@ -512,9 +502,7 @@ function buildProjectsStage(m) {
   });
 }
 
-// ---------------------------------------------------------------------------
 // 05 Contacto: lectern with the CV, the three references and the beacon
-// ---------------------------------------------------------------------------
 
 function buildContactBeacon(m) {
   addArchitecturalPlinth(m, 'ct', 1.85, 'satinCopper');

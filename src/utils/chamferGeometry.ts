@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Runtime counterpart of the chamfered topology generated in
- * scripts/build-assets.mjs, used by interactive pieces rendered directly in
+ * scripts/lib/modelKit.mjs, used by interactive pieces rendered directly in
  * React so they share the faceted, machined look of the baked models.
  */
 

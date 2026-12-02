@@ -1,0 +1,302 @@
+﻿:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-stage: #11100e;
+  --bg-surface: #161513;
+  --bg-surface-elevated: #1e1d1a;
+  --bg-muted: #24221e;
+  --border-subtle: #34312b;
+  --border-control: #726d64;
+  --text-primary: #f3efe6;
+  --text-secondary: #b5afa4;
+  --accent-primary: #eb8647;
+  --accent-fill: #e87a38;
+  --on-accent: #161513;
+  --accent-soft: rgba(235, 134, 71, 0.14);
+  --status-ok: #5cb88d;
+  --status-ok-soft: rgba(92, 184, 141, 0.14);
+  --status-error: #e57361;
+  --status-error-soft: rgba(229, 115, 97, 0.14);
+  --scrim-backdrop: rgba(12, 11, 10, 0.76);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.56);
+  --target-size: 24px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg-stage: #eae5da;
+  --bg-surface: #f4f1ea;
+  --bg-surface-elevated: #ffffff;
+  --bg-muted: #e6e0d4;
+  --border-subtle: #d5cebf;
+  --border-control: #8c867b;
+  --text-primary: #161513;
+  --text-secondary: #57524a;
+  /* Text and line copper, a touch deeper than the fill so small type clears
+     WCAG AA on every light surface (5.0:1 on the stage, 5.6:1 on cards) */
+  --accent-primary: #a3410f;
+  --accent-fill: #b84a14;
+  --on-accent: #f4f1ea;
+  --accent-soft: rgba(184, 74, 20, 0.11);
+  --status-ok: #1f6b4b;
+  --status-ok-soft: rgba(31, 107, 75, 0.11);
+  --status-error: #a62617;
+  --status-error-soft: rgba(166, 38, 23, 0.1);
+  --scrim-backdrop: rgba(22, 21, 19, 0.48);
+  --shadow-dialog: 0 24px 60px rgba(22, 21, 19, 0.18);
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  :root,
+  :root[data-theme='dark'],
+  :root[data-theme='light'] {
+    --target-size: 44px;
+  }
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-stage);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+/* Native interactive affordance across the application */
+:where(button, a[href], summary, select, label[for], [role='button'], [role='tab'], [role='switch']):not(:disabled):not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+:where(button, input, select, textarea):disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+:where(button, a[href], input, select, textarea, [tabindex='0']) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+.studio-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  transition: background-color 260ms ease, border-color 260ms ease;
+}
+
+.studio-control {
+  background-color: var(--bg-surface-elevated);
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  transition:
+    border-color 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-control:hover {
+  border-color: var(--accent-primary);
+}
+
+.studio-cta {
+  background-color: var(--accent-fill);
+  border: 1px solid var(--accent-fill);
+  color: var(--on-accent);
+  transition:
+    filter 180ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-cta:hover {
+  filter: brightness(1.06);
+}
+
+.studio-input {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  color: var(--text-primary);
+  border-radius: 6px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.studio-input:hover {
+  border-color: var(--accent-primary);
+}
+
+.studio-input[aria-invalid='true'] {
+  border-color: var(--status-error);
+  background-color: var(--status-error-soft);
+}
+
+/* Native <dialog> overlay with blur restricted exclusively to modal backdrop */
+dialog.studio-dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  max-width: min(840px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: 10px;
+  background-color: var(--bg-surface-elevated);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-dialog);
+  /* The card scrolls inside its own panel; the dialog box itself never does */
+  overflow: hidden;
+}
+
+dialog.studio-dialog--compact:modal {
+  max-width: min(460px, calc(100vw - 1.5rem));
+}
+
+/* Station tabs: one row that scrolls sideways on narrow screens */
+.detail-tabs {
+  scrollbar-width: none;
+}
+
+.detail-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+dialog.studio-dialog::backdrop {
+  background: var(--scrim-backdrop);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+:root[data-motion='full'] dialog.studio-dialog[open]:not([data-closing]):not([data-aperture]) {
+  animation: studio-dialog-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-motion='full'] dialog.studio-dialog[open]:not([data-closing])::backdrop {
+  animation: studio-backdrop-in 280ms ease-out both;
+}
+
+:root[data-motion='full'] dialog.studio-dialog[open][data-closing] {
+  animation: studio-dialog-out 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+:root[data-motion='full'] dialog.studio-dialog[open][data-closing]::backdrop {
+  animation: studio-backdrop-out 240ms ease-in forwards;
+}
+
+:root[data-motion='full'] .studio-content-swap {
+  animation: studio-fade-slide 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:root[data-motion='reduced'] dialog.studio-dialog[open]:not([data-closing]) {
+  animation: studio-backdrop-in 200ms ease-out both;
+}
+
+:root[data-motion='reduced'] dialog.studio-dialog[open][data-closing] {
+  animation: studio-backdrop-out 160ms ease-in forwards;
+}
+
+:root[data-motion='reduced'] .studio-content-swap {
+  animation: studio-backdrop-in 180ms ease-out both;
+}
+
+@keyframes studio-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes studio-dialog-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@keyframes studio-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes studio-backdrop-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes studio-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Graphite surface regardless of the active theme (cover and loader share it) */
+.theme-graphite {
+  color-scheme: dark;
+  --bg-stage: #11100e;
+  --bg-surface: #161513;
+  --bg-surface-elevated: #1e1d1a;
+  --bg-muted: #24221e;
+  --border-subtle: #34312b;
+  --border-control: #726d64;
+  --text-primary: #f3efe6;
+  --text-secondary: #b5afa4;
+  --accent-primary: #eb8647;
+  --accent-fill: #e87a38;
+  --on-accent: #161513;
+}
+
+/* Tactile press feedback shared by buttons (transform only, no layout) */
+.studio-press {
+  transition-property: transform, border-color, background-color, color, filter;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Every studio control gets the same tactile press (transform is already transitioned) */
+.studio-control:active:not(:disabled),
+.studio-cta:active:not(:disabled) {
+  transform: scale(0.97);
+}

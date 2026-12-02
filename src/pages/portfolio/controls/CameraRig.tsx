@@ -355,7 +355,7 @@ export function CameraRig() {
     };
   }, []);
 
-  // Opening flight (F6): starts when the loader opens, any input fast-forwards it
+  // Opening flight: starts when the loader opens, any input fast-forwards it
   useFrame(() => {
     const controls = controlsRef.current;
     if (!controls || !introPendingRef.current) return;

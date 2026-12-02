@@ -175,7 +175,7 @@ function Parcels() {
 }
 
 /**
- * GSS order drop (week 7, physics): each "Registrar pedido" drops a parcel
+ * GSS order drop (Rapier physics): each "Registrar pedido" drops a parcel
  * into a tray in front of the orders app; a click kicks it with an impulse.
  * Loaded on demand (Rapier ships its WASM), mounted only at this station.
  */

@@ -4,7 +4,7 @@ import parsChunk from '@/shaders/studioSurface.pars.glsl';
 import revealChunk from '@/shaders/studioSurface.reveal.glsl';
 
 /**
- * Shared GLSL material extension for every station surface (week 13).
+ * Shared GLSL material extension for every station surface.
  *
  * Instead of replacing the glTF PBR materials, `onBeforeCompile` injects small
  * chunks into MeshStandardMaterial so lighting, the baked AO (uv1), normal
@@ -48,7 +48,7 @@ const VERTEX_BODY =
 type CompiledShader = Parameters<NonNullable<THREE.Material['onBeforeCompile']>>[0];
 
 /**
- * Station choreography in model space (week 13 GLSL, no extra draw calls):
+ * Station choreography in model space (GLSL, no extra draw calls):
  * - STUDIO_CHOREO_RACK: the six Uplanner blades slide out in a cascade while
  *   the rack is hovered (vents, handles and LEDs travel with each blade).
  * - STUDIO_CHOREO_PLATES: the six year plates of the Skills totem turn slowly

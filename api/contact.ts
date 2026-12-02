@@ -88,7 +88,7 @@ export function buildEmail(data: { name: string; email: string; topic: string; m
   return { subject, text, html };
 }
 
-/* ---------- Best-effort rate limit (per warm instance) ----------
+/* Best-effort rate limit (per warm instance)
    Serverless instances are short-lived and not shared, so this only slows a
    burst from one client. For a hard limit add a Vercel Firewall rule. */
 const WINDOW_MS = 10 * 60 * 1000;

@@ -68,7 +68,7 @@ const CONDUITS = [
 ] as const;
 
 /**
- * Isolated WebGPU + TSL viewport (week 14). It owns its own WebGPURenderer,
+ * Isolated WebGPU + TSL viewport. It owns its own WebGPURenderer,
  * which uses WebGPU when the browser exposes it and falls back to WebGL2
  * otherwise; the main WebGL2 scene and its postprocessing are untouched.
  */
