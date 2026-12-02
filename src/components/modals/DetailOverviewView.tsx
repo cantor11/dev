@@ -34,7 +34,7 @@ export function DetailOverviewView({ detail, locale, onAction }: DetailOverviewV
 
         <dl className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
           {detail.facts.map((fact) => (
-            <div key={fact.label.en} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
+            <div key={fact.label.en} className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-2">
               <dt className="text-xs text-[var(--text-secondary)]">{fact.label[locale]}</dt>
               <dd className="flex items-center gap-1.5 font-mono text-xs font-medium text-[var(--text-primary)]">
                 {fact.href ? (
@@ -42,20 +42,20 @@ export function DetailOverviewView({ detail, locale, onAction }: DetailOverviewV
                     <ExternalLink
                       href={fact.href}
                       locale={locale}
-                      className="underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]"
+                      className="inline-flex items-center underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]"
                     >
                       {fact.value[locale]}
                     </ExternalLink>
                   ) : (
                     <a
                       href={fact.href}
-                      className="underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]"
+                      className="inline-flex items-center underline decoration-[var(--border-control)] underline-offset-4 hover:decoration-[var(--accent-primary)]"
                     >
                       {fact.value[locale]}
                     </a>
                   )
                 ) : (
-                  fact.value[locale]
+                  <span className="inline-flex min-h-6 items-center">{fact.value[locale]}</span>
                 )}
                 {fact.copyable && (
                   <CopyValueButton value={fact.value[locale]} label={fact.label[locale]} locale={locale} />
