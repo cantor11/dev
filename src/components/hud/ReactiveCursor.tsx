@@ -37,6 +37,9 @@ export function ReactiveCursor() {
 
   useEffect(() => {
     if (!isFinePointer) return;
+    if (cursorRef.current && !cursorRef.current.style.transform) {
+      cursorRef.current.style.transform = 'translate3d(-100px, -100px, 0)';
+    }
 
     const onPointerMove = (e: PointerEvent) => {
       const el = cursorRef.current;
@@ -45,16 +48,20 @@ export function ReactiveCursor() {
     };
 
     const onPointerDown = () => setIsPressed(true);
-    const onPointerUp = () => setIsPressed(false);
+    const onPointerRelease = () => setIsPressed(false);
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointerup', onPointerRelease, { passive: true });
+    window.addEventListener('pointercancel', onPointerRelease, { passive: true });
+    window.addEventListener('blur', onPointerRelease);
 
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointerup', onPointerRelease);
+      window.removeEventListener('pointercancel', onPointerRelease);
+      window.removeEventListener('blur', onPointerRelease);
     };
   }, [isFinePointer]);
 
@@ -67,7 +74,6 @@ export function ReactiveCursor() {
       data-cursor-state={visualState}
       aria-hidden="true"
       className="pointer-events-none fixed top-0 left-0 z-40 h-0 w-0"
-      style={{ transform: 'translate3d(-100px, -100px, 0)' }}
     >
       <div
         data-testid="reactive-cursor-ring"

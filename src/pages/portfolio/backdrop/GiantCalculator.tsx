@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { studioClock } from '@/shaders/studioSurface';
 import { createChamferBoxGeometry } from '@/utils/chamferGeometry';
+import { mergeIndexedGeometries } from '@/utils/geometryKit';
 
 const KEYS = [
   ['C', '±', '%', '÷'],
@@ -29,6 +29,7 @@ const EXPRESSIONS: [string, string][] = [
   ['√2', '1.41421'],
   ['0.1+0.2', '0.3'],
 ];
+const EXPRESSION_CHARS = EXPRESSIONS.map(([expr]) => Array.from(expr));
 const TYPE_S = 0.32;
 const HOLD_S = 2.4;
 
@@ -52,10 +53,7 @@ function buildBody(): THREE.BufferGeometry {
   body.translate(0, 3.2, 0);
   const bezel = createChamferBoxGeometry(3.8, 1.5, 0.08, 0.03);
   bezel.translate(0, 5.42, FACE_Z);
-  const merged = mergeGeometries([body, bezel].map((g) => (g.index ? g.toNonIndexed() : g)));
-  body.dispose();
-  bezel.dispose();
-  return merged ?? new THREE.BoxGeometry();
+  return mergeIndexedGeometries([body, bezel]);
 }
 
 function drawDisplay(ctx: CanvasRenderingContext2D, top: string, main: string) {
@@ -188,7 +186,7 @@ export function GiantCalculator({
     const s = state.current;
     s.time += dt;
     const [expression, result] = EXPRESSIONS[s.expr];
-    const chars = Array.from(expression);
+    const chars = EXPRESSION_CHARS[s.expr];
     const typed = Math.min(chars.length + 1, Math.floor(s.time / TYPE_S));
     const total = (chars.length + 1) * TYPE_S + HOLD_S;
 

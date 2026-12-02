@@ -56,7 +56,13 @@ function Parcels() {
   const [instances, setInstances] = useState<InstancedRigidBodyProps[]>([]);
 
   const geometry = useMemo(() => createChamferBoxGeometry(...PARCEL_SIZE, 0.012), []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      document.body.style.cursor = 'auto';
+    },
+    [geometry],
+  );
 
   // One new parcel per registered order; past twelve the oldest body is reused
   useEffect(() => {

@@ -63,12 +63,14 @@ function buildConnectorSegments(): ConnectorSegment[] {
   });
 }
 
+const STONE_PAD_NORMAL_SCALE = new THREE.Vector2(0.35, 0.35);
+const STONE_WALK_NORMAL_SCALE = new THREE.Vector2(0.3, 0.3);
+
 export function PortfolioStaging() {
   const theme = usePortfolioStore((s) => s.theme);
   const currentSection = usePortfolioStore((s) => s.currentSection);
   const isAssetReady = usePortfolioStore((s) => s.isAssetReady);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
-  const gridMatRef = useRef<THREE.ShaderMaterial>(null);
   const brassInstancesRef = useRef<THREE.InstancedMesh>(null);
   const stoneInstancesRef = useRef<THREE.InstancedMesh>(null);
 
@@ -79,7 +81,7 @@ export function PortfolioStaging() {
   // part of the key), so bare names would hand both themes the same texture.
   const skyDark = useCubeTexture(SKY_DARK_FILES, { path: '' });
   const skyLight = useCubeTexture(SKY_LIGHT_FILES, { path: '' });
-  useMemo(() => {
+  useEffect(() => {
     skyDark.colorSpace = THREE.SRGBColorSpace;
     skyLight.colorSpace = THREE.SRGBColorSpace;
   }, [skyDark, skyLight]);
@@ -102,7 +104,7 @@ export function PortfolioStaging() {
     aoMap: withBase('textures/pbr/stone-ao.webp'),
   });
 
-  useMemo(() => {
+  useEffect(() => {
     stoneTextures.map.colorSpace = THREE.SRGBColorSpace;
     const maps = [
       stoneTextures.map,
@@ -195,29 +197,30 @@ export function PortfolioStaging() {
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
-
-    if (brassInstancesRef.current) {
+    const brassMesh = brassInstancesRef.current;
+    if (brassMesh) {
       brassTransforms.forEach((item, idx) => {
         dummy.position.set(...item.pos);
         dummy.scale.set(...item.scale);
         dummy.updateMatrix();
-        brassInstancesRef.current!.setMatrixAt(idx, dummy.matrix);
+        brassMesh.setMatrixAt(idx, dummy.matrix);
       });
-      brassInstancesRef.current.instanceMatrix.needsUpdate = true;
-      brassInstancesRef.current.computeBoundingSphere();
-      freezeMatrix(brassInstancesRef.current);
+      brassMesh.instanceMatrix.needsUpdate = true;
+      brassMesh.computeBoundingSphere();
+      freezeMatrix(brassMesh);
     }
 
-    if (stoneInstancesRef.current) {
+    const stoneMesh = stoneInstancesRef.current;
+    if (stoneMesh) {
       stoneTransforms.forEach((item, idx) => {
         dummy.position.set(...item.pos);
         dummy.scale.set(...item.scale);
         dummy.updateMatrix();
-        stoneInstancesRef.current!.setMatrixAt(idx, dummy.matrix);
+        stoneMesh.setMatrixAt(idx, dummy.matrix);
       });
-      stoneInstancesRef.current.instanceMatrix.needsUpdate = true;
-      stoneInstancesRef.current.computeBoundingSphere();
-      freezeMatrix(stoneInstancesRef.current);
+      stoneMesh.instanceMatrix.needsUpdate = true;
+      stoneMesh.computeBoundingSphere();
+      freezeMatrix(stoneMesh);
     }
   }, [brassTransforms, stoneTransforms]);
 
@@ -246,7 +249,6 @@ export function PortfolioStaging() {
       >
         <planeGeometry args={[400, 400]} />
         <shaderMaterial
-          ref={gridMatRef}
           vertexShader={blueprintVert}
           fragmentShader={blueprintFrag}
           uniforms={gridUniforms}
@@ -286,7 +288,7 @@ export function PortfolioStaging() {
                 <meshStandardMaterial
                   map={stoneTextures.map}
                   normalMap={stoneTextures.normalMap}
-                  normalScale={new THREE.Vector2(0.35, 0.35)}
+                  normalScale={STONE_PAD_NORMAL_SCALE}
                   roughnessMap={stoneTextures.roughnessMap}
                   aoMap={stoneTextures.aoMap}
                   aoMapIntensity={0.65}
@@ -326,7 +328,7 @@ export function PortfolioStaging() {
               <meshStandardMaterial
                 map={stoneTextures.map}
                 normalMap={stoneTextures.normalMap}
-                normalScale={new THREE.Vector2(0.3, 0.3)}
+                normalScale={STONE_WALK_NORMAL_SCALE}
                 roughnessMap={stoneTextures.roughnessMap}
                 aoMap={stoneTextures.aoMap}
                 color={stoneTintColor}

@@ -148,12 +148,12 @@ export function ResumeModal() {
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="font-mono text-[11px] tracking-wide text-[var(--accent-primary)]">{t.eyebrow}</p>
-            <h1
+            <h2
               id="resume-dialog-title"
               className="mt-1 font-display text-xl font-medium leading-tight text-[var(--text-primary)] sm:text-2xl"
             >
               {t.title}
-            </h1>
+            </h2>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{t.lead}</p>
           </div>
           <button

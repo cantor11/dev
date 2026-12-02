@@ -112,9 +112,15 @@ export function DetailDialog25D() {
   const [dispatchCount, setDispatchCount] = useState(0);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
 
-  if (selectedNodeId) {
-    lastActiveNodeRef.current = selectedNodeId;
-  }
+  useEffect(() => {
+    if (selectedNodeId) lastActiveNodeRef.current = selectedNodeId;
+  }, [selectedNodeId]);
+
+  useEffect(() => {
+    if (!copiedFeedback) return;
+    const id = window.setTimeout(() => setCopiedFeedback(false), 2600);
+    return () => window.clearTimeout(id);
+  }, [copiedFeedback]);
 
   const activeNodeId = selectedNodeId ?? closingNodeId;
   const detail = activeNodeId ? NODE_DETAILS[activeNodeId] : null;
@@ -384,7 +390,6 @@ export function DetailDialog25D() {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(submittedDraft.plainText);
         setCopiedFeedback(true);
-        window.setTimeout(() => setCopiedFeedback(false), 2600);
       }
     } catch {
       setCopiedFeedback(false);
@@ -448,7 +453,7 @@ export function DetailDialog25D() {
                         : 'Lab · WebGPU & TSL'
                       : detail.category[locale]}
                 </p>
-                <h1
+                <h2
                   id="detail-dialog-title"
                   className="mt-1 font-display text-xl font-medium leading-tight text-[var(--text-primary)] sm:text-2xl"
                 >
@@ -465,7 +470,7 @@ export function DetailDialog25D() {
                         ? 'Shaders del estudio portados a TSL'
                         : 'Studio shaders ported to TSL'
                       : detail.title[locale]}
-                </h1>
+                </h2>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
                   {isComposerView
                     ? `${PROFILE.email} · ${PROFILE.location}`

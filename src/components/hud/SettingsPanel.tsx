@@ -1,8 +1,9 @@
-import { forwardRef, useLayoutEffect } from 'react';
+import { forwardRef, useLayoutEffect, useRef } from 'react';
 import { ArrowLeft, FileText } from 'lucide-react';
 import { ensureAudioBus, resumeAudioBus } from '@/audio/audioBus';
 import { playSfx } from '@/audio/sfx';
 import { toggleLofi } from '@/audio/useLofiController';
+import type { Locale } from '@/data/portfolioData';
 import { type QualityPreset, usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const QUALITY_OPTIONS: {
@@ -93,6 +94,44 @@ function Segmented<T extends string>({ label, value, options, onSelect }: Segmen
   );
 }
 
+function LiveTelemetryStats({ locale }: { locale: Locale }) {
+  const renderStats = usePortfolioStore((s) => s.renderStats);
+  const es = locale === 'es';
+  const stats = [
+    {
+      label: 'FPS',
+      value: renderStats.fps,
+      tone: renderStats.fps >= 55 ? 'ok' : renderStats.fps >= 30 ? 'warn' : 'bad',
+    },
+    { label: 'Draw calls', value: renderStats.calls },
+    { label: es ? 'Triáng.' : 'Tris', value: renderStats.triangles.toLocaleString(locale) },
+    { label: es ? 'Texturas' : 'Textures', value: renderStats.textures },
+  ];
+
+  return (
+    <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-[var(--border-subtle)] pt-2.5 font-mono text-[11px] tabular-nums">
+      {stats.map((stat) => (
+        <div key={stat.label} className="min-w-0">
+          <dt className="truncate text-[var(--text-secondary)]">{stat.label}</dt>
+          <dd
+            className={`font-semibold ${
+              'tone' in stat
+                ? stat.tone === 'ok'
+                  ? 'text-[var(--status-ok)]'
+                  : stat.tone === 'warn'
+                    ? 'text-[var(--accent-primary)]'
+                    : 'text-[var(--status-error)]'
+                : 'text-[var(--text-primary)]'
+            }`}
+          >
+            {stat.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 interface SettingsPanelProps {
   id: string;
   open: boolean;
@@ -115,7 +154,6 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const autoQuality = usePortfolioStore((s) => s.autoQuality);
   const ambientMotion = usePortfolioStore((s) => s.ambientMotion);
-  const renderStats = usePortfolioStore((s) => s.renderStats);
   const setLocale = usePortfolioStore((s) => s.setLocale);
   const setTheme = usePortfolioStore((s) => s.setTheme);
   const setQualityPreset = usePortfolioStore((s) => s.setQualityPreset);
@@ -125,15 +163,22 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
   const keyboardShortcuts = usePortfolioStore((s) => s.keyboardShortcuts);
   const setKeyboardShortcuts = usePortfolioStore((s) => s.setKeyboardShortcuts);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
+  const localRef = useRef<HTMLElement | null>(null);
 
   const es = locale === 'es';
+
+  const setPanelRef = (node: HTMLElement | null) => {
+    localRef.current = node;
+    if (typeof ref === 'function') ref(node);
+    else if (ref) ref.current = node;
+  };
 
   // The header wraps to two rows on narrow or landscape screens, so the panel
   // measures where it really starts and never runs past the viewport
   useLayoutEffect(() => {
     if (!open) return;
     const fit = () => {
-      const panel = document.getElementById(id);
+      const panel = localRef.current;
       if (!panel) return;
       const top = panel.getBoundingClientRect().top;
       panel.style.maxHeight = `${Math.max(160, Math.floor(window.innerHeight - top - 12))}px`;
@@ -141,7 +186,7 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
     fit();
     window.addEventListener('resize', fit, { passive: true });
     return () => window.removeEventListener('resize', fit);
-  }, [open, id]);
+  }, [open]);
 
   // Runs inside the click, so enabling effects can unlock the audio context
   const toggleSfx = () => {
@@ -158,7 +203,7 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
 
   return (
     <section
-      ref={ref}
+      ref={setPanelRef}
       id={id}
       aria-label={es ? 'Ajustes' : 'Settings'}
       data-open={open ? 'true' : 'false'}
@@ -264,35 +309,7 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
                 : 'Animated cover and scene; remembered even if your system asks for less motion'
             }
           />
-          <dl className="mt-2 grid grid-cols-4 gap-2 border-t border-[var(--border-subtle)] pt-2.5 font-mono text-[11px] tabular-nums">
-            {[
-              {
-                label: 'FPS',
-                value: renderStats.fps,
-                tone: renderStats.fps >= 55 ? 'ok' : renderStats.fps >= 30 ? 'warn' : 'bad',
-              },
-              { label: 'Draw calls', value: renderStats.calls },
-              { label: es ? 'Triáng.' : 'Tris', value: renderStats.triangles.toLocaleString(locale) },
-              { label: es ? 'Texturas' : 'Textures', value: renderStats.textures },
-            ].map((stat) => (
-              <div key={stat.label} className="min-w-0">
-                <dt className="truncate text-[var(--text-secondary)]">{stat.label}</dt>
-                <dd
-                  className={`font-semibold ${
-                    'tone' in stat
-                      ? stat.tone === 'ok'
-                        ? 'text-[var(--status-ok)]'
-                        : stat.tone === 'warn'
-                          ? 'text-[var(--accent-primary)]'
-                          : 'text-[var(--status-error)]'
-                      : 'text-[var(--text-primary)]'
-                  }`}
-                >
-                  {stat.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          {open && <LiveTelemetryStats locale={locale} />}
         </div>
 
         <div className="px-4 pt-2.5 pb-3.5">

@@ -99,29 +99,40 @@ export function RubikCube({ position = [0, 9.5, -46] as [number, number, number]
     time: 0,
   });
 
-  const cubieMatrix = useMemo(() => new THREE.Matrix4(), []);
-  const stickerMatrix = useMemo(() => new THREE.Matrix4(), []);
-  const one = useMemo(() => new THREE.Vector3(1, 1, 1), []);
+  const scratch = useMemo(
+    () => ({
+      cubieMatrices: Array.from({ length: 26 }, () => new THREE.Matrix4()),
+      stickerMatrix: new THREE.Matrix4(),
+      pos: new THREE.Vector3(),
+      quat: new THREE.Quaternion(),
+      one: new THREE.Vector3(1, 1, 1),
+    }),
+    [],
+  );
 
   const writeMatrices = (move: RubikMove | null, fraction: number) => {
     const bodies = bodiesRef.current;
     const stickerMesh = stickersRef.current;
     if (!bodies || !stickerMesh) return;
     const turn = move ? moveRotation(move, fraction) : null;
-    const matrices = anim.current.cubies.map((cubie) => {
-      let position = cubie.position;
-      let quaternion = cubie.quaternion;
+    const { cubieMatrices, stickerMatrix, pos, quat, one } = scratch;
+    const cubies = anim.current.cubies;
+    for (let i = 0; i < cubies.length; i++) {
+      const cubie = cubies[i];
       if (move && turn && isInLayer(cubie, move)) {
-        position = cubie.position.clone().applyQuaternion(turn);
-        quaternion = turn.clone().multiply(cubie.quaternion);
+        pos.copy(cubie.position).applyQuaternion(turn);
+        quat.copy(turn).multiply(cubie.quaternion);
+        cubieMatrices[i].compose(pos, quat, one);
+      } else {
+        cubieMatrices[i].compose(cubie.position, cubie.quaternion, one);
       }
-      return cubieMatrix.clone().compose(position, quaternion, one);
-    });
-    matrices.forEach((matrix, i) => bodies.setMatrixAt(i, matrix));
-    stickers.forEach((sticker, i) => {
-      stickerMatrix.multiplyMatrices(matrices[sticker.cubieIndex], sticker.local);
+      bodies.setMatrixAt(i, cubieMatrices[i]);
+    }
+    for (let i = 0; i < stickers.length; i++) {
+      const sticker = stickers[i];
+      stickerMatrix.multiplyMatrices(cubieMatrices[sticker.cubieIndex], sticker.local);
       stickerMesh.setMatrixAt(i, stickerMatrix);
-    });
+    }
     bodies.instanceMatrix.needsUpdate = true;
     stickerMesh.instanceMatrix.needsUpdate = true;
   };

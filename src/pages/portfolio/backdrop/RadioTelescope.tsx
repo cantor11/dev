@@ -1,21 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { studioClock } from '@/shaders/studioSurface';
+import { createCylinderStrut, mergeIndexedGeometries } from '@/utils/geometryKit';
 
 const PIVOT_HEIGHT = 3.6;
 const DISH_RADIUS = 3.3;
 const FOCAL = 1.7;
-
-function strut(from: THREE.Vector3, to: THREE.Vector3, radius: number): THREE.BufferGeometry {
-  const dir = new THREE.Vector3().subVectors(to, from);
-  const geo = new THREE.CylinderGeometry(radius, radius, dir.length(), 5);
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
-  const mid = from.clone().add(to).multiplyScalar(0.5);
-  geo.translate(mid.x, mid.y, mid.z);
-  return geo;
-}
 
 function buildGeometries() {
   // Mount (turns in azimuth): pedestal, turret and the yoke arms
@@ -27,7 +18,7 @@ function buildGeometries() {
   armL.translate(-DISH_RADIUS * 0.62, 2.95, 0);
   const armR = armL.clone();
   armR.translate(DISH_RADIUS * 1.24, 0, 0);
-  const mount = mergeGeometries([pedestal, turret, armL, armR]);
+  const mount = mergeIndexedGeometries([pedestal, turret, armL, armR]);
 
   // Dish (tilts in elevation): paraboloid shell, feed horn and three struts
   const profile: THREE.Vector2[] = [];
@@ -40,7 +31,11 @@ function buildGeometries() {
   const focus = new THREE.Vector3(0, FOCAL, 0);
   const struts = [0, 1, 2].map((i) => {
     const a = (i / 3) * Math.PI * 2;
-    return strut(new THREE.Vector3(Math.cos(a) * DISH_RADIUS * 0.92, rimY * 0.85, Math.sin(a) * DISH_RADIUS * 0.92), focus, 0.04);
+    return createCylinderStrut(
+      new THREE.Vector3(Math.cos(a) * DISH_RADIUS * 0.92, rimY * 0.85, Math.sin(a) * DISH_RADIUS * 0.92),
+      focus,
+      0.04,
+    );
   });
   const feed = new THREE.CylinderGeometry(0.16, 0.22, 0.5, 8);
   feed.translate(0, FOCAL, 0);
@@ -48,10 +43,9 @@ function buildGeometries() {
   hub.translate(0, -0.1, 0);
   const axle = new THREE.CylinderGeometry(0.14, 0.14, DISH_RADIUS * 1.3, 6);
   axle.rotateZ(Math.PI / 2);
-  const dish = mergeGeometries([shell, ...struts, feed, hub, axle].map((g) => (g.index ? g.toNonIndexed() : g)));
+  const dish = mergeIndexedGeometries([shell, ...struts, feed, hub, axle]);
 
-  [pedestal, turret, armL, armR, shell, ...struts, feed, hub, axle].forEach((g) => g.dispose());
-  return { mount: mount ?? new THREE.BoxGeometry(), dish: dish ?? new THREE.BoxGeometry() };
+  return { mount, dish };
 }
 
 /**

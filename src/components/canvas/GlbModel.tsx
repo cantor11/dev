@@ -32,8 +32,12 @@ function shareTextures(root: THREE.Object3D): void {
         const texture = slots[slot];
         if (!texture || !SHARED_NAMES.has(texture.name)) continue;
         const canonical = sharedTextures.get(texture.name);
-        if (!canonical) sharedTextures.set(texture.name, texture);
-        else if (canonical !== texture) slots[slot] = canonical;
+        if (!canonical) {
+          sharedTextures.set(texture.name, texture);
+        } else if (canonical !== texture) {
+          slots[slot] = canonical;
+          texture.dispose();
+        }
       }
     }
   });

@@ -18,6 +18,7 @@ const TRAVEL_WRIST = 2.55;
 const BLOCK_COUNT = 3;
 const GRIP_OPEN = 0.38;
 const GRIP_CLOSED = BLOCK / 2 + 0.03;
+const FINGER_SIDES: readonly [number, number] = [-1, 1];
 const BLOCK_COLORS = ['#e6dfd1', '#5c9c7e', '#7d756a'];
 
 type Phase = 'toSource' | 'descendPick' | 'close' | 'liftPick' | 'toTarget' | 'descendPlace' | 'open' | 'liftPlace' | 'rest';
@@ -170,7 +171,9 @@ export function RoboticArm({ isDark, position = [-25, 0, -40], rotationY = 3.36,
     const duration = PHASE_SECONDS[s.phase];
     if (s.elapsed >= duration) {
       s.elapsed = 0;
-      s.from = { yaw: s.yaw, wrist: s.wrist, grip: s.grip };
+      s.from.yaw = s.yaw;
+      s.from.wrist = s.wrist;
+      s.from.grip = s.grip;
       if (s.phase === 'close') {
         s.carried = s.stacks[source].pop() ?? -1;
       } else if (s.phase === 'open' && s.carried >= 0) {
@@ -187,37 +190,41 @@ export function RoboticArm({ isDark, position = [-25, 0, -40], rotationY = 3.36,
 
     // Goal of the current phase in task space (turret yaw, wrist height, grip)
     const [src, dst] = plan[s.step];
-    let goal = { yaw: s.from.yaw, wrist: s.from.wrist, grip: s.from.grip };
+    let goalYaw = s.from.yaw;
+    let goalWrist = s.from.wrist;
+    let goalGrip = s.from.grip;
     switch (s.phase) {
       case 'toSource':
-        goal = { yaw: PAD_YAWS[src], wrist: TRAVEL_WRIST, grip: GRIP_OPEN };
+        goalYaw = PAD_YAWS[src];
+        goalWrist = TRAVEL_WRIST;
+        goalGrip = GRIP_OPEN;
         break;
       case 'descendPick':
-        goal = { ...goal, wrist: wristHeightForLevel(Math.max(0, s.stacks[src].length - 1)) };
+        goalWrist = wristHeightForLevel(Math.max(0, s.stacks[src].length - 1));
         break;
       case 'close':
-        goal = { ...goal, grip: GRIP_CLOSED };
+        goalGrip = GRIP_CLOSED;
         break;
       case 'liftPick':
       case 'liftPlace':
-        goal = { ...goal, wrist: TRAVEL_WRIST };
+        goalWrist = TRAVEL_WRIST;
         break;
       case 'toTarget':
-        goal = { ...goal, yaw: PAD_YAWS[dst] };
+        goalYaw = PAD_YAWS[dst];
         break;
       case 'descendPlace':
-        goal = { ...goal, wrist: wristHeightForLevel(s.stacks[dst].length) };
+        goalWrist = wristHeightForLevel(s.stacks[dst].length);
         break;
       case 'open':
-        goal = { ...goal, grip: GRIP_OPEN };
+        goalGrip = GRIP_OPEN;
         break;
       case 'rest':
         break;
     }
     const k = easeInOut(Math.min(1, s.elapsed / PHASE_SECONDS[s.phase]));
-    s.yaw = THREE.MathUtils.lerp(s.from.yaw, goal.yaw, k);
-    s.wrist = THREE.MathUtils.lerp(s.from.wrist, goal.wrist, k);
-    s.grip = THREE.MathUtils.lerp(s.from.grip, goal.grip, k);
+    s.yaw = THREE.MathUtils.lerp(s.from.yaw, goalYaw, k);
+    s.wrist = THREE.MathUtils.lerp(s.from.wrist, goalWrist, k);
+    s.grip = THREE.MathUtils.lerp(s.from.grip, goalGrip, k);
 
     // Pose the hierarchy
     const joints = solveTwoLinkIK(PAD_REACH, s.wrist - SHOULDER_HEIGHT, UPPER, FORE);
@@ -229,12 +236,12 @@ export function RoboticArm({ isDark, position = [-25, 0, -40], rotationY = 3.36,
     const { dummy } = scratch;
     const fingers = fingersRef.current;
     if (fingers) {
-      [-1, 1].forEach((side, i) => {
-        dummy.position.set(0.5, 0, side * s.grip);
+      for (let i = 0; i < FINGER_SIDES.length; i++) {
+        dummy.position.set(0.5, 0, FINGER_SIDES[i] * s.grip);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         fingers.setMatrixAt(i, dummy.matrix);
-      });
+      }
       fingers.instanceMatrix.needsUpdate = true;
     }
 

@@ -15,6 +15,7 @@ import { RecoveryCard } from '@/components/errors/RecoveryCard';
 import { INTERACTIVE_LAYER } from '@/hooks/useInteractiveLayer';
 import { useWindowResize } from '@/hooks/useWindowResize';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { computeTargetDpr, maxDprForPreset } from '@/utils/qualityDpr';
 import { reloadInto3d } from '@/utils/recovery';
 
 function SceneReadyAndTelemetry() {
@@ -34,12 +35,16 @@ function SceneReadyAndTelemetry() {
   }, [qualityPreset]);
 
   useEffect(() => {
-    const id = window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
+    let innerId = 0;
+    const outerId = window.requestAnimationFrame(() => {
+      innerId = window.requestAnimationFrame(() => {
         setAssetReady(true);
       });
     });
-    return () => window.cancelAnimationFrame(id);
+    return () => {
+      window.cancelAnimationFrame(outerId);
+      if (innerId) window.cancelAnimationFrame(innerId);
+    };
   }, [setAssetReady]);
 
   useEffect(() => {
@@ -175,25 +180,26 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   // recompiles). Only when that is spent does the profile itself step down.
   const [dprFactor, setDprFactor] = useState(1);
   const dprFactorRef = useRef(1);
-  dprFactorRef.current = dprFactor;
+  useEffect(() => {
+    dprFactorRef.current = dprFactor;
+  }, [dprFactor]);
 
-  useWindowResize(rootState, 12);
+  useWindowResize(rootState, 12, dprFactorRef);
 
-  const dprRange: [number, number] =
-    qualityPreset === 'performance'
-      ? [1, 1]
-      : qualityPreset === 'balanced'
-        ? [1, 1.5]
-        : [1, 2];
-
+  const maxCap = maxDprForPreset(qualityPreset);
+  const dprRange: [number, number] = [1, maxCap];
   const enableShadows = qualityPreset !== 'performance';
 
+  // Resolution scaling only updates DPR (no material/shader recompilation)
   useEffect(() => {
     if (!rootState) return;
-    const maxCap = qualityPreset === 'performance' ? 1 : qualityPreset === 'balanced' ? 1.5 : 2;
-    const targetDpr = Math.max(1, Math.min(Math.max(window.devicePixelRatio || 1, 1), maxCap) * dprFactor);
-    rootState.setDpr(targetDpr);
+    rootState.setDpr(computeTargetDpr(qualityPreset, dprFactor));
+    rootState.invalidate();
+  }, [rootState, qualityPreset, dprFactor]);
 
+  // Only toggling shadow support requires recompiling scene materials
+  useEffect(() => {
+    if (!rootState) return;
     rootState.gl.shadowMap.enabled = enableShadows;
     rootState.gl.shadowMap.type = THREE.PCFSoftShadowMap;
     rootState.gl.shadowMap.autoUpdate = true;
@@ -208,7 +214,7 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
       }
     });
     rootState.invalidate();
-  }, [rootState, enableShadows, qualityPreset, dprFactor]);
+  }, [rootState, enableShadows]);
 
   // A new profile starts again from full resolution
   useEffect(() => setDprFactor(1), [qualityPreset]);
@@ -269,7 +275,6 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           iterations={6}
           onDecline={() => {
             if (!usePortfolioStore.getState().autoQuality) return;
-            const maxCap = qualityPreset === 'performance' ? 1 : qualityPreset === 'balanced' ? 1.5 : 2;
             const deviceDpr = Math.min(window.devicePixelRatio || 1, maxCap);
             if (dprFactorRef.current > 0.7 && deviceDpr * dprFactorRef.current > 1.05) {
               setDprFactor((factor) => Math.max(0.7, factor - 0.15));

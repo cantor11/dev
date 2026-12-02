@@ -23,8 +23,12 @@ export function CopyValueButton({ value, label, locale }: CopyValueButtonProps) 
     <button
       type="button"
       onClick={async () => {
+        if (!navigator.clipboard?.writeText) {
+          setCopied(false);
+          return;
+        }
         try {
-          await navigator.clipboard?.writeText(value);
+          await navigator.clipboard.writeText(value);
           setCopied(true);
         } catch {
           setCopied(false);

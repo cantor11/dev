@@ -90,19 +90,22 @@ export function GearTrain({
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const pose = (driverAngle: number) => {
     if (driverRef.current) driverRef.current.rotation.z = driverAngle;
-    const pinionAngles = layout.pinions.map((p) => drivenAngle(driverAngle, DRIVER_TEETH, PINION_TEETH, p.theta));
+    let firstPinionAngle = 0;
     const mesh = pinionsRef.current;
-    if (mesh) {
-      layout.pinions.forEach((p, i) => {
+    for (let i = 0; i < layout.pinions.length; i++) {
+      const p = layout.pinions[i];
+      const pinionAngle = drivenAngle(driverAngle, DRIVER_TEETH, PINION_TEETH, p.theta);
+      if (i === 0) firstPinionAngle = pinionAngle;
+      if (mesh) {
         dummy.position.set(p.x, p.y, 0);
-        dummy.rotation.set(0, 0, pinionAngles[i]);
+        dummy.rotation.set(0, 0, pinionAngle);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
+      }
     }
+    if (mesh) mesh.instanceMatrix.needsUpdate = true;
     if (idlerRef.current) {
-      idlerRef.current.rotation.z = drivenAngle(pinionAngles[0], PINION_TEETH, IDLER_TEETH, IDLER_DIRECTION);
+      idlerRef.current.rotation.z = drivenAngle(firstPinionAngle, PINION_TEETH, IDLER_TEETH, IDLER_DIRECTION);
     }
   };
 

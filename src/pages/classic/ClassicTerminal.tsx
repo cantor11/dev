@@ -120,6 +120,14 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
   const nextId = useRef(0);
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const enter3dTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (enter3dTimerRef.current !== null) window.clearTimeout(enter3dTimerRef.current);
+    },
+    [],
+  );
 
   const push = (kind: Line['kind'], text: string | readonly string[]) => {
     const items = (Array.isArray(text) ? text : [text]).map((line) => ({ id: nextId.current++, kind, text: line }));
@@ -157,7 +165,8 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
         return [t.cv];
       case '3d':
         if (!canTry3d) return [t.no3d];
-        window.setTimeout(() => enterPortfolio('sobre-mi'), 500);
+        if (enter3dTimerRef.current !== null) window.clearTimeout(enter3dTimerRef.current);
+        enter3dTimerRef.current = window.setTimeout(() => enterPortfolio('sobre-mi'), 500);
         return [t.open3d];
       case 'theme':
         toggleTheme();

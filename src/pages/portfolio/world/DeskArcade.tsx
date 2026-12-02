@@ -74,9 +74,12 @@ export function DeskArcade() {
     let material: THREE.MeshStandardMaterial | null = null;
     scene.traverse((object) => {
       if (material || !(object instanceof THREE.Mesh)) return;
-      const candidate = object.material as THREE.Material;
-      if (candidate.name === SCREEN_MATERIAL && candidate instanceof THREE.MeshStandardMaterial) {
-        material = candidate;
+      const mats = Array.isArray(object.material) ? object.material : [object.material];
+      for (const candidate of mats) {
+        if (candidate?.name === SCREEN_MATERIAL && candidate instanceof THREE.MeshStandardMaterial) {
+          material = candidate;
+          break;
+        }
       }
     });
     if (!material) return;

@@ -1,14 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { RootState } from '@react-three/fiber';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { computeTargetDpr } from '@/utils/qualityDpr';
 
 /**
  * Synchronizes R3F viewport size, quality-capped DPR, and camera projection
  * matrix within a single animation frame (<= 16ms) with debouncing on resize
  * and mobile orientation changes.
  */
-export function useWindowResize(state: RootState | null, debounceMs = 12): void {
+export function useWindowResize(
+  state: RootState | null,
+  debounceMs = 12,
+  dprFactorRef?: RefObject<number>,
+): void {
   const timerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -19,8 +24,7 @@ export function useWindowResize(state: RootState | null, debounceMs = 12): void 
       const width = window.innerWidth;
       const height = Math.max(window.innerHeight, 1);
       const preset = usePortfolioStore.getState().qualityPreset;
-      const maxCap = preset === 'performance' ? 1 : preset === 'balanced' ? 1.5 : 2;
-      const clampedDpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), maxCap);
+      const clampedDpr = computeTargetDpr(preset, dprFactorRef?.current ?? 1);
 
       state.setDpr(clampedDpr);
       state.setSize(width, height);
@@ -53,5 +57,5 @@ export function useWindowResize(state: RootState | null, debounceMs = 12): void 
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
-  }, [state, debounceMs]);
+  }, [state, debounceMs, dprFactorRef]);
 }

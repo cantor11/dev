@@ -68,6 +68,11 @@ export function InteractiveNode({
     const active = isHovered || isSelected;
     const targetScale = active ? SCALE_HOVER : SCALE_DEFAULT;
     const targetY = active ? baseY + LIFT_HOVER : baseY;
+    if (Math.abs(group.scale.x - targetScale) < 1e-4 && Math.abs(group.position.y - targetY) < 1e-4) {
+      if (group.scale.x !== targetScale) group.scale.setScalar(targetScale);
+      if (group.position.y !== targetY) group.position.y = targetY;
+      return;
+    }
     const nextScale = THREE.MathUtils.damp(group.scale.x, targetScale, 11, delta);
     const nextY = THREE.MathUtils.damp(group.position.y, targetY, 11, delta);
     group.scale.setScalar(nextScale);

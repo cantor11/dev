@@ -44,7 +44,7 @@ export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps
   const t = COPY[locale];
   const [open, setOpen] = useState(false);
   const launcherRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const close = (returnFocus = true) => {
     setOpen(false);
@@ -76,7 +76,7 @@ export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps
 
   return (
     <>
-      <section
+      <div
         ref={panelRef}
         id="classic-chat"
         role="dialog"
@@ -121,7 +121,7 @@ export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps
             </Suspense>
           )}
         </div>
-      </section>
+      </div>
 
       <button
         ref={launcherRef}

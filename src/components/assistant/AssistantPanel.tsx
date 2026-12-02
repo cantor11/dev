@@ -2,20 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Download, ExternalLink, Mail } from 'lucide-react';
 import { playSfx } from '@/audio/sfx';
 import { bumpSpeechPulse } from '@/audio/speechPulse';
+import { NewTabHint } from '@/components/a11y/NewTabHint';
 import {
   ASSISTANT_ENTRIES,
   ASSISTANT_INTRO,
   type AssistantAction,
   type AssistantEntry,
 } from '@/data/assistantKnowledge';
-import { getStationById, type Locale, type StationId } from '@/data/portfolioData';
+import { getStationById, type Locale, PROFILE, type StationId } from '@/data/portfolioData';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const WORD_MS = 34;
 const THINK_MS = 420;
-const LINKEDIN_URL = 'https://www.linkedin.com/in/junior-cantor-arevalo/';
-const GITHUB_URL = 'https://github.com/cantor11';
 
 interface Message {
   key: number;
@@ -185,12 +184,13 @@ export function AssistantPanel({ locale, onCompose, onStation }: AssistantPanelP
           <a
             key={index}
             className={base}
-            href={action.kind === 'linkedin' ? LINKEDIN_URL : GITHUB_URL}
+            href={action.kind === 'linkedin' ? PROFILE.linkedinUrl : PROFILE.githubUrl}
             target="_blank"
             rel="noreferrer noopener"
           >
             <span>{action.kind === 'linkedin' ? t.linkedin : t.github}</span>
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <NewTabHint locale={locale} />
           </a>
         );
     }

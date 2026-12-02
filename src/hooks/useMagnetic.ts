@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 const FOLLOW = 0.16;
 
-export interface MagneticOptions {
+interface MagneticOptions {
   /** How far outside the element the pull starts, in px. */
   reach?: number;
   /** Largest drift, in px. Keep it below the gap to the nearest neighbour. */
@@ -13,24 +13,27 @@ export interface MagneticOptions {
 }
 
 /**
- * Magnetic pull for a primary call to action: when the mouse comes near, the
- * wrapper drifts a few pixels towards it and eases back when it leaves. The
- * motion is interpolated every frame (spring-like, never jumps), and it is
- * off on touch devices and with reduced motion. Attach the ref to a wrapper,
- * not to the button, so the button keeps its own press scale.
+ * Magnetic pull for a primary CTA wrapper on fine-pointer devices when motion
+ * is enabled. Attach to a wrapper so the button keeps its own press scale.
  */
 export function useMagnetic<T extends HTMLElement>({ reach = 36, maxShift = 7, strength = 0.22 }: MagneticOptions = {}) {
   const ref = useRef<T>(null);
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof window === 'undefined') return;
+    if (!el || typeof window === 'undefined' || reducedMotion) return;
     const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-    if (!finePointer || readPrefersReducedMotion()) return;
+    if (!finePointer) return;
 
     const target = { x: 0, y: 0 };
     const current = { x: 0, y: 0 };
     let frame = 0;
+    let cachedRect: DOMRect | null = null;
+
+    const invalidateRect = () => {
+      cachedRect = null;
+    };
 
     const tick = () => {
       current.x += (target.x - current.x) * FOLLOW;
@@ -45,7 +48,8 @@ export function useMagnetic<T extends HTMLElement>({ reach = 36, maxShift = 7, s
 
     const onMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse') return;
-      const rect = el.getBoundingClientRect();
+      if (!cachedRect) cachedRect = el.getBoundingClientRect();
+      const rect = cachedRect;
       const inside =
         event.clientX > rect.left - reach &&
         event.clientX < rect.right + reach &&
@@ -63,14 +67,18 @@ export function useMagnetic<T extends HTMLElement>({ reach = 36, maxShift = 7, s
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true, capture: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
     document.addEventListener('pointerleave', onLeaveWindow);
     return () => {
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', invalidateRect, true);
+      window.removeEventListener('resize', invalidateRect);
       document.removeEventListener('pointerleave', onLeaveWindow);
       cancelAnimationFrame(frame);
       el.style.transform = '';
     };
-  }, [reach, maxShift, strength]);
+  }, [reach, maxShift, strength, reducedMotion]);
 
   return ref;
 }

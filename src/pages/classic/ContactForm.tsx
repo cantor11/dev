@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Check, Loader2, Mail, Send } from 'lucide-react';
 import { playSfx } from '@/audio/sfx';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
@@ -93,6 +93,16 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const [draft, setDraft] = useState('');
   const startedAt = useRef(Date.now());
   const honeypotRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(
+    () => () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    },
+    [],
+  );
 
   const validate = () => {
     const next: Partial<Record<Field, string>> = {};
@@ -122,6 +132,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const send = async () => {
     setStatus('sending');
     const controller = new AbortController();
+    abortRef.current = controller;
     const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const response = await fetch(ENDPOINT, {
@@ -138,6 +149,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
         }),
         signal: controller.signal,
       });
+      if (!mountedRef.current) return;
       const isJson = response.headers.get('content-type')?.includes('application/json');
       // No function behind this host (static hosting, local dev): hand off to the mail app
       if (!isJson || response.status === 404 || response.status === 405) {
@@ -150,6 +162,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
         return;
       }
       const payload = (await response.json().catch(() => ({}))) as { field?: Field };
+      if (!mountedRef.current) return;
       if (response.status === 400 && payload.field && payload.field in t.errors) {
         setErrors({ [payload.field]: t.errors[payload.field] });
         setStatus('idle');
@@ -159,10 +172,12 @@ export function ContactForm({ locale }: { locale: Locale }) {
       setErrorText(response.status === 429 ? t.errorRate : t.errorDelivery);
       setStatus('error');
     } catch {
+      if (!mountedRef.current) return;
       // Network failure or timeout: the mail app still works
       openMailApp();
     } finally {
       window.clearTimeout(timer);
+      if (abortRef.current === controller) abortRef.current = null;
     }
   };
 

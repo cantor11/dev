@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { studioClock } from '@/shaders/studioSurface';
+import { createBoxBeam, mergeIndexedGeometries } from '@/utils/geometryKit';
 
 const LEG = 7;
 const RADIUS = 4.2;
@@ -12,21 +12,6 @@ const DRAW_S = (Math.PI * 2) / SPIN;
 const HOLD_S = 1.6;
 const FADE_S = 1.1;
 
-function beam(a: THREE.Vector3, b: THREE.Vector3, w: number, d: number): THREE.BufferGeometry {
-  const dir = new THREE.Vector3().subVectors(b, a);
-  const geo = new THREE.BoxGeometry(w, dir.length(), d);
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
-  const mid = a.clone().add(b).multiplyScalar(0.5);
-  geo.translate(mid.x, mid.y, mid.z);
-  return geo;
-}
-
-function nonIndexed(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const merged = mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)));
-  list.forEach((g) => g.dispose());
-  return merged ?? new THREE.BoxGeometry();
-}
-
 function buildCompass() {
   const hingeY = Math.sqrt(LEG * LEG - (RADIUS / 2) ** 2);
   const hinge = new THREE.Vector3(RADIUS / 2, hingeY, 0);
@@ -35,9 +20,9 @@ function buildCompass() {
   const head = new THREE.CylinderGeometry(0.34, 0.34, 0.5, 14);
   head.rotateX(Math.PI / 2);
   head.translate(hinge.x, hinge.y, hinge.z);
-  const legs = nonIndexed([
-    beam(needleFoot, hinge, 0.22, 0.16),
-    beam(pencilFoot, hinge, 0.22, 0.16),
+  const legs = mergeIndexedGeometries([
+    createBoxBeam(needleFoot, hinge, 0.22, 0.16),
+    createBoxBeam(pencilFoot, hinge, 0.22, 0.16),
     head,
   ]);
 
@@ -49,7 +34,7 @@ function buildCompass() {
   const lead = new THREE.ConeGeometry(0.1, 0.45, 8);
   lead.rotateX(Math.PI);
   lead.translate(RADIUS, TIP_Y + 0.225, 0);
-  const metal = nonIndexed([knob, needle, lead]);
+  const metal = mergeIndexedGeometries([knob, needle, lead]);
   return { legs, metal };
 }
 

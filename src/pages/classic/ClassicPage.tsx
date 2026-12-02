@@ -292,7 +292,15 @@ export function ClassicPage() {
   const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusTimerRef = useRef<number | null>(null);
   const [active, setActive] = useState<SectionId>('sobre-mi');
+
+  useEffect(
+    () => () => {
+      if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+    },
+    [],
+  );
   const progressRef = useRef<HTMLSpanElement>(null);
   const t = COPY[locale];
   const canTry3d = detectWebGLSupport() !== 'none';
@@ -856,7 +864,11 @@ export function ClassicPage() {
         onSection={(station: StationId) => scrollToSection(station)}
         onCompose={() => {
           scrollToId('contacto-formulario');
-          window.setTimeout(() => document.getElementById('cf-name')?.focus({ preventScroll: true }), 450);
+          if (focusTimerRef.current !== null) window.clearTimeout(focusTimerRef.current);
+          focusTimerRef.current = window.setTimeout(
+            () => document.getElementById('cf-name')?.focus({ preventScroll: true }),
+            450,
+          );
         }}
       />
     </div>

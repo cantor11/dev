@@ -89,13 +89,18 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
         ).then(() => img.decode?.().catch(() => undefined))
       : Promise.resolve();
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
-    const timeout = new Promise((resolve) => window.setTimeout(resolve, ASSET_WAIT_TIMEOUT_MS));
+    let timeoutId = 0;
+    const timeout = new Promise<void>((resolve) => {
+      timeoutId = window.setTimeout(resolve, ASSET_WAIT_TIMEOUT_MS);
+    });
 
     Promise.race([Promise.all([imageReady, fontsReady]), timeout]).then(() => {
+      window.clearTimeout(timeoutId);
       if (!cancelled) setAssetsReady(true);
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(timeoutId);
     };
   }, []);
 
