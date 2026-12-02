@@ -131,7 +131,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     const linkedinLink = screen.getByRole('link', { name: /LinkedIn/i });
     expect(linkedinLink).toHaveAttribute(
       'href',
-      'https://www.linkedin.com/in/junior-cantor-arevalo/',
+      'https://www.linkedin.com/in/jr-cantor/',
     );
 
     // Click "Escribir correo" -> replaces dialog view with dedicated Email Composer + Back button

@@ -41,10 +41,19 @@ describe('Classic portfolio page (no 3D)', () => {
 
   it('keeps contact one step away and leads back to the cover', () => {
     render(<ClassicPage />);
+    const heroMail = screen.getByRole('link', { name: 'Correo' });
+    expect(heroMail).toHaveAttribute('href', '#contacto-formulario');
+    fireEvent.click(heroMail);
+    expect(document.activeElement).toBe(document.getElementById('cf-name'));
+
     const contact = screen.getByRole('region', { name: 'Trabajemos juntos' });
     expect(within(contact).getByRole('link', { name: 'jcantor.dev@gmail.com' })).toHaveAttribute(
       'href',
       'mailto:jcantor.dev@gmail.com',
+    );
+    expect(within(contact).getByRole('link', { name: /\/in\/jr-cantor/ })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/jr-cantor/',
     );
     fireEvent.click(within(contact).getByRole('button', { name: /Hoja de vida/ }));
     expect(usePortfolioStore.getState().resumeModalOpen).toBe(true);

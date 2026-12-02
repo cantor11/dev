@@ -139,9 +139,9 @@ export async function generateOgCoverCard(rootDir) {
     <rect x="44" y="44" width="1112" height="542" rx="10" fill="#161513" stroke="#34312B" stroke-width="2"/>
     <rect x="44" y="44" width="1112" height="6" fill="#EB8647"/>
 
-    <text x="96" y="132" fill="#EB8647" font-family="monospace" font-size="18" font-weight="600">PORTAFOLIO INTERACTIVO WEB 3D Â· CALI, COLOMBIA</text>
-    <text x="96" y="218" fill="#F3EFE6" font-family="Georgia, serif" font-size="64" font-weight="600">Junior Orlando Cantor ArÃ©valo</text>
-    <text x="96" y="274" fill="#B5AFA4" font-family="sans-serif" font-size="28">IngenierÃ­a de Sistemas Â· Software Full-Stack, IngenierÃ­a de Datos y WebGL2</text>
+    <text x="96" y="132" fill="#EB8647" font-family="monospace" font-size="18" font-weight="600">PORTAFOLIO INTERACTIVO WEB 3D · CALI, COLOMBIA</text>
+    <text x="96" y="216" fill="#F3EFE6" font-family="Georgia, serif" font-size="56" font-weight="600">Junior Orlando Cantor Arévalo</text>
+    <text x="96" y="274" fill="#B5AFA4" font-family="sans-serif" font-size="26">Ingeniería de Sistemas · Software Full-Stack, Ingeniería de Datos y WebGL2</text>
 
     <line x1="96" y1="318" x2="1104" y2="318" stroke="#34312B" stroke-width="2"/>
 
@@ -149,24 +149,24 @@ export async function generateOgCoverCard(rootDir) {
       <rect width="312" height="124" rx="6" fill="#1E1D1A" stroke="#34312B" stroke-width="2"/>
       <text x="24" y="42" fill="#EB8647" font-family="monospace" font-size="15">01 I+D Y DATOS</text>
       <text x="24" y="76" fill="#F3EFE6" font-family="sans-serif" font-size="22" font-weight="600">Uplanner</text>
-      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">Agentes IA Â· Airflow Â· Polars</text>
+      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">Agentes IA · Airflow · Polars</text>
     </g>
 
     <g transform="translate(444, 356)">
       <rect width="312" height="124" rx="6" fill="#1E1D1A" stroke="#34312B" stroke-width="2"/>
-      <text x="24" y="42" fill="#5CB88D" font-family="monospace" font-size="15">02 DESARROLLO MÃ“VIL Y REST</text>
+      <text x="24" y="42" fill="#5CB88D" font-family="monospace" font-size="15">02 DESARROLLO MÓVIL Y REST</text>
       <text x="24" y="76" fill="#F3EFE6" font-family="sans-serif" font-size="22" font-weight="600">Global System Solutions</text>
-      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">APIs REST Â· Auth Â· ProducciÃ³n</text>
+      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">APIs REST · Auth · Producción</text>
     </g>
 
     <g transform="translate(792, 356)">
       <rect width="312" height="124" rx="6" fill="#1E1D1A" stroke="#34312B" stroke-width="2"/>
-      <text x="24" y="42" fill="#EB8647" font-family="monospace" font-size="15">03 FORMACIÃ“N Y ARQUITECTURA</text>
+      <text x="24" y="42" fill="#EB8647" font-family="monospace" font-size="15">03 FORMACIÓN Y ARQUITECTURA</text>
       <text x="24" y="76" fill="#F3EFE6" font-family="sans-serif" font-size="22" font-weight="600">Universidad del Valle</text>
-      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">React Â· Three.js Â· AWS Â· GCP</text>
+      <text x="24" y="104" fill="#B5AFA4" font-family="monospace" font-size="15">React · Three.js · AWS · GCP</text>
     </g>
 
-    <text x="96" y="542" fill="#B5AFA4" font-family="monospace" font-size="17">linkedin.com/in/junior-cantor-arevalo Â· github.com/cantor11 Â· jcantor.dev@gmail.com</text>
+    <text x="96" y="542" fill="#B5AFA4" font-family="monospace" font-size="17">linkedin.com/in/jr-cantor · github.com/cantor11 · jcantor.dev@gmail.com</text>
   </svg>`;
 
   await sharp(Buffer.from(ogSvg))

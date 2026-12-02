@@ -103,7 +103,6 @@ export function ClassicPage() {
   ];
   const linkedinHandle = new URL(PROFILE.linkedinUrl).pathname.replace(/\/$/, '');
   const githubHandle = new URL(PROFILE.githubUrl).pathname.replace(/\/$/, '');
-  const mailto = `mailto:${PROFILE.email}?subject=${encodeURIComponent(t.subject)}`;
   const socials = [
     { href: PROFILE.githubUrl, label: 'GitHub', Icon: Github },
     { href: PROFILE.linkedinUrl, label: 'LinkedIn', Icon: Linkedin },
@@ -203,6 +202,9 @@ export function ClassicPage() {
     if (!link || !id || !document.getElementById(id)) return;
     event.preventDefault();
     scrollToId(id);
+    if (id === 'contacto-formulario') {
+      document.getElementById('cf-name')?.focus({ preventScroll: true });
+    }
   };
 
   const navLinks = (className: string) =>
@@ -345,7 +347,11 @@ export function ClassicPage() {
                     <span className="sr-only">{label}</span>
                   </ExternalLink>
                 ))}
-                <a href={mailto} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
+                <a
+                  href="#contacto-formulario"
+                  title={t.email}
+                  className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]"
+                >
                   <Mail className="h-4 w-4" aria-hidden="true" />
                   <span className="sr-only">{t.email}</span>
                 </a>

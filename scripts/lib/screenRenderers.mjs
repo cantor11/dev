@@ -147,17 +147,17 @@ function renderContactCvSvg() {
     <text x="58" y="408" fill="#57524A" font-family="monospace" font-size="15">App mÃ³vil de pedidos Â· APIs REST Â· Auth Â· QA</text>
     <line x1="58" y1="444" x2="582" y2="444" stroke="#D5CEBF" stroke-width="2"/>
 
-    <text x="58" y="492" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">FORMACIÃ“N Y COMPETENCIAS</text>
-    <text x="58" y="528" fill="#161513" font-family="sans-serif" font-size="18">Universidad del Valle (9.Âº semestre aprobado)</text>
-    <text x="58" y="560" fill="#57524A" font-family="sans-serif" font-size="17">Python Â· TypeScript Â· React Â· Three.js Â· Docker Â· AWS Â· GCP</text>
+    <text x="58" y="492" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">FORMACIÓN Y COMPETENCIAS</text>
+    <text x="58" y="528" fill="#161513" font-family="sans-serif" font-size="18">Universidad del Valle (9.º semestre aprobado)</text>
+    <text x="58" y="560" fill="#57524A" font-family="sans-serif" font-size="17">Python · TypeScript · React · Three.js · Docker · AWS · GCP</text>
     <text x="58" y="594" fill="#57524A" font-family="sans-serif" font-size="17">10 formaciones y certificaciones (2021 a 2026)</text>
     <line x1="58" y1="636" x2="582" y2="636" stroke="#D5CEBF" stroke-width="2"/>
 
     <text x="58" y="684" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">CONTACTO DIRECTO</text>
     <text x="58" y="722" fill="#161513" font-family="monospace" font-size="19" font-weight="600">jcantor.dev@gmail.com</text>
-    <text x="58" y="758" fill="#57524A" font-family="monospace" font-size="16">linkedin.com/in/junior-cantor-arevalo</text>
-    <text x="58" y="794" fill="#57524A" font-family="monospace" font-size="15">github.com/cantor11 Â· Remoto / HÃ­brido</text>
-    <text x="58" y="826" fill="#57524A" font-family="monospace" font-size="14">TelÃ©fono directo y referencias en CV PDF</text>
+    <text x="58" y="758" fill="#57524A" font-family="monospace" font-size="16">linkedin.com/in/jr-cantor</text>
+    <text x="58" y="794" fill="#57524A" font-family="monospace" font-size="15">github.com/cantor11 · Remoto / Híbrido</text>
+    <text x="58" y="826" fill="#57524A" font-family="monospace" font-size="14">Teléfono directo y referencias en CV PDF</text>
   </svg>`;
 }
 

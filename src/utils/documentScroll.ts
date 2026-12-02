@@ -23,7 +23,12 @@ export function scrollWithin(container: HTMLElement, target: HTMLElement, smooth
   const padding = parseFloat(getComputedStyle(container).scrollPaddingBlockStart) || 0;
   const top =
     target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - padding;
-  container.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+  const nextTop = Math.max(0, top);
+  if (typeof container.scrollTo === 'function') {
+    container.scrollTo({ top: nextTop, behavior: smooth ? 'smooth' : 'auto' });
+  } else {
+    container.scrollTop = nextTop;
+  }
   if (!target.matches('a, button, input, textarea, select, [tabindex]')) target.setAttribute('tabindex', '-1');
   target.focus({ preventScroll: true });
 }

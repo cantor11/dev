@@ -190,7 +190,7 @@ export const PROFILE = {
   },
   githubUrl: 'https://github.com/cantor11',
   repoUrl: 'https://github.com/cantor11/dev',
-  linkedinUrl: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
+  linkedinUrl: 'https://www.linkedin.com/in/jr-cantor/',
   cvUrls: {
     es: 'https://drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2/view?usp=sharing',
     en: 'https://drive.google.com/file/d/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2/view?usp=sharing',
@@ -269,7 +269,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'LinkedIn', en: 'LinkedIn' },
-        href: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
+        href: 'https://www.linkedin.com/in/jr-cantor/',
         external: true,
       },
       {
@@ -842,8 +842,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'LinkedIn', en: 'LinkedIn' },
-        value: { es: '/in/junior-cantor-arevalo', en: '/in/junior-cantor-arevalo' },
-        href: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
+        value: { es: '/in/jr-cantor', en: '/in/jr-cantor' },
+        href: 'https://www.linkedin.com/in/jr-cantor/',
       },
     ],
     focusCameraPosition: [-10.5, 2.55, -8.9],
@@ -858,7 +858,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'LinkedIn', en: 'LinkedIn' },
-        href: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
+        href: 'https://www.linkedin.com/in/jr-cantor/',
         external: true,
       },
       {
