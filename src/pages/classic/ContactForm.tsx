@@ -4,6 +4,9 @@ import { playSfx } from '@/audio/sfx';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { type Locale, PROFILE } from '@/data/portfolioData';
+import { useTurnstile } from '@/hooks/useTurnstile';
+import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { submitContactMessage } from '@/utils/contactTransport';
 import {
   buildMailtoDraft,
   isValidEmail,
@@ -13,10 +16,6 @@ import {
 
 type Field = 'name' | 'email' | 'message';
 type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
-
-/** Serverless function on Vercel (api/contact.ts). Overridable for other hosts. */
-const ENDPOINT = (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined) || '/api/contact';
-const TIMEOUT_MS = 12_000;
 
 const COPY = {
   es: {
@@ -42,6 +41,7 @@ const COPY = {
     mailtoBody: 'El envío directo no está disponible aquí. Si tu correo no se abrió, copia el texto y envíalo a',
     errorTitle: 'No se pudo enviar el mensaje',
     errorRate: 'Llegaron muchos mensajes seguidos. Espera unos minutos o escríbeme directo.',
+    errorCaptcha: 'No se pudo completar la verificación anti-bot. Inténtalo de nuevo o ábrelo en tu correo.',
     errorDelivery: 'Hubo un problema con el envío. Puedes intentarlo de nuevo o abrirlo en tu correo.',
     retry: 'Intentar de nuevo',
     openMail: 'Abrir en mi correo',
@@ -72,6 +72,7 @@ const COPY = {
     mailtoBody: 'Direct sending is not available here. If your mail app did not open, copy the text and send it to',
     errorTitle: 'The message could not be sent',
     errorRate: 'Too many messages in a row. Wait a few minutes or email me directly.',
+    errorCaptcha: 'Anti-bot verification could not be completed. Try again or open it in your mail app.',
     errorDelivery: 'Something went wrong while sending. Try again or open it in your mail app.',
     retry: 'Try again',
     openMail: 'Open in my mail app',
@@ -90,6 +91,8 @@ const COPY = {
  */
 export function ContactForm({ locale }: { locale: Locale }) {
   const t = COPY[locale];
+  const theme = usePortfolioStore((s) => s.theme);
+  const turnstile = useTurnstile(locale, theme);
   const [values, setValues] = useState({ name: '', email: '', message: '' });
   const [topic, setTopic] = useState(0);
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -138,12 +141,17 @@ export function ContactForm({ locale }: { locale: Locale }) {
     setStatus('sending');
     const controller = new AbortController();
     abortRef.current = controller;
-    const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const turnstileToken = await turnstile.getToken();
+      if (!mountedRef.current) return;
+      if (turnstile.enabled && !turnstileToken) {
+        setErrorText(t.errorCaptcha);
+        setStatus('error');
+        return;
+      }
+
+      const outcome = await submitContactMessage(
+        {
           name: values.name.trim(),
           email: values.email.trim(),
           topic: t.topics[topic],
@@ -151,37 +159,39 @@ export function ContactForm({ locale }: { locale: Locale }) {
           company: honeypotRef.current?.value ?? '',
           elapsedMs: Date.now() - startedAt.current,
           locale,
-        }),
-        signal: controller.signal,
-      });
+          ...(turnstileToken ? { turnstileToken } : {}),
+        },
+        controller.signal,
+      );
       if (!mountedRef.current) return;
-      const isJson = response.headers.get('content-type')?.includes('application/json');
-      // No function behind this host (static hosting, local dev): hand off to the mail app
-      if (!isJson || response.status === 404 || response.status === 405) {
-        openMailApp();
-        return;
-      }
-      if (response.ok) {
+
+      if (outcome.kind === 'sent') {
         playSfx('select');
+        turnstile.reset();
         setStatus('sent');
         return;
       }
-      const payload = (await response.json().catch(() => ({}))) as { field?: Field };
-      if (!mountedRef.current) return;
-      if (response.status === 400 && payload.field && payload.field in t.errors) {
-        setErrors({ [payload.field]: t.errors[payload.field] });
-        setStatus('idle');
-        document.getElementById(`cf-${payload.field}`)?.focus();
+      if (outcome.kind === 'fallback') {
+        openMailApp();
         return;
       }
-      setErrorText(response.status === 429 ? t.errorRate : t.errorDelivery);
+      if (outcome.kind === 'invalid' && outcome.field && outcome.field in t.errors) {
+        const invalidField = outcome.field as Field;
+        setErrors({ [invalidField]: t.errors[invalidField] });
+        setStatus('idle');
+        document.getElementById(`cf-${invalidField}`)?.focus();
+        return;
+      }
+      turnstile.reset();
+      setErrorText(
+        outcome.kind === 'rate-limited'
+          ? t.errorRate
+          : outcome.kind === 'captcha'
+            ? t.errorCaptcha
+            : t.errorDelivery,
+      );
       setStatus('error');
-    } catch {
-      if (!mountedRef.current) return;
-      // Network failure or timeout: the mail app still works
-      openMailApp();
     } finally {
-      window.clearTimeout(timer);
       if (abortRef.current === controller) abortRef.current = null;
     }
   };
@@ -334,6 +344,8 @@ export function ContactForm({ locale }: { locale: Locale }) {
           </button>
         </div>
       )}
+
+      {turnstile.enabled && <div ref={turnstile.containerRef} />}
 
       <button
         type="submit"

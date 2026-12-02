@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
 import { ReactiveCursor } from '@/components/hud/ReactiveCursor';
 import { TopNavHUD } from '@/components/hud/TopNavHUD';
@@ -91,7 +91,12 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     expect(drawerBtn).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('opens Uplanner, GSS, Certifications, and Contact modal with LinkedIn & interactive frontend email composer', () => {
+  it('opens Uplanner, GSS, Certifications, and Contact modal with LinkedIn & interactive frontend email composer', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('{"ok":true}', { status: 200, headers: { 'content-type': 'application/json' } }))
+      .mockResolvedValueOnce(new Response('<html></html>', { status: 404, headers: { 'content-type': 'text/html' } }));
+
     render(<DetailDialog25D />);
 
     act(() => {
@@ -115,7 +120,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     });
 
     expect(screen.getByRole('heading', { name: /Referencias profesionales/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Preparar borrador/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Enviar mensaje/i })).not.toBeInTheDocument();
     // The email is a real mailto link with an explicit copy button
     expect(screen.getByRole('link', { name: /jcantor\.dev@gmail\.com/i })).toHaveAttribute(
       'href',
@@ -138,10 +143,10 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     fireEvent.click(backBtn);
     expect(screen.getByRole('heading', { name: /Referencias profesionales/i })).toBeInTheDocument();
 
-    // Re-open Composer, validate empty submit, fill fields, and prepare draft
+    // Re-open Composer, validate empty submit, fill fields, and send via serverless endpoint
     fireEvent.click(screen.getByRole('button', { name: /Escribir correo/i }));
 
-    const submitBtn = screen.getByRole('button', { name: /Preparar borrador/i });
+    const submitBtn = screen.getByRole('button', { name: /Enviar mensaje/i });
     fireEvent.click(submitBtn);
 
     // Validation errors should appear for empty fields
@@ -163,11 +168,23 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     });
 
     fireEvent.click(submitBtn);
-
-    expect(screen.getByText(/Borrador listo/i)).toBeInTheDocument();
+    expect(await screen.findByText(/¡Mensaje enviado!/i)).toBeInTheDocument();
     expect(document.querySelector('.mail-dispatch')).not.toBeNull();
+
+    // Static host fallback (404) prepares local mailto draft
+    fireEvent.click(screen.getByRole('button', { name: /Escribir otro mensaje/i }));
+    fireEvent.change(screen.getByLabelText(/Nombre o entidad/i), { target: { value: 'Elena Vargas' } });
+    fireEvent.change(screen.getByLabelText(/Correo de respuesta/i), { target: { value: 'elena@techcorp.co' } });
+    fireEvent.change(screen.getByLabelText(/Asunto/i), { target: { value: 'Consulta' } });
+    fireEvent.change(screen.getByLabelText(/^Mensaje$/i), {
+      target: { value: 'Hola Junior, conversemos sobre el proyecto 3D.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Enviar mensaje/i }));
+
+    expect(await screen.findByText(/Borrador listo/i)).toBeInTheDocument();
     const mailtoLink = screen.getByRole('link', { name: /Abrir en tu correo/i });
     expect(mailtoLink.getAttribute('href')).toContain('mailto:jcantor.dev@gmail.com');
+    fetchMock.mockRestore();
   });
 
   it('transitions ReactiveCursor between default, hover, and active states (SUB-11)', () => {

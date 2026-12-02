@@ -2,12 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MIN_FILL_MS,
+  OPTIONS,
   POST,
   buildEmail,
   escapeHtml,
   looksLikeBot,
   rateLimited,
   validateContact,
+  verifyTurnstile,
 } from '../../api/contact';
 
 const valid = {
@@ -105,5 +107,62 @@ describe('Contact function (Vercel + Resend)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"message":"bad"}', { status: 422 }));
     expect((await POST(request(valid))).status).toBe(502);
+  });
+
+  it('handles CORS preflight for allowed origins and rejects unknown origins', () => {
+    vi.stubEnv('ALLOWED_ORIGINS', 'https://cantor11.github.io');
+    const ok = OPTIONS(
+      new Request('https://portafolio.vercel.app/api/contact', {
+        method: 'OPTIONS',
+        headers: { origin: 'https://cantor11.github.io', host: 'portafolio.vercel.app' },
+      }),
+    );
+    expect(ok.status).toBe(204);
+    expect(ok.headers.get('Access-Control-Allow-Origin')).toBe('https://cantor11.github.io');
+
+    const denied = OPTIONS(
+      new Request('https://portafolio.vercel.app/api/contact', {
+        method: 'OPTIONS',
+        headers: { origin: 'https://evil.example', host: 'portafolio.vercel.app' },
+      }),
+    );
+    expect(denied.status).toBe(403);
+  });
+
+  it('enforces Cloudflare Turnstile verification when TURNSTILE_SECRET_KEY is configured', async () => {
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '0x_secret_test');
+
+    // Missing token -> 403 captcha without calling Resend
+    const missingFetch = vi.spyOn(globalThis, 'fetch');
+    const missing = await POST(request(valid));
+    expect(missing.status).toBe(403);
+    expect(await missing.json()).toEqual({ ok: false, error: 'captcha' });
+    expect(missingFetch).not.toHaveBeenCalled();
+
+    // Invalid token rejected by siteverify -> 403 captcha
+    missingFetch.mockResolvedValueOnce(new Response('{"success":false}', { status: 200 }));
+    const rejected = await POST(request({ ...valid, turnstileToken: 'bad-token' }));
+    expect(rejected.status).toBe(403);
+    expect(missingFetch).toHaveBeenCalledTimes(1);
+
+    // Valid token verified by siteverify -> calls Resend and returns 200
+    missingFetch
+      .mockResolvedValueOnce(new Response('{"success":true}', { status: 200 }))
+      .mockResolvedValueOnce(new Response('{"id":"email_123"}', { status: 200 }));
+    const ok = await POST(request({ ...valid, turnstileToken: 'good-token' }));
+    expect(ok.status).toBe(200);
+    expect(missingFetch).toHaveBeenCalledTimes(3);
+    expect(missingFetch.mock.calls[1][0]).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    expect(missingFetch.mock.calls[2][0]).toBe('https://api.resend.com/emails');
+
+    // Helper rejects empty/oversized tokens directly
+    expect(await verifyTurnstile('', '0x_secret_test', '1.2.3.4')).toBe(false);
+    expect(await verifyTurnstile('a'.repeat(3000), '0x_secret_test', '1.2.3.4')).toBe(false);
+  });
+
+  it('rejects oversized payloads with 413', async () => {
+    const huge = JSON.stringify({ ...valid, message: 'x'.repeat(20_000) });
+    const res = await POST(request(huge));
+    expect(res.status).toBe(413);
   });
 });

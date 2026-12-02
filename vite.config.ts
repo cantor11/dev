@@ -24,14 +24,27 @@ const BUILD_DATE = new Date().toISOString().slice(0, 10);
  * - 'unsafe-inline' styles: React style props and the CSS custom properties
  *   written at runtime (pointer light, magnetic CTA).
  */
+function contactEndpointOrigin(): string {
+  const raw = (process.env.VITE_CONTACT_ENDPOINT ?? '').trim();
+  if (!raw || raw.startsWith('/')) return '';
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return '';
+  }
+}
+
+const CONTACT_ORIGIN = contactEndpointOrigin();
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval' blob:",
+  "script-src 'self' 'wasm-unsafe-eval' blob: https://challenges.cloudflare.com",
   "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' blob: data:",
+  `connect-src 'self' blob: data: https://challenges.cloudflare.com${CONTACT_ORIGIN ? ` ${CONTACT_ORIGIN}` : ''}`,
+  'frame-src https://challenges.cloudflare.com',
   "media-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

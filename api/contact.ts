@@ -2,17 +2,19 @@
  * POST /api/contact: serverless contact form for Vercel, delivered by Resend.
  *
  * The browser never talks to Resend: this function validates the message,
- * filters bots (honeypot field, minimum fill time, same-origin check, a small
- * per-IP rate limit) and calls the Resend REST API with the secret key, which
- * only exists as a Vercel environment variable. `reply_to` is the visitor, so
- * answering the email answers them.
+ * verifies Cloudflare Turnstile (when TURNSTILE_SECRET_KEY is configured),
+ * filters bots (honeypot field, minimum fill time, Origin check, per-IP rate
+ * limit) and calls the Resend REST API with the secret key, which only exists
+ * as a Vercel environment variable. `reply_to` is the visitor, so answering
+ * the email answers them.
  *
- * Environment (Vercel → Settings → Environment Variables):
- * - RESEND_API_KEY      required, "re_..."
- * - CONTACT_TO_EMAIL    required, inbox that receives the messages
- * - CONTACT_FROM_EMAIL  optional, "Portafolio <contacto@tu-dominio.com>" once the
- *                       domain is verified in Resend; defaults to onboarding@resend.dev
- * - ALLOWED_ORIGINS     optional, comma-separated extra origins (e.g. a custom domain)
+ * Environment (Vercel -> Settings -> Environment Variables):
+ * - RESEND_API_KEY        required, "re_..."
+ * - CONTACT_TO_EMAIL      required, inbox that receives the messages
+ * - CONTACT_FROM_EMAIL    optional, "Portafolio <contacto@tu-dominio.com>" once
+ *                         the domain is verified in Resend; defaults to onboarding@resend.dev
+ * - TURNSTILE_SECRET_KEY  optional (recommended), Cloudflare Turnstile secret key
+ * - ALLOWED_ORIGINS       optional, comma-separated extra origins (e.g. https://cantor11.github.io)
  */
 
 export interface ContactInput {
@@ -24,6 +26,8 @@ export interface ContactInput {
   company?: string;
   /** Milliseconds between showing the form and sending it. */
   elapsedMs?: number;
+  /** Single-use Cloudflare Turnstile token verified server-side. */
+  turnstileToken?: string;
   locale?: 'es' | 'en';
 }
 
@@ -32,7 +36,9 @@ export type ValidationResult =
   | { ok: false; field: 'name' | 'email' | 'topic' | 'message' | 'body' };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const LIMITS = { name: 100, email: 200, topic: 80, message: 5000 } as const;
+const LIMITS = { name: 100, email: 200, topic: 80, message: 5000, token: 2048 } as const;
+const MAX_BODY_BYTES = 16_384;
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 /** Faster than this, a human did not type the message. */
 export const MIN_FILL_MS = 2500;
 
@@ -102,51 +108,120 @@ export function rateLimited(key: string, now = Date.now()): boolean {
   return recent.length > MAX_PER_WINDOW;
 }
 
-function json(status: number, body: Record<string, unknown>): Response {
+function corsHeaders(origin: string | null): Record<string, string> {
+  if (!origin) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+function json(status: number, body: Record<string, unknown>, origin: string | null = null): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...corsHeaders(origin),
+    },
   });
 }
 
 /** Same-origin requests only (plus ALLOWED_ORIGINS), so other sites cannot use the endpoint. */
-function originAllowed(request: Request): boolean {
+function allowedOrigin(request: Request): string | null {
   const origin = request.headers.get('origin');
-  if (!origin) return false;
+  if (!origin) return null;
   const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
   const extra = (process.env.ALLOWED_ORIGINS ?? '')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/$/, ''))
     .filter(Boolean);
+  const normalized = origin.replace(/\/$/, '');
   try {
-    return new URL(origin).host === host || extra.includes(origin);
+    if (new URL(origin).host === host || extra.includes(normalized)) return origin;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/** Verifies a Cloudflare Turnstile token on the server when TURNSTILE_SECRET_KEY is set. */
+export async function verifyTurnstile(token: unknown, secret: string, remoteIp: string): Promise<boolean> {
+  if (typeof token !== 'string') return false;
+  const trimmed = token.trim();
+  if (!trimmed || trimmed.length > LIMITS.token) return false;
+
+  const form = new URLSearchParams({ secret, response: trimmed });
+  if (remoteIp && remoteIp !== 'unknown') form.set('remoteip', remoteIp);
+
+  try {
+    const res = await fetch(TURNSTILE_VERIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form.toString(),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { success?: boolean };
+    return data.success === true;
   } catch {
     return false;
   }
 }
 
+export function OPTIONS(request: Request): Response {
+  const origin = allowedOrigin(request);
+  if (!origin) return json(403, { ok: false, error: 'origin' });
+  return new Response(null, { status: 204, headers: corsHeaders(origin) });
+}
+
 export async function POST(request: Request): Promise<Response> {
-  if (!originAllowed(request)) return json(403, { ok: false, error: 'origin' });
+  const origin = allowedOrigin(request);
+  if (!origin) return json(403, { ok: false, error: 'origin' });
 
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO_EMAIL;
-  if (!apiKey || !to) return json(503, { ok: false, error: 'not-configured' });
+  if (!apiKey || !to) return json(503, { ok: false, error: 'not-configured' }, origin);
+
+  const contentLength = Number(request.headers.get('content-length') ?? '0');
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return json(413, { ok: false, error: 'payload-too-large' }, origin);
+  }
 
   const ip = (request.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim();
-  if (rateLimited(ip)) return json(429, { ok: false, error: 'rate-limited' });
+  if (rateLimited(ip)) return json(429, { ok: false, error: 'rate-limited' }, origin);
+
+  let rawText: string;
+  try {
+    rawText = await request.text();
+  } catch {
+    return json(400, { ok: false, error: 'body' }, origin);
+  }
+  if (rawText.length > MAX_BODY_BYTES) {
+    return json(413, { ok: false, error: 'payload-too-large' }, origin);
+  }
 
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawText);
   } catch {
-    return json(400, { ok: false, error: 'body' });
+    return json(400, { ok: false, error: 'body' }, origin);
   }
 
   // Bots get a normal-looking answer and nothing is sent
-  if (looksLikeBot(body)) return json(200, { ok: true });
+  if (looksLikeBot(body)) return json(200, { ok: true }, origin);
 
   const result = validateContact(body);
-  if (!result.ok) return json(400, { ok: false, error: 'invalid', field: result.field });
+  if (!result.ok) return json(400, { ok: false, error: 'invalid', field: result.field }, origin);
+
+  const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY ?? '').trim();
+  if (turnstileSecret) {
+    const token = (body as Record<string, unknown>).turnstileToken;
+    const verified = await verifyTurnstile(token, turnstileSecret, ip);
+    if (!verified) return json(403, { ok: false, error: 'captcha' }, origin);
+  }
 
   const { subject, text, html } = buildEmail(result.data);
   const response = await fetch('https://api.resend.com/emails', {
@@ -164,7 +239,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!response.ok) {
     console.error('Resend error', response.status, await response.text().catch(() => ''));
-    return json(502, { ok: false, error: 'delivery' });
+    return json(502, { ok: false, error: 'delivery' }, origin);
   }
-  return json(200, { ok: true });
+  return json(200, { ok: true }, origin);
 }
