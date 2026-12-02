@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { MessageSquare, X } from 'lucide-react';
 import type { Locale, StationId } from '@/data/portfolioData';
+import { inertWhen } from '@/utils/inert';
 
 /** The assistant (questions and answers) only downloads when the visitor opens it. */
 const AssistantPanel = lazy(() =>
@@ -84,7 +85,7 @@ export function ChatLauncher({ locale, onSection, onCompose }: ChatLauncherProps
         aria-labelledby="classic-chat-title"
         data-open={open ? 'true' : 'false'}
         className="classic-chat"
-        {...(open ? {} : { inert: '' })}
+        {...inertWhen(!open)}
       >
         {/* A div, not <header>: outside <main> a header would read as a second page banner */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-3">

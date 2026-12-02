@@ -52,12 +52,6 @@ describe('Accessibility of the 3D view controls', () => {
   });
 
   it('uses a real tabs pattern between the models of a station', () => {
-    HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    };
-    HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
-      this.removeAttribute('open');
-    };
     render(<DetailDialog25D />);
     act(() => usePortfolioStore.getState().selectNode('uplanner-rack'));
 

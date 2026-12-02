@@ -5,6 +5,7 @@ import { playSfx } from '@/audio/sfx';
 import { toggleLofi } from '@/audio/useLofiController';
 import type { Locale } from '@/data/portfolioData';
 import { type QualityPreset, usePortfolioStore } from '@/stores/usePortfolioStore';
+import { inertWhen } from '@/utils/inert';
 
 const QUALITY_OPTIONS: {
   id: QualityPreset;
@@ -208,7 +209,7 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
       aria-label={es ? 'Ajustes' : 'Settings'}
       data-open={open ? 'true' : 'false'}
       className="settings-panel studio-surface absolute top-full right-0 z-40 mt-2 w-[min(400px,calc(100vw-1.5rem))] rounded-[8px] shadow-[var(--shadow-dialog)]"
-      {...(open ? {} : { inert: '' })}
+      {...inertWhen(!open)}
     >
       <div className="divide-y divide-[var(--border-subtle)]">
         <div className="px-4 pt-3.5 pb-2.5">

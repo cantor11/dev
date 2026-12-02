@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Environment, useCubeTexture, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { STATIONS, getStationById, type StationId } from '@/data/portfolioData';
+import { STATIONS, getPlazaLayout } from '@/data/portfolioData';
 import blueprintVert from '@/shaders/blueprintGrid.vert';
 import blueprintFrag from '@/shaders/blueprintGrid.frag';
 import { studioClock } from '@/shaders/studioSurface';
@@ -30,12 +30,6 @@ interface ConnectorSegment {
   midZ: number;
   angle: number;
   markers: [number, number, number][];
-}
-
-function plazaCenter(stationId: StationId): [number, number] {
-  const station = getStationById(stationId);
-  // The experience plaza is wider and shifted to frame both dioramas
-  return stationId === 'experiencia' ? [14.2, station.position[2]] : [station.position[0], station.position[2]];
 }
 
 function buildConnectorSegments(): ConnectorSegment[] {
@@ -141,7 +135,7 @@ export function PortfolioStaging() {
   // Emit a datum pulse each time the camera settles on a station (and once on reveal)
   useEffect(() => {
     if (!isAssetReady) return;
-    const [x, z] = plazaCenter(currentSection);
+    const { x, z } = getPlazaLayout(currentSection);
     gridUniforms.uPulseOrigin.value.set(x, z);
     gridUniforms.uPulseAge.value = usePortfolioStore.getState().ambientMotion ? 0 : -1;
   }, [currentSection, isAssetReady, gridUniforms]);
@@ -271,10 +265,7 @@ export function PortfolioStaging() {
       {/* Honed Stone PBR Walkways, Station Plazas, Copper Datum Rings & Instanced Markers (Layer 0) */}
       <group name="campus-architecture-layer0">
         {STATIONS.map((station) => {
-          const isExperience = station.id === 'experiencia';
-          const plazaRadius = isExperience ? 4.4 : 3.25;
-          const plazaCenterX = isExperience ? 14.2 : station.position[0];
-          const plazaCenterZ = station.position[2];
+          const { x: plazaCenterX, z: plazaCenterZ, radius: plazaRadius } = getPlazaLayout(station.id);
 
           return (
             <group key={`plaza-${station.id}`}>

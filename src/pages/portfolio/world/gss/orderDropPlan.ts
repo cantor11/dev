@@ -7,6 +7,8 @@
 export const MAX_PARCELS = 12;
 /** Parcel size in metres (x, y, z). */
 export const PARCEL_SIZE: [number, number, number] = [0.2, 0.14, 0.17];
+/** GSS diorama centre in the Experiencia station frame (plinth radius 1.52). */
+export const GSS_CENTER: [number, number, number] = [2.15, 0, 0.35];
 /** Tray (station frame of Experiencia): centre on the floor and inner size. */
 export const TRAY = { center: [2.55, 0, 2.3] as [number, number, number], width: 1.0, depth: 0.7, floor: 0.06 };
 

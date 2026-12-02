@@ -193,23 +193,11 @@ export function CameraRig() {
     const isStationNavigation = stationKey !== lastStationKeyRef.current;
     lastStationKeyRef.current = stationKey;
 
-    const station = getStationById(targetSection);
-    const focusedDetail = focusedNodeId ? NODE_DETAILS[focusedNodeId] : null;
-    const useFocusCoords =
-      !isStationNavigation &&
-      focusedDetail !== null &&
-      focusedDetail.stationId === station.id;
-
-    const rawCamPos = useFocusCoords
-      ? focusedDetail.focusCameraPosition
-      : station.cameraPosition;
-    const rawTargetPos = useFocusCoords
-      ? focusedDetail.focusCameraTarget
-      : station.cameraTarget;
-
-    const endCamCoords = getResponsiveCameraCoords(rawCamPos, rawTargetPos);
-    const endCam = new THREE.Vector3(...endCamCoords);
-    const endTarget = new THREE.Vector3(...rawTargetPos);
+    const [endCam, endTarget] = getRestingPose({
+      ...usePortfolioStore.getState(),
+      targetSection,
+      focusedNodeId: isStationNavigation ? null : focusedNodeId,
+    });
 
     if (isFirstMount.current) {
       isFirstMount.current = false;

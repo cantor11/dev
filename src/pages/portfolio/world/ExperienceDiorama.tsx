@@ -8,6 +8,7 @@ import etlPulseVert from '@/shaders/etlPulse.vert';
 import { studioUniforms } from '@/shaders/studioSurface';
 import { GssNotification } from '@/pages/portfolio/world/gss/GssNotification';
 import { loadOrderDrop } from '@/pages/portfolio/world/gss/loadOrderDrop';
+import { GSS_CENTER } from '@/pages/portfolio/world/gss/orderDropPlan';
 import { StationLabel } from '@/pages/portfolio/world/StationLabel';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -135,7 +136,7 @@ export function ExperienceDiorama() {
         <GlbModel url="/models-3d/uplanner-datacenter.glb" />
       </InteractiveNode>
 
-      <InteractiveNode nodeId="gss-mobile" position={[2.15, 0, 0.35]}>
+      <InteractiveNode nodeId="gss-mobile" position={GSS_CENTER}>
         <GlbModel url="/models-3d/gss-mobile.glb" />
       </InteractiveNode>
 
@@ -172,7 +173,7 @@ export function ExperienceDiorama() {
       />
 
       <StationLabel
-        position={[2.15, 2.75, 0.35]}
+        position={[GSS_CENTER[0], 2.75, GSS_CENTER[2]]}
         fontSize={0.14}
         text={locale === 'es' ? 'GSS · App Móvil REST' : 'GSS · Mobile REST App'}
       />

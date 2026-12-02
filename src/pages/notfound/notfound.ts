@@ -1,10 +1,6 @@
-// Fonts are declared in notfound.css (latin only), so this page shares no chunk with the cover
+// Self-contained entry: 404.html must share zero runtime chunks with index.html
 import '@/pages/notfound/notfound.css';
 
-/**
- * 404 page: same language and theme the visitor chose on the site (saved in
- * localStorage), or the browser language and system scheme on a first visit.
- */
 function readSaved(key: string): string | null {
   try {
     return window.localStorage.getItem(key);

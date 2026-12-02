@@ -1,12 +1,9 @@
-import type { Locale, StationId } from '@/data/portfolioData';
+import { type LocalizedText, PROFILE, type StationId } from '@/data/portfolioData';
 
 /**
  * Simulated assistant for the Contact station. Every answer is written from
- * the resume (public/cv) and portfolioData; there is no model behind it and
- * the panel says so. Phone numbers never appear here: they live in the PDF.
+ * the resume and portfolioData; there is no language model behind it.
  */
-
-type Localized = Record<Locale, string>;
 
 export type AssistantAction =
   | { kind: 'station'; station: StationId }
@@ -17,12 +14,12 @@ export type AssistantAction =
 
 export interface AssistantEntry {
   id: string;
-  question: Localized;
-  answer: Localized;
+  question: LocalizedText;
+  answer: LocalizedText;
   actions: AssistantAction[];
 }
 
-export const ASSISTANT_INTRO: Localized = {
+export const ASSISTANT_INTRO: LocalizedText = {
   es: 'Hola. Respondo con información de la hoja de vida de Junior; las respuestas están escritas de antemano, no hay un modelo de lenguaje detrás. Elige una pregunta.',
   en: "Hi. I answer from Junior's resume; the replies are written in advance, there is no language model behind them. Pick a question.",
 };
@@ -131,13 +128,9 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'contact',
     question: { es: '¿Cómo lo contacto?', en: 'How can I reach him?' },
     answer: {
-      es: 'Por correo a jcantor.dev@gmail.com o por LinkedIn. Desde aquí puedes redactar el correo sin salir del portafolio.',
-      en: 'By email at jcantor.dev@gmail.com or on LinkedIn. You can draft the email right here without leaving the portfolio.',
+      es: `Por correo a ${PROFILE.email} o por LinkedIn. Desde aquí puedes redactar el correo sin salir del portafolio.`,
+      en: `By email at ${PROFILE.email} or on LinkedIn. You can draft the email right here without leaving the portfolio.`,
     },
     actions: [{ kind: 'compose' }, { kind: 'linkedin' }],
   },
 ];
-
-export function findAssistantEntry(id: string): AssistantEntry | undefined {
-  return ASSISTANT_ENTRIES.find((entry) => entry.id === id);
-}

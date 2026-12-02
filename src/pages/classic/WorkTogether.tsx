@@ -3,6 +3,7 @@ import { ArrowDown, Sparkles } from 'lucide-react';
 import type { Locale } from '@/data/portfolioData';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { scrollWithin } from '@/utils/documentScroll';
 
 const COPY = {
   es: {
@@ -110,10 +111,7 @@ export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherPro
       const scroller = scrollerRef.current;
       const root = rootRef.current;
       if (!scroller || !root) return;
-      const pad = parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0;
-      const top =
-        root.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - pad;
-      scroller.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+      scrollWithin(scroller, root, false);
     });
   };
 

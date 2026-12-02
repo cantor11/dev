@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { studioClock } from '@/shaders/studioSurface';
-import { beaconFlash, beaconTowers, buildSkyline, linkPoint, skylineLinks } from '@/utils/skyline';
+import { beaconFlash, beaconTowers, linkPoint, skylineLinks, STUDIO_SKYLINE } from '@/utils/skyline';
 
 const PACKETS_PER_LINK = 3;
 const ARC_SEGMENTS = 28;
@@ -17,9 +17,8 @@ const ARC_SEGMENTS = 28;
  * "Movimiento ambiental" freezes it.
  */
 export function SkylineLife({ isDark, network }: { isDark: boolean; network: boolean }) {
-  const towers = useMemo(() => buildSkyline(), []);
-  const beacons = useMemo(() => beaconTowers(towers), [towers]);
-  const links = useMemo(() => skylineLinks(towers), [towers]);
+  const beacons = useMemo(() => beaconTowers(STUDIO_SKYLINE), []);
+  const links = useMemo(() => skylineLinks(STUDIO_SKYLINE), []);
   const phases = useMemo(() => beacons.map((_, i) => (i * 0.731) % 2.4), [beacons]);
 
   const beaconRef = useRef<THREE.InstancedMesh>(null);

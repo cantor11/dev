@@ -918,6 +918,22 @@ export function getStationById(id: StationId): StationConfig {
   return STATIONS.find((s) => s.id === id) ?? STATIONS[0];
 }
 
+export function getPlazaLayout(stationId: StationId): { x: number; z: number; radius: number } {
+  const station = getStationById(stationId);
+  const isExperience = station.id === 'experiencia';
+  return {
+    x: isExperience ? 14.2 : station.position[0],
+    z: station.position[2],
+    radius: isExperience ? 4.4 : 3.25,
+  };
+}
+
+export function getNodesByStation(stationId: StationId): NodeDetail[] {
+  return (Object.keys(NODE_DETAILS) as InteractiveNodeId[])
+    .map((id) => NODE_DETAILS[id])
+    .filter((detail) => detail.stationId === stationId);
+}
+
 export function getStationFromHash(hash: string): StationId | null {
   const clean = hash.replace(/^#/, '').toLowerCase();
   const found = STATIONS.find((s) => s.id === clean);

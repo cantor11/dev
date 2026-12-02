@@ -3,29 +3,10 @@ import { ArrowLeft, ChevronDown, Download, Settings } from 'lucide-react';
 import { SettingsPanel } from '@/components/hud/SettingsPanel';
 import { SoundToggle } from '@/components/hud/SoundToggle';
 import { useMagnetic } from '@/hooks/useMagnetic';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { PROFILE, STATIONS, getStationById } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
-
-/** Collapsed regions stay mounted for the height animation but leave the tab order. */
-function inertWhen(closed: boolean): Record<string, string> {
-  return closed ? { inert: '' } : {};
-}
-
-function useIsMobileNav(): boolean {
-  const query = '(max-width: 767px)';
-  const [matches, setMatches] = useState(
-    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(query).matches),
-  );
-  useEffect(() => {
-    if (!window.matchMedia) return;
-    const mql = window.matchMedia(query);
-    const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
-    setMatches(mql.matches);
-    mql.addEventListener?.('change', onChange);
-    return () => mql.removeEventListener?.('change', onChange);
-  }, []);
-  return matches;
-}
+import { inertWhen } from '@/utils/inert';
 
 /**
  * Top HUD: brand, the five stations and two actions (settings gear and the
@@ -37,7 +18,7 @@ export function TopNavHUD() {
   // Short reach: the settings button sits a few px away and must not drag the resume along
   const resumeMagnetRef = useMagnetic<HTMLSpanElement>({ reach: 0, maxShift: 3, strength: 0.12 });
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const isMobileNav = useIsMobileNav();
+  const isMobileNav = useMediaQuery('(max-width: 767px)');
   const navButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const hoverPillRef = useRef<HTMLLIElement>(null);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);

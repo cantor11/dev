@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { ExternalLink, FileText, X } from 'lucide-react';
-import { NewTabHint } from '@/components/a11y/NewTabHint';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { ExternalLink as ExternalLinkIcon, FileText, X } from 'lucide-react';
+import { ExternalLink } from '@/components/ui/ExternalLink';
 import { type Locale, PROFILE } from '@/data/portfolioData';
+import { useDialogLightDismiss } from '@/hooks/useDialogLightDismiss';
 import { playSfx } from '@/audio/sfx';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -48,28 +49,19 @@ const COPY = {
   },
 } as const;
 
-function isOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
-  const rect = dialog.getBoundingClientRect();
-  return (
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  );
-}
-
 /**
  * Native modal <dialog> for picking the Spanish or English CV hosted on Google Drive.
- * The active site locale is promoted first as the primary option; the other language
- * stays one click below. Uses native showModal() + closedby="any" with a coordinate
- * pointer fallback where HTMLDialogElement.prototype.closedBy is unsupported.
+ * The active site locale is promoted first as the primary option.
  */
 export function ResumeModal() {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const pressedOutsideRef = useRef(false);
   const open = usePortfolioStore((s) => s.resumeModalOpen);
   const locale = usePortfolioStore((s) => s.locale);
   const closeResumeModal = usePortfolioStore((s) => s.closeResumeModal);
+
+  const dismiss = useCallback(() => {
+    dialogRef.current?.close();
+  }, []);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
@@ -97,32 +89,10 @@ export function ResumeModal() {
     };
 
     dialog.addEventListener('close', onClose);
-
-    // Fallback light-dismiss when native closedby="any" is unavailable (e.g. Safari)
-    const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
-    const onPointerDown = (event: PointerEvent) => {
-      pressedOutsideRef.current = isOutsideDialog(event, dialog);
-    };
-    const onPointerUp = (event: PointerEvent) => {
-      if (pressedOutsideRef.current && isOutsideDialog(event, dialog)) {
-        dialog.close();
-      }
-      pressedOutsideRef.current = false;
-    };
-
-    if (!supportsClosedBy) {
-      dialog.addEventListener('pointerdown', onPointerDown);
-      dialog.addEventListener('pointerup', onPointerUp);
-    }
-
-    return () => {
-      dialog.removeEventListener('close', onClose);
-      if (!supportsClosedBy) {
-        dialog.removeEventListener('pointerdown', onPointerDown);
-        dialog.removeEventListener('pointerup', onPointerUp);
-      }
-    };
+    return () => dialog.removeEventListener('close', onClose);
   }, [closeResumeModal]);
+
+  useDialogLightDismiss(dialogRef, dismiss);
 
   const t = COPY[locale];
   const ordered: { lang: Locale; primary: boolean }[] =
@@ -171,12 +141,11 @@ export function ResumeModal() {
             const item = t.options[lang];
             const href = PROFILE.cvUrls[lang];
             return (
-              <a
+              <ExternalLink
                 key={lang}
                 href={href}
-                target="_blank"
-                rel="noreferrer noopener"
-                onClick={() => dialogRef.current?.close()}
+                locale={locale}
+                onClick={dismiss}
                 // eslint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus={primary}
                 className={`studio-press flex items-center justify-between gap-4 rounded-[8px] px-4 py-3.5 text-left ${
@@ -210,9 +179,8 @@ export function ResumeModal() {
                     </span>
                   </span>
                 </span>
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <NewTabHint locale={locale} />
-              </a>
+                <ExternalLinkIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </ExternalLink>
             );
           })}
         </div>

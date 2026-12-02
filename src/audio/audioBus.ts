@@ -1,3 +1,5 @@
+import { createLcg } from '@/utils/prng';
+
 /**
  * Single Web Audio graph for the whole app: one AudioContext with a master
  * gain and two sub-buses (music for the lofi loop, sfx for interface sounds).
@@ -5,7 +7,7 @@
  * suspended when nothing needs it, so muted audio costs no CPU.
  */
 
-export interface AudioBus {
+interface AudioBus {
   ctx: AudioContext;
   master: GainNode;
   music: GainNode;
@@ -28,10 +30,9 @@ export function getAudioContextCtor(): AudioContextCtor | null {
 function createNoise(ctx: AudioContext): AudioBuffer {
   const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 2), ctx.sampleRate);
   const data = buffer.getChannelData(0);
-  let seed = 0xbeef;
+  const random = createLcg(0xbeef);
   for (let i = 0; i < data.length; i++) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    data[i] = (seed / 4294967296) * 2 - 1;
+    data[i] = random() * 2 - 1;
   }
   return buffer;
 }

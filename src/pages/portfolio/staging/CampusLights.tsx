@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { STATIONS } from '@/data/portfolioData';
+import { STATIONS, getPlazaLayout } from '@/data/portfolioData';
 import { studioUniforms } from '@/shaders/studioSurface';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -19,25 +19,19 @@ interface Light {
   along: number;
 }
 
-function plazaOf(index: number): { x: number; z: number; r: number } {
-  const station = STATIONS[index];
-  const isExperience = station.id === 'experiencia';
-  return { x: isExperience ? 14.2 : station.position[0], z: station.position[2], r: isExperience ? 4.4 : 3.25 };
-}
-
 /** Lamps on both sides of every walkway (hub to station) and LEDs around every plaza. */
 function buildCampusLights(): { lamps: Light[]; leds: Light[] } {
-  const hub = plazaOf(0);
+  const hub = getPlazaLayout(STATIONS[0].id);
   const lamps: Light[] = [];
   for (let s = 1; s < STATIONS.length; s++) {
-    const end = plazaOf(s);
+    const end = getPlazaLayout(STATIONS[s].id);
     const dx = end.x - hub.x;
     const dz = end.z - hub.z;
     const length = Math.hypot(dx, dz);
     const ux = dx / length;
     const uz = dz / length;
-    const from = hub.r + 0.9;
-    const to = length - end.r - 0.9;
+    const from = hub.radius + 0.9;
+    const to = length - end.radius - 0.9;
     const count = Math.max(1, Math.floor((to - from) / LAMP_SPACING) + 1);
     for (let i = 0; i < count; i++) {
       const d = count === 1 ? (from + to) / 2 : from + ((to - from) * i) / (count - 1);
@@ -53,12 +47,18 @@ function buildCampusLights(): { lamps: Light[]; leds: Light[] } {
     }
   }
   const leds: Light[] = [];
-  STATIONS.forEach((_, s) => {
-    const plaza = plazaOf(s);
+  STATIONS.forEach((station, s) => {
+    const plaza = getPlazaLayout(station.id);
     const count = s === 1 ? PLAZA_LEDS + 10 : PLAZA_LEDS;
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2;
-      leds.push({ x: plaza.x + Math.cos(a) * (plaza.r + 0.34), z: plaza.z + Math.sin(a) * (plaza.r + 0.34), kind: 1, group: s, along: i / count });
+      leds.push({
+        x: plaza.x + Math.cos(a) * (plaza.radius + 0.34),
+        z: plaza.z + Math.sin(a) * (plaza.radius + 0.34),
+        kind: 1,
+        group: s,
+        along: i / count,
+      });
     }
   });
   return { lamps, leds };

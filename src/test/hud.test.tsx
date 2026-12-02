@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
 import { ReactiveCursor } from '@/components/hud/ReactiveCursor';
 import { TopNavHUD } from '@/components/hud/TopNavHUD';
@@ -25,14 +25,6 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
       qualityPreset: 'balanced',
       autoQuality: true,
       ambientMotion: true,
-    });
-
-    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    });
-    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
     });
   });
 

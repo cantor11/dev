@@ -1,30 +1,24 @@
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowRight, Download } from 'lucide-react';
+import { SoundToggle } from '@/components/hud/SoundToggle';
 import { RollText } from '@/components/motion/RollText';
 import { ScrambleText } from '@/components/motion/ScrambleText';
-import { useMagnetic } from '@/hooks/useMagnetic';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, Download } from 'lucide-react';
-import { NewTabHint } from '@/components/a11y/NewTabHint';
-import { SoundToggle } from '@/components/hud/SoundToggle';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
+import { ExternalLink } from '@/components/ui/ExternalLink';
 import { LocaleToggle, ThemeToggle } from '@/components/ui/PageToggles';
+import { SetupIllustration } from '@/components/ui/SetupIllustration';
 import { LANDING_COPY } from '@/data/landingCopy';
 import { PROFILE, STATIONS, type StationId } from '@/data/portfolioData';
-import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useMagnetic } from '@/hooks/useMagnetic';
+import { readPrefersReducedMotion, usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { ScribbleCover } from '@/pages/landing/ScribbleCover';
 import type { ScribbleDirection } from '@/pages/landing/scribbleTimeline';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
-import { withBase } from '@/utils/assetUrl';
 import { detectWebGLSupport } from '@/utils/webglSupport';
 
-const PLATE_WIDTH = 1600;
-const PLATE_HEIGHT = 1184;
 /** Cover tone per theme: always graphite, but lifted on the dark page so the unwind reads. */
 const COVER_COLOR = { dark: '#24221e', light: '#11100e' } as const;
 const ASSET_WAIT_TIMEOUT_MS = 2500;
-// React 18 only forwards the lowercase attribute for <img fetchpriority>
-const HERO_IMAGE_PRIORITY = { fetchpriority: 'high' } as Record<string, string>;
 
 interface LandingPageProps {
   /** Warms up the lazy 3D chunk (and its GLB preloads) before the visitor enters. */
@@ -315,16 +309,14 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                 />
               </li>
               <li className="inline-flex items-center">
-                <a href={PROFILE.linkedinUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link inline-flex items-center">
+                <ExternalLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link inline-flex items-center">
                   LinkedIn
-                  <NewTabHint locale={locale} />
-                </a>
+                </ExternalLink>
               </li>
               <li className="inline-flex items-center">
-                <a href={PROFILE.githubUrl} target="_blank" rel="noreferrer noopener" className="landing-text-link inline-flex items-center">
+                <ExternalLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link inline-flex items-center">
                   GitHub
-                  <NewTabHint locale={locale} />
-                </a>
+                </ExternalLink>
               </li>
             </ul>
 
@@ -342,16 +334,12 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
 
           {/* Cutout render with alpha: the setup sits on the page, no frame or box */}
           <figure className="landing-plate order-1 mx-auto w-full max-w-3xl lg:order-2 lg:col-span-6 xl:col-span-7">
-            <img
+            <SetupIllustration
               ref={plateRef}
-              src={withBase('images/landing/estudio-setup-1600.webp')}
-              srcSet={`${withBase('images/landing/estudio-setup-800.webp')} 800w, ${withBase('images/landing/estudio-setup-1600.webp')} 1600w`}
+              defaultSize={1600}
               sizes="(min-width: 1280px) 50vw, (min-width: 1024px) 46vw, 100vw"
-              width={PLATE_WIDTH}
-              height={PLATE_HEIGHT}
               alt={LANDING_COPY.plateAlt[locale]}
-              {...HERO_IMAGE_PRIORITY}
-              decoding="async"
+              fetchPriority="high"
               className="landing-plate__image h-auto w-full"
             />
             <figcaption className="mt-1 text-center font-mono text-[11px] text-[var(--text-secondary)]">

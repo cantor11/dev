@@ -1,4 +1,4 @@
-import { RUNNER, type RunnerState } from './engine';
+import { RUNNER, type RunnerState } from '@/games/packetRunner/engine';
 
 export const SCREEN_WIDTH = 1024;
 export const SCREEN_HEIGHT = 512;

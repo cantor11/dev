@@ -1,9 +1,11 @@
+import { createLcg } from '@/utils/prng';
+
 /** Deterministic data-center skyline around the campus, shared by the towers and their lights. */
 
-export const TOWER_COUNT = 64;
+const TOWER_COUNT = 64;
 const CENTER: [number, number] = [0, -5];
 
-export interface TowerSpec {
+interface TowerSpec {
   x: number;
   z: number;
   width: number;
@@ -12,17 +14,9 @@ export interface TowerSpec {
   yaw: number;
 }
 
-function seeded(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
-
 /** Ring of towers (seeded LCG so the skyline never reshuffles between visits). */
 export function buildSkyline(count = TOWER_COUNT, seed = 7): TowerSpec[] {
-  const random = seeded(seed);
+  const random = createLcg(seed);
   const towers: TowerSpec[] = [];
   let slot = 0;
   // Walk the ring and leave random gaps so the horizon breathes between blocks
@@ -46,7 +40,7 @@ export function buildSkyline(count = TOWER_COUNT, seed = 7): TowerSpec[] {
 }
 
 /** Rooftops that carry an aviation light: every tall tower plus a few mid-rise ones. */
-export function beaconTowers(towers: TowerSpec[]): TowerSpec[] {
+export function beaconTowers(towers: readonly TowerSpec[]): TowerSpec[] {
   return towers.filter((tower, i) => tower.height > 10.5 || (tower.height > 7.5 && i % 4 === 0));
 }
 
@@ -61,8 +55,8 @@ export interface SkylineLink {
  * Data links between rooftops: each joins a tower to one a few slots along the
  * ring (neighbours read as a network, not as lines across the whole sky).
  */
-export function skylineLinks(towers: TowerSpec[], count = 12, seed = 11): SkylineLink[] {
-  const random = seeded(seed);
+export function skylineLinks(towers: readonly TowerSpec[], count = 12, seed = 11): SkylineLink[] {
+  const random = createLcg(seed);
   const links: SkylineLink[] = [];
   const used = new Set<string>();
   let guard = 0;
@@ -102,3 +96,6 @@ export function beaconFlash(time: number, phase: number, period = 2.4): number {
   const local = (((time + phase) % period) + period) % period;
   return local < 0.18 ? Math.sin((local / 0.18) * Math.PI) : 0;
 }
+
+/** Cached default skyline shared between ServerSkyline and SkylineLife. */
+export const STUDIO_SKYLINE: readonly TowerSpec[] = buildSkyline();

@@ -1,15 +1,11 @@
 import { ArrowUpRight, CodeXml } from 'lucide-react';
-import { NewTabHint } from '@/components/a11y/NewTabHint';
+import { ExternalLink } from '@/components/ui/ExternalLink';
 import type { CaseStudy, Locale } from '@/data/portfolioData';
 
 interface CaseStudyCardProps {
   study: CaseStudy;
   index: number;
   locale: Locale;
-  /** `compact` keeps context, role and approach behind a disclosure (dialog); `full` shows everything. */
-  variant?: 'compact' | 'full';
-  /** Heading level of the case title inside its page. */
-  headingLevel?: 'h3' | 'h4';
 }
 
 const LABELS = {
@@ -17,24 +13,9 @@ const LABELS = {
   en: { context: 'Context', role: 'Role', approach: 'What I built', outcome: 'Result', more: 'Show context, role and approach', repo: 'Repository', demo: 'Live demo' },
 } as const;
 
-/**
- * One project told as a case study. The result and the links are always
- * visible (what a recruiter scans first); the rest is one click away in the
- * dialog and fully open in the classic view.
- */
-export function CaseStudyCard({ study, index, locale, variant = 'compact', headingLevel = 'h3' }: CaseStudyCardProps) {
+/** One project told as a compact case study with result and links visible up front. */
+export function CaseStudyCard({ study, index, locale }: CaseStudyCardProps) {
   const t = LABELS[locale];
-  const Heading = headingLevel;
-  const details = (
-    <dl className="mt-3 space-y-2.5 text-sm leading-relaxed">
-      {(['context', 'role', 'approach'] as const).map((field) => (
-        <div key={field}>
-          <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{t[field]}</dt>
-          <dd className="mt-0.5 text-[var(--text-primary)]">{study[field][locale]}</dd>
-        </div>
-      ))}
-    </dl>
-  );
 
   return (
     <li className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
@@ -47,28 +28,31 @@ export function CaseStudyCard({ study, index, locale, variant = 'compact', headi
           <span aria-hidden="true">·</span>
           <span>{study.year}</span>
         </p>
-        <Heading
+        <h3
           id={`case-${study.id}`}
           className="mt-1.5 font-display text-lg font-medium leading-snug text-[var(--text-primary)]"
         >
           {study.title[locale]}
-        </Heading>
+        </h3>
 
         <p className="mt-2 text-sm leading-relaxed text-[var(--text-primary)]">
           <span className="font-mono text-[11px] text-[var(--text-secondary)]">{t.outcome}: </span>
           {study.outcome[locale]}
         </p>
 
-        {variant === 'full' ? (
-          details
-        ) : (
-          <details className="case-details mt-2">
-            <summary className="studio-press inline-flex cursor-pointer items-center gap-1 rounded-[4px] py-1 text-xs font-medium text-[var(--accent-primary)]">
-              {t.more}
-            </summary>
-            {details}
-          </details>
-        )}
+        <details className="case-details mt-2">
+          <summary className="studio-press inline-flex cursor-pointer items-center gap-1 rounded-[4px] py-1 text-xs font-medium text-[var(--accent-primary)]">
+            {t.more}
+          </summary>
+          <dl className="mt-3 space-y-2.5 text-sm leading-relaxed">
+            {(['context', 'role', 'approach'] as const).map((field) => (
+              <div key={field}>
+                <dt className="font-mono text-[11px] text-[var(--text-secondary)]">{t[field]}</dt>
+                <dd className="mt-0.5 text-[var(--text-primary)]">{study[field][locale]}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
 
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={locale === 'es' ? 'Tecnologías' : 'Technologies'}>
           {study.stack.map((tech) => (
@@ -82,29 +66,25 @@ export function CaseStudyCard({ study, index, locale, variant = 'compact', headi
         </ul>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <a
+          <ExternalLink
             href={study.repoUrl}
-            target="_blank"
-            rel="noreferrer noopener"
+            locale={locale}
             className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
           >
             <CodeXml className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             <span>{t.repo}</span>
             <span className="sr-only">: {study.title[locale]}</span>
-            <NewTabHint locale={locale} />
-          </a>
+          </ExternalLink>
           {study.demoUrl && (
-            <a
+            <ExternalLink
               href={study.demoUrl}
-              target="_blank"
-              rel="noreferrer noopener"
+              locale={locale}
               className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium studio-control"
             >
               <ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{t.demo}</span>
               <span className="sr-only">: {study.title[locale]}</span>
-              <NewTabHint locale={locale} />
-            </a>
+            </ExternalLink>
           )}
         </div>
       </article>

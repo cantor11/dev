@@ -16,30 +16,28 @@ import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import {
+  getNodesByStation,
   type InteractiveNodeId,
   NODE_DETAILS,
   PROFILE,
   stackLabel,
 } from '@/data/portfolioData';
 import { playSfx } from '@/audio/sfx';
+import { useDialogLightDismiss } from '@/hooks/useDialogLightDismiss';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { apertureOrigin, insetFrom, recordPointer } from '@/utils/aperture';
+import {
+  buildMailtoDraft,
+  isValidEmail,
+  MIN_CONTACT_MESSAGE_LENGTH,
+  MIN_CONTACT_NAME_LENGTH,
+} from '@/utils/contactValidation';
 
 const APERTURE_MS = 460;
 
 // WebGPU + TSL lab: three/webgpu is only downloaded when the visitor opens it
 const TslLab = lazy(() => import('@/pages/portfolio/lab/TslLab'));
-
-function isPointerOutside(event: PointerEvent, dialog: HTMLDialogElement): boolean {
-  const rect = dialog.getBoundingClientRect();
-  return (
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  );
-}
 
 interface ComposerValues {
   name: string;
@@ -54,8 +52,6 @@ interface ComposerErrors {
   subject?: string;
   message?: string;
 }
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const SUBJECT_PRESETS = {
   es: [
@@ -74,7 +70,6 @@ type DialogView = 'overview' | 'composer' | 'assistant' | 'lab';
 
 export function DetailDialog25D() {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const pressedOutsideRef = useRef(false);
   const isClosingRef = useRef(false);
   const lastActiveNodeRef = useRef<InteractiveNodeId | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -131,12 +126,12 @@ export function DetailDialog25D() {
   const validateField = useCallback(
     (field: keyof ComposerValues, rawValue: string): string | undefined => {
       const val = rawValue.trim();
-      if (field === 'name' && val.length < 2) {
+      if (field === 'name' && val.length < MIN_CONTACT_NAME_LENGTH) {
         return locale === 'es'
           ? 'Ingresa tu nombre o entidad (mínimo 2 caracteres).'
           : 'Enter your name or company (at least 2 characters).';
       }
-      if (field === 'email' && !EMAIL_PATTERN.test(val)) {
+      if (field === 'email' && !isValidEmail(val)) {
         return locale === 'es'
           ? 'Ingresa un correo electrónico válido (ejemplo: nombre@empresa.com).'
           : 'Enter a valid email address (example: name@company.com).';
@@ -146,7 +141,7 @@ export function DetailDialog25D() {
           ? 'Indica un asunto breve (mínimo 3 caracteres).'
           : 'Provide a short subject (at least 3 characters).';
       }
-      if (field === 'message' && val.length < 10) {
+      if (field === 'message' && val.length < MIN_CONTACT_MESSAGE_LENGTH) {
         return locale === 'es'
           ? 'Escribe los detalles del mensaje (mínimo 10 caracteres).'
           : 'Write the message details (at least 10 characters).';
@@ -281,35 +276,18 @@ export function DetailDialog25D() {
       closeDialogSmoothly();
     };
 
-    const onPointerDown = (e: PointerEvent) => {
-      pressedOutsideRef.current = isPointerOutside(e, dialog);
-    };
-
-    const onPointerUp = (e: PointerEvent) => {
-      if (pressedOutsideRef.current && isPointerOutside(e, dialog)) {
-        closeDialogSmoothly();
-      }
-      pressedOutsideRef.current = false;
-    };
-
     dialog.addEventListener('close', onClose);
     dialog.addEventListener('cancel', onCancel);
-    dialog.addEventListener('pointerdown', onPointerDown);
-    dialog.addEventListener('pointerup', onPointerUp);
 
     return () => {
       dialog.removeEventListener('close', onClose);
       dialog.removeEventListener('cancel', onCancel);
-      dialog.removeEventListener('pointerdown', onPointerDown);
-      dialog.removeEventListener('pointerup', onPointerUp);
     };
   }, [closeModal, closeDialogSmoothly]);
 
-  const siblingNodes = detail
-    ? (Object.keys(NODE_DETAILS) as InteractiveNodeId[])
-        .map((id) => NODE_DETAILS[id])
-        .filter((d) => d.stationId === detail.stationId)
-    : [];
+  useDialogLightDismiss(dialogRef, closeDialogSmoothly, { alwaysAttach: true });
+
+  const siblingNodes = detail ? getNodesByStation(detail.stationId) : [];
 
   const handleFieldChange = (field: keyof ComposerValues, nextVal: string) => {
     setValues((prev) => ({ ...prev, [field]: nextVal }));
@@ -367,9 +345,11 @@ export function DetailDialog25D() {
       cleanMessage,
     ].join('\n');
 
-    const mailtoHref = `mailto:${PROFILE.email}?subject=${encodeURIComponent(
-      cleanSubject,
-    )}&body=${encodeURIComponent(formattedBody)}`;
+    const { mailtoHref } = buildMailtoDraft({
+      to: PROFILE.email,
+      subject: cleanSubject,
+      body: formattedBody,
+    });
 
     const draftLabels =
       locale === 'es'

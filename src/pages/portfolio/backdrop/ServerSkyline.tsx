@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { studioUniforms } from '@/shaders/studioSurface';
-import { buildSkyline } from '@/utils/skyline';
+import { STUDIO_SKYLINE } from '@/utils/skyline';
 
 
 const VERTEX_PARS = /* glsl */ `
@@ -105,7 +105,7 @@ interface ServerSkylineProps {
  */
 export function ServerSkyline({ isDark, animated }: ServerSkylineProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const towers = useMemo(() => buildSkyline(), []);
+  const towers = STUDIO_SKYLINE;
 
   const geometry = useMemo(() => {
     const box = new THREE.BoxGeometry(1, 1, 1);

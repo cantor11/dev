@@ -1,16 +1,16 @@
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
-import { DataMotes } from './DataMotes';
-import { DraftingCompass } from './DraftingCompass';
-import { GearTrain } from './GearTrain';
-import { GiantCalculator } from './GiantCalculator';
-import { LatticeTowers } from './LatticeTowers';
-import { RadioTelescope } from './RadioTelescope';
-import { RoboticArm } from './RoboticArm';
-import { RubikCube } from './RubikCube';
-import { Satellites } from './Satellites';
-import { ServerSkyline } from './ServerSkyline';
-import { SkylineLife } from './SkylineLife';
-import { SwatchFan } from './SwatchFan';
+import { DataMotes } from '@/pages/portfolio/backdrop/DataMotes';
+import { DraftingCompass } from '@/pages/portfolio/backdrop/DraftingCompass';
+import { GearTrain } from '@/pages/portfolio/backdrop/GearTrain';
+import { GiantCalculator } from '@/pages/portfolio/backdrop/GiantCalculator';
+import { LatticeTowers } from '@/pages/portfolio/backdrop/LatticeTowers';
+import { RadioTelescope } from '@/pages/portfolio/backdrop/RadioTelescope';
+import { RoboticArm } from '@/pages/portfolio/backdrop/RoboticArm';
+import { RubikCube } from '@/pages/portfolio/backdrop/RubikCube';
+import { Satellites } from '@/pages/portfolio/backdrop/Satellites';
+import { ServerSkyline } from '@/pages/portfolio/backdrop/ServerSkyline';
+import { SkylineLife } from '@/pages/portfolio/backdrop/SkylineLife';
+import { SwatchFan } from '@/pages/portfolio/backdrop/SwatchFan';
 
 /**
  * Engineering set pieces around the campus. Everything lives on layer 0 (the

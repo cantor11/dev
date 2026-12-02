@@ -1,12 +1,11 @@
 import { ChevronLeft, ChevronRight, Gamepad2, Hand, Mail, MessageSquare, PackagePlus, RotateCcw } from 'lucide-react';
-import {
-  getStationById,
-  NODE_DETAILS,
-  type InteractiveNodeId,
-} from '@/data/portfolioData';
+import { getNodesByStation, getStationById } from '@/data/portfolioData';
 import { ScrambleText } from '@/components/motion/ScrambleText';
 import { prefetchOrderDrop } from '@/pages/portfolio/world/gss/loadOrderDrop';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+
+const HUD_ACTION_BTN =
+  'inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control';
 
 export function BottomTelemetryHUD() {
   const currentSection = usePortfolioStore((s) => s.currentSection);
@@ -26,10 +25,8 @@ export function BottomTelemetryHUD() {
   const resetOrders = usePortfolioStore((s) => s.resetOrders);
 
   const station = getStationById(targetSection || currentSection);
-
-  const stationNodes = (Object.keys(NODE_DETAILS) as InteractiveNodeId[])
-    .map((id) => NODE_DETAILS[id])
-    .filter((d) => d.stationId === station.id);
+  const activeStation = getStationById(currentSection);
+  const stationNodes = getNodesByStation(station.id);
 
   // The arcade overlay takes this slot while Packet Runner is played
   if (arcadeActive) return null;
@@ -44,8 +41,8 @@ export function BottomTelemetryHUD() {
       {/* Announced once the camera arrives, not on every keystroke of the scramble */}
       <p className="sr-only" aria-live="polite">
         {locale === 'es'
-          ? `Estación ${getStationById(currentSection).index} de 5: ${getStationById(currentSection).label.es}`
-          : `Station ${getStationById(currentSection).index} of 5: ${getStationById(currentSection).label.en}`}
+          ? `Estación ${activeStation.index} de 5: ${activeStation.label.es}`
+          : `Station ${activeStation.index} of 5: ${activeStation.label.en}`}
       </p>
       <div className="pointer-events-auto mx-auto flex max-w-7xl flex-col gap-2.5 rounded-[6px] px-3.5 py-2.5 studio-surface sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -120,7 +117,7 @@ export function BottomTelemetryHUD() {
               disabled={currentSection !== 'experiencia' || physicsStatus === 'failed'}
               aria-busy={physicsStatus === 'loading'}
               aria-describedby="orders-status"
-              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control disabled:opacity-50"
+              className={`${HUD_ACTION_BTN} disabled:opacity-50`}
             >
               <PackagePlus className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{locale === 'es' ? 'Registrar pedido' : 'Place order'}</span>
@@ -136,7 +133,7 @@ export function BottomTelemetryHUD() {
               type="button"
               onClick={pushParcels}
               disabled={currentSection !== 'experiencia'}
-              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control disabled:opacity-50"
+              className={`${HUD_ACTION_BTN} disabled:opacity-50`}
             >
               <Hand className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{locale === 'es' ? 'Empujar paquetes' : 'Push parcels'}</span>
@@ -146,7 +143,7 @@ export function BottomTelemetryHUD() {
             <button
               type="button"
               onClick={resetOrders}
-              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+              className={HUD_ACTION_BTN}
             >
               <RotateCcw className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{locale === 'es' ? 'Reiniciar pedidos' : 'Reset orders'}</span>
@@ -175,7 +172,7 @@ export function BottomTelemetryHUD() {
               id="arcade-launch"
               type="button"
               onClick={startArcade}
-              className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+              className={HUD_ACTION_BTN}
             >
               <Gamepad2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{locale === 'es' ? 'Jugar en el PC' : 'Play on the PC'}</span>
@@ -187,7 +184,7 @@ export function BottomTelemetryHUD() {
               <button
                 type="button"
                 onClick={() => selectNode('contact-terminal', { view: 'assistant' })}
-                className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+                className={HUD_ACTION_BTN}
               >
                 <MessageSquare
                   className="h-3.5 w-3.5 text-[var(--accent-primary)]"
@@ -198,7 +195,7 @@ export function BottomTelemetryHUD() {
               <button
                 type="button"
                 onClick={() => selectNode('contact-terminal', { view: 'composer' })}
-                className="inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium transition studio-control"
+                className={HUD_ACTION_BTN}
               >
                 <Mail
                   className="h-3.5 w-3.5 text-[var(--accent-primary)]"

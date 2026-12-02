@@ -17,6 +17,7 @@ import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { createChamferBoxGeometry } from '@/utils/chamferGeometry';
 import {
+  GSS_CENTER,
   MAX_PARCELS,
   PARCEL_SIZE,
   TRAY,
@@ -25,12 +26,10 @@ import {
   orderRandom,
   restingPosition,
   slotForOrder,
-} from './orderDropPlan';
+} from '@/pages/portfolio/world/gss/orderDropPlan';
 
 const WALL = 0.04;
 const WALL_HEIGHT = 0.22;
-/** GSS diorama in the Experiencia station frame (plinth radius 1.52). */
-const GSS_CENTER: [number, number, number] = [2.15, 0, 0.35];
 const PARCEL_COLORS = ['#e6dfd1', '#c79a6b', '#d8cfbf'];
 
 function buildTrayGeometry(): THREE.BufferGeometry {

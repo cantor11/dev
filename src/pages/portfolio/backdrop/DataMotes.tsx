@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { studioUniforms } from '@/shaders/studioSurface';
+import { createLcg } from '@/utils/prng';
 
 const COUNT = 160;
 const HEIGHT = 14;
@@ -47,11 +48,7 @@ export function DataMotes({ isDark }: { isDark: boolean }) {
   const dpr = useThree((s) => s.viewport.dpr);
 
   const geometry = useMemo(() => {
-    let seed = 97;
-    const random = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    };
+    const random = createLcg(97);
     const positions = new Float32Array(COUNT * 3);
     const speeds = new Float32Array(COUNT);
     const seeds = new Float32Array(COUNT);

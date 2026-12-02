@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createLcg } from '@/utils/prng';
 
 /**
  * Pure model of a 3x3 cube: 26 cubies, each with an integer grid position in
@@ -68,7 +69,7 @@ export function applyMove(cubies: Cubie[], move: RubikMove): Cubie[] {
   });
 }
 
-export function invertMove(move: RubikMove): RubikMove {
+function invertMove(move: RubikMove): RubikMove {
   return { ...move, dir: move.dir === 1 ? -1 : 1 };
 }
 
@@ -79,11 +80,7 @@ export function solutionFor(moves: RubikMove[]): RubikMove[] {
 
 /** Deterministic scramble that never turns the same axis twice in a row. */
 export function scramble(length: number, seed: number): RubikMove[] {
-  let state = seed >>> 0;
-  const random = () => {
-    state = (state * 1664525 + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
+  const random = createLcg(seed);
   const axes: Axis[] = ['x', 'y', 'z'];
   const moves: RubikMove[] = [];
   let lastAxis: Axis | null = null;

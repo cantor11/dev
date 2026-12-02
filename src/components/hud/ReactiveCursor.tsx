@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { NODE_DETAILS } from '@/data/portfolioData';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
-export type CursorVisualState = 'default' | 'hover' | 'active';
+type CursorVisualState = 'default' | 'hover' | 'active';
 
 /**
  * Optical cursor reticle tracking pointer coordinates via compositor-only
- * transforms while preserving default, hover, and active interaction states.
- * Uses a 0x0 anchor at (clientX, clientY) so the reticle center is always
- * locked to the exact pointer coordinates regardless of label dimensions.
+ * transforms using a 0x0 anchor locked to (clientX, clientY).
  */
 export function ReactiveCursor() {
   const cursorRef = useRef<HTMLDivElement>(null);
   const [isPressed, setIsPressed] = useState(false);
-  const [isFinePointer, setIsFinePointer] = useState(true);
+  const isFinePointer = useMediaQuery('(pointer: fine)', true);
 
   const hoveredNodeId = usePortfolioStore((s) => s.hoveredNodeId);
   const locale = usePortfolioStore((s) => s.locale);
@@ -25,15 +24,6 @@ export function ReactiveCursor() {
       : 'default';
 
   const hoveredLabel = hoveredNodeId ? NODE_DETAILS[hoveredNodeId]?.actionLabel[locale] : null;
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mql = window.matchMedia('(pointer: fine)');
-    setIsFinePointer(mql.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsFinePointer(e.matches);
-    mql.addEventListener?.('change', onChange);
-    return () => mql.removeEventListener?.('change', onChange);
-  }, []);
 
   useEffect(() => {
     if (!isFinePointer) return;

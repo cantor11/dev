@@ -37,13 +37,6 @@ describe('Detail dialog lab view', () => {
       focusedNodeId: null,
       initialModalView: 'overview',
     });
-    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    });
-    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    });
   });
 
   it('switches to the lazy WebGPU lab and back to the project card', async () => {

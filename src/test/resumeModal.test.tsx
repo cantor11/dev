@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { ResumeModal } from '@/components/modals/ResumeModal';
 import { PROFILE } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -7,13 +7,6 @@ import { usePortfolioStore } from '@/stores/usePortfolioStore';
 describe('ResumeModal (bilingual Google Drive CV picker)', () => {
   beforeEach(() => {
     usePortfolioStore.setState({ locale: 'es', resumeModalOpen: false });
-    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.setAttribute('open', '');
-    });
-    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
-      this.removeAttribute('open');
-      this.dispatchEvent(new Event('close'));
-    });
   });
 
   it('shows Spanish CV as primary and English Resume as secondary when locale is es', () => {

@@ -1,3 +1,5 @@
+import { nextLcgState } from '@/utils/prng';
+
 /**
  * Packet Runner: an original one-button arcade game for the desk monitor.
  * A data packet crosses the gates of an ETL pipeline (Extract, Transform,
@@ -63,15 +65,15 @@ export const RUNNER = {
 } as const;
 
 function nextRandom(rng: number): [number, number] {
-  const next = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+  const next = nextLcgState(rng);
   return [next, next / 4294967296];
 }
 
-export function speedFor(score: number): number {
+function speedFor(score: number): number {
   return Math.min(RUNNER.MAX_SPEED, RUNNER.BASE_SPEED + score * 0.012);
 }
 
-export function gapFor(score: number): number {
+function gapFor(score: number): number {
   return Math.max(RUNNER.MIN_GAP, RUNNER.BASE_GAP - score * 0.003);
 }
 

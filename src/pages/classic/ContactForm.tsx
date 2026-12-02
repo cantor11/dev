@@ -4,11 +4,16 @@ import { playSfx } from '@/audio/sfx';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { type Locale, PROFILE } from '@/data/portfolioData';
+import {
+  buildMailtoDraft,
+  isValidEmail,
+  MIN_CONTACT_MESSAGE_LENGTH,
+  MIN_CONTACT_NAME_LENGTH,
+} from '@/utils/contactValidation';
 
 type Field = 'name' | 'email' | 'message';
 type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 /** Serverless function on Vercel (api/contact.ts). Overridable for other hosts. */
 const ENDPOINT = (import.meta.env.VITE_CONTACT_ENDPOINT as string | undefined) || '/api/contact';
 const TIMEOUT_MS = 12_000;
@@ -106,19 +111,19 @@ export function ContactForm({ locale }: { locale: Locale }) {
 
   const validate = () => {
     const next: Partial<Record<Field, string>> = {};
-    if (values.name.trim().length < 2) next.name = t.errors.name;
-    if (!EMAIL.test(values.email.trim())) next.email = t.errors.email;
-    if (values.message.trim().length < 10) next.message = t.errors.message;
+    if (values.name.trim().length < MIN_CONTACT_NAME_LENGTH) next.name = t.errors.name;
+    if (!isValidEmail(values.email)) next.email = t.errors.email;
+    if (values.message.trim().length < MIN_CONTACT_MESSAGE_LENGTH) next.message = t.errors.message;
     return next;
   };
 
   const compose = () => {
-    const subject = `${t.topics[topic]} · ${values.name.trim()}`;
-    const body = `${values.message.trim()}\n\n${t.from}: ${values.name.trim()} <${values.email.trim()}>`;
-    return {
-      text: `${subject}\n\n${body}`,
-      mailto: `mailto:${PROFILE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
-    };
+    const { mailtoHref, plainText } = buildMailtoDraft({
+      to: PROFILE.email,
+      subject: `${t.topics[topic]} · ${values.name.trim()}`,
+      body: `${values.message.trim()}\n\n${t.from}: ${values.name.trim()} <${values.email.trim()}>`,
+    });
+    return { text: plainText, mailto: mailtoHref };
   };
 
   const openMailApp = () => {

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '@/pages/classic/classic.css';
 import {
   ArrowRight,
@@ -17,10 +17,11 @@ import {
   MapPin,
   Sparkles,
 } from 'lucide-react';
-import { NewTabHint } from '@/components/a11y/NewTabHint';
 import { SoundToggle } from '@/components/hud/SoundToggle';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
+import { ExternalLink } from '@/components/ui/ExternalLink';
 import { LocaleToggle, MotionToggle, ThemeToggle } from '@/components/ui/PageToggles';
+import { SetupIllustration } from '@/components/ui/SetupIllustration';
 import {
   type CaseStudy,
   type Locale,
@@ -31,7 +32,6 @@ import {
   stackLabel,
 } from '@/data/portfolioData';
 import { type ClassicNotice, usePortfolioStore } from '@/stores/usePortfolioStore';
-import { withBase } from '@/utils/assetUrl';
 import { scrollWithin } from '@/utils/documentScroll';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { reloadInto3d } from '@/utils/recovery';
@@ -63,12 +63,12 @@ const COPY = {
     hello: 'Hola, soy',
     viewProjects: 'Ver proyectos',
     downloadCv: 'Descargar hoja de vida',
-    stats: [
-      { value: '2', label: 'experiencias profesionales' },
-      { value: '6', label: 'proyectos con código público' },
-      { value: '10', label: 'formaciones entre 2021 y 2026' },
-      { value: 'B2', label: 'nivel de inglés' },
-    ],
+    stats: {
+      experience: 'experiencias profesionales',
+      projects: 'proyectos con código público',
+      education: 'formaciones entre 2021 y 2026',
+      english: 'nivel de inglés',
+    },
     aboutTitle: 'Sobre mí',
     aboutLead: 'Ingeniería de Sistemas con foco en software, datos e inteligencia artificial.',
     linesTitle: 'Líneas de trabajo',
@@ -88,9 +88,6 @@ const COPY = {
     skillsLead: 'Las herramientas que nombra la hoja de vida, agrupadas por dominio.',
     eduTitle: 'Formación',
     eduLead: 'Universidad, bootcamps y certificaciones, del más reciente al más antiguo.',
-    contactTitle: 'Contacto',
-    contactLead: 'La forma más rápida es el correo. También estoy en LinkedIn.',
-    write: 'Escribir correo',
     subject: 'Contacto desde tu portafolio',
     info: 'Información',
     email: 'Correo',
@@ -112,12 +109,12 @@ const COPY = {
     hello: "Hi, I'm",
     viewProjects: 'View projects',
     downloadCv: 'Download resume',
-    stats: [
-      { value: '2', label: 'professional roles' },
-      { value: '6', label: 'projects with public code' },
-      { value: '10', label: 'programs from 2021 to 2026' },
-      { value: 'B2', label: 'English level' },
-    ],
+    stats: {
+      experience: 'professional roles',
+      projects: 'projects with public code',
+      education: 'programs from 2021 to 2026',
+      english: 'English level',
+    },
     aboutTitle: 'About',
     aboutLead: 'Systems Engineering focused on software, data and artificial intelligence.',
     linesTitle: 'Lines of work',
@@ -137,9 +134,6 @@ const COPY = {
     skillsLead: 'The tools named in the resume, grouped by domain.',
     eduTitle: 'Education',
     eduLead: 'University, bootcamps and certifications, newest first.',
-    contactTitle: 'Contact',
-    contactLead: 'Email is the fastest way. I am also on LinkedIn.',
-    write: 'Write an email',
     subject: 'Contact from your portfolio',
     info: 'Information',
     email: 'Email',
@@ -178,16 +172,10 @@ const NOTICES: Record<Exclude<ClassicNotice, 'none'>, { text: Record<Locale, str
 
 const sectionDomId = (id: SectionId) => `clasica-${id}`;
 
-/** "2026 · Programa en Institución." into year and text. */
-function splitYear(entry: string): { year: string; text: string } {
-  const [year, ...rest] = entry.split(' · ');
-  return { year, text: rest.join(' · ').replace(/\.$/, '') };
-}
-
-/** "Nombre · Cargo en Empresa." into name and detail. */
-function splitReference(entry: string): { name: string; detail: string } {
-  const [name, ...rest] = entry.split(' · ');
-  return { name, detail: rest.join(' · ').replace(/\.$/, '') };
+/** Splits "lead · rest." entries (education years and references) cleanly. */
+function splitDotEntry(entry: string): { lead: string; rest: string } {
+  const [lead, ...parts] = entry.split(' · ');
+  return { lead, rest: parts.join(' · ').replace(/\.$/, '') };
 }
 
 function SectionHeading({ id, index, title, lead }: { id: SectionId; index: number; title: string; lead: string }) {
@@ -214,15 +202,6 @@ function Chips({ items, label }: { items: string[]; label: string }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function OutLink({ href, children, locale, className }: { href: string; children: ReactNode; locale: Locale; className: string }) {
-  return (
-    <a href={href} target="_blank" rel="noreferrer noopener" className={className}>
-      {children}
-      <NewTabHint locale={locale} />
-    </a>
   );
 }
 
@@ -259,17 +238,17 @@ function ProjectCard({ study, locale }: { study: CaseStudy; locale: Locale }) {
         <Chips items={study.stack} label={t.technologies} />
       </div>
       <div className="mt-auto flex flex-wrap gap-2 pt-5">
-        <OutLink href={study.repoUrl} locale={locale} className={SMALL_BUTTON}>
+        <ExternalLink href={study.repoUrl} locale={locale} className={SMALL_BUTTON}>
           <Github className="h-3.5 w-3.5" aria-hidden="true" />
           {t.repo}
           <span className="sr-only">: {study.title[locale]}</span>
-        </OutLink>
+        </ExternalLink>
         {study.demoUrl && (
-          <OutLink href={study.demoUrl} locale={locale} className={SMALL_BUTTON}>
+          <ExternalLink href={study.demoUrl} locale={locale} className={SMALL_BUTTON}>
             <ArrowUpRight className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             {t.demo}
             <span className="sr-only">: {study.title[locale]}</span>
-          </OutLink>
+          </ExternalLink>
         )}
       </div>
     </article>
@@ -310,8 +289,16 @@ export function ClassicPage() {
   const experience = [NODE_DETAILS['uplanner-rack'], NODE_DETAILS['gss-mobile']];
   const site = NODE_DETAILS['projects-web3d'];
   const cases = NODE_DETAILS['projects-data'].cases ?? [];
-  const education = NODE_DETAILS['certifications-totem'].highlights[locale].map(splitYear);
-  const references = NODE_DETAILS['contact-terminal'].highlights[locale].map(splitReference);
+  const education = NODE_DETAILS['certifications-totem'].highlights[locale].map(splitDotEntry);
+  const references = NODE_DETAILS['contact-terminal'].highlights[locale].map(splitDotEntry);
+  const stats = [
+    { value: String(experience.length), label: t.stats.experience },
+    { value: String(cases.length + 1), label: t.stats.projects },
+    { value: String(education.length), label: t.stats.education },
+    { value: 'B2', label: t.stats.english },
+  ];
+  const linkedinHandle = new URL(PROFILE.linkedinUrl).pathname.replace(/\/$/, '');
+  const githubHandle = new URL(PROFILE.githubUrl).pathname.replace(/\/$/, '');
   const mailto = `mailto:${PROFILE.email}?subject=${encodeURIComponent(t.subject)}`;
   const socials = [
     { href: PROFILE.githubUrl, label: 'GitHub', Icon: Github },
@@ -530,10 +517,10 @@ export function ClassicPage() {
               </button>
               <span className="flex items-center gap-1.5">
                 {socials.map(({ href, label, Icon }) => (
-                  <OutLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
+                  <ExternalLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                     <span className="sr-only">{label}</span>
-                  </OutLink>
+                  </ExternalLink>
                 ))}
                 <a href={mailto} className="studio-control studio-press grid h-10 w-10 place-items-center rounded-[6px]">
                   <Mail className="h-4 w-4" aria-hidden="true" />
@@ -548,7 +535,7 @@ export function ClassicPage() {
           </div>
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-4 lg:col-span-12">
-            {t.stats.map((stat) => (
+            {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse bg-[var(--bg-surface)] px-5 py-4">
                 <dt className="mt-1 text-xs text-[var(--text-secondary)]">{stat.label}</dt>
                 <dd className="font-display text-3xl font-medium sm:text-4xl">{stat.value}</dd>
@@ -632,19 +619,14 @@ export function ClassicPage() {
 
           <article aria-labelledby="proj-this-site" className="classic-card reveal mb-6 grid overflow-hidden lg:grid-cols-2">
             <div className="classic-featured-media grid place-items-center p-5 sm:p-10">
-              <img
-                src={withBase('images/landing/estudio-setup-800.webp')}
-                srcSet={`${withBase('images/landing/estudio-setup-800.webp')} 800w, ${withBase('images/landing/estudio-setup-1600.webp')} 1600w`}
+              <SetupIllustration
                 sizes="(min-width: 1024px) 40vw, 90vw"
-                width={1600}
-                height={1184}
                 alt={
                   locale === 'es'
                     ? 'Render del escritorio del recorrido 3D: monitor con código, pantalla de telemetría y lámpara de arquitecto.'
                     : 'Render of the 3D tour desk: code monitor, telemetry display and architect lamp.'
                 }
                 loading="lazy"
-                decoding="async"
                 className="h-auto w-full"
               />
             </div>
@@ -678,11 +660,11 @@ export function ClassicPage() {
                     {t.open3d}
                   </button>
                 )}
-                <OutLink href={PROFILE.repoUrl} locale={locale} className={SMALL_BUTTON}>
+                <ExternalLink href={PROFILE.repoUrl} locale={locale} className={SMALL_BUTTON}>
                   <Github className="h-3.5 w-3.5" aria-hidden="true" />
                   {t.repo}
                   <span className="sr-only">: {t.thisSite}</span>
-                </OutLink>
+                </ExternalLink>
               </div>
             </div>
           </article>
@@ -694,14 +676,14 @@ export function ClassicPage() {
           </div>
 
           <p className="reveal mt-8 text-center">
-            <OutLink
-              href="https://github.com/cantor11?tab=repositories"
+            <ExternalLink
+              href={`${PROFILE.githubUrl}?tab=repositories`}
               locale={locale}
               className="landing-text-link inline-flex items-center gap-1.5 text-sm font-medium"
             >
               <FolderGit className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
               {t.moreRepos}
-            </OutLink>
+            </ExternalLink>
           </p>
         </section>
 
@@ -728,15 +710,15 @@ export function ClassicPage() {
           <SectionHeading id="formacion" index={5} title={t.eduTitle} lead={t.eduLead} />
           <ol className="grid gap-3 md:grid-cols-2">
             {education.map((entry, idx) => (
-              <li key={entry.text} className="classic-card reveal flex gap-4 p-4">
-                <span className="font-mono text-sm text-[var(--accent-primary)]">{entry.year}</span>
+              <li key={entry.rest} className="classic-card reveal flex gap-4 p-4">
+                <span className="font-mono text-sm text-[var(--accent-primary)]">{entry.lead}</span>
                 <span className="flex items-start gap-2 text-sm leading-relaxed">
                   {idx === 0 ? (
                     <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
                   ) : (
                     <Award className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" aria-hidden="true" />
                   )}
-                  {entry.text}
+                  {entry.rest}
                 </span>
               </li>
             ))}
@@ -774,9 +756,9 @@ export function ClassicPage() {
                     LinkedIn
                   </dt>
                   <dd className="text-sm">
-                    <OutLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link inline-flex items-center">
-                      /in/junior-cantor-arevalo
-                    </OutLink>
+                    <ExternalLink href={PROFILE.linkedinUrl} locale={locale} className="landing-text-link inline-flex items-center">
+                      {linkedinHandle}
+                    </ExternalLink>
                   </dd>
                 </div>
                 <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
@@ -785,9 +767,9 @@ export function ClassicPage() {
                     GitHub
                   </dt>
                   <dd className="text-sm">
-                    <OutLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link inline-flex items-center">
-                      /cantor11
-                    </OutLink>
+                    <ExternalLink href={PROFILE.githubUrl} locale={locale} className="landing-text-link inline-flex items-center">
+                      {githubHandle}
+                    </ExternalLink>
                   </dd>
                 </div>
                 <div className="classic-info-row flex flex-wrap items-center justify-between gap-2 py-3">
@@ -815,9 +797,9 @@ export function ClassicPage() {
               <h3 className="font-mono text-xs text-[var(--text-secondary)]">{t.references}</h3>
               <ul className="mt-3 divide-y divide-[var(--border-subtle)]">
                 {references.map((ref) => (
-                  <li key={ref.name} className="py-3">
-                    <p className="font-medium">{ref.name}</p>
-                    <p className="text-sm text-[var(--text-secondary)]">{ref.detail}</p>
+                  <li key={ref.lead} className="py-3">
+                    <p className="font-medium">{ref.lead}</p>
+                    <p className="text-sm text-[var(--text-secondary)]">{ref.rest}</p>
                   </li>
                 ))}
               </ul>
@@ -843,16 +825,16 @@ export function ClassicPage() {
               </button>
             </li>
             <li className="flex">
-              <OutLink href={PROFILE.repoUrl} locale={locale} className="classic-footer-link">
+              <ExternalLink href={PROFILE.repoUrl} locale={locale} className="classic-footer-link">
                 {t.code}
-              </OutLink>
+              </ExternalLink>
             </li>
             <li className="flex items-center gap-2">
               {socials.map(({ href, label, Icon }) => (
-                <OutLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-9 w-9 place-items-center rounded-[6px]">
+                <ExternalLink key={label} href={href} locale={locale} className="studio-control studio-press grid h-9 w-9 place-items-center rounded-[6px]">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   <span className="sr-only">{label}</span>
-                </OutLink>
+                </ExternalLink>
               ))}
             </li>
           </ul>

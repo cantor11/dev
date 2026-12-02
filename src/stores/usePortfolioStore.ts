@@ -8,6 +8,13 @@ import {
   getStationById,
   getStationFromHash,
 } from '@/data/portfolioData';
+import {
+  LOCALE_STORAGE_KEY,
+  readInitialLocale,
+  readInitialTheme,
+  readSavedPreference,
+  THEME_STORAGE_KEY,
+} from '@/utils/preferences';
 
 export type ThemeMode = 'dark' | 'light';
 export type QualityPreset = 'performance' | 'balanced' | 'ultra';
@@ -155,7 +162,7 @@ if (typeof window !== 'undefined' && initialPhase === 'landing' && window.locati
 }
 
 const initialSection: StationId =
-  typeof window !== 'undefined'
+  initialPhase === 'world' && typeof window !== 'undefined'
     ? (getStationFromHash(window.location.hash) ?? 'sobre-mi')
     : 'sobre-mi';
 
@@ -165,43 +172,19 @@ const prefersReducedMotion = readPrefersReducedMotion();
 const SOUND_PREFERENCE_KEY = 'jc-portfolio-sound';
 const SFX_PREFERENCE_KEY = 'jc-portfolio-sfx';
 const SHORTCUTS_PREFERENCE_KEY = 'jc-portfolio-shortcuts';
-const LOCALE_KEY = 'jc-portfolio-locale';
+const LOCALE_KEY = LOCALE_STORAGE_KEY;
 /** Saved only when the visitor picks a profile by hand (automatic tuning stays off then). */
 const QUALITY_KEY = 'jc-portfolio-quality';
-const THEME_KEY = 'jc-portfolio-theme';
+const THEME_KEY = THEME_STORAGE_KEY;
 const ARCADE_BEST_KEY = 'jc-portfolio-packet-best';
 
 function readArcadeBest(): number {
-  try {
-    const value = Number(window.localStorage.getItem(ARCADE_BEST_KEY));
-    return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-  } catch {
-    return 0;
-  }
-}
-
-function persistArcadeBest(best: number): void {
-  try {
-    window.localStorage.setItem(ARCADE_BEST_KEY, String(best));
-  } catch {
-    // Blocked storage: the best score lasts for this visit only
-  }
+  const value = Number(readSavedPreference(ARCADE_BEST_KEY));
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
 function readOnOffPreference(key: string): boolean {
-  try {
-    return typeof window === 'undefined' || window.localStorage.getItem(key) !== 'off';
-  } catch {
-    return true;
-  }
-}
-
-function persistOnOffPreference(key: string, enabled: boolean): void {
-  try {
-    window.localStorage.setItem(key, enabled ? 'on' : 'off');
-  } catch {
-    // Private mode or blocked storage: the preference simply lasts for this visit
-  }
+  return readSavedPreference(key) !== 'off';
 }
 
 function persistValue(key: string, value: string): void {
@@ -212,27 +195,12 @@ function persistValue(key: string, value: string): void {
   }
 }
 
-/** Saved choice first; on a first visit, the browser language (Spanish or English). */
-function readInitialLocale(): Locale {
-  try {
-    const saved = window.localStorage.getItem(LOCALE_KEY);
-    if (saved === 'es' || saved === 'en') return saved;
-  } catch {
-    // Fall through to the browser language
-  }
-  const language = typeof navigator === 'undefined' ? 'es' : (navigator.language ?? 'es');
-  return language.toLowerCase().startsWith('es') ? 'es' : 'en';
+function persistArcadeBest(best: number): void {
+  persistValue(ARCADE_BEST_KEY, String(best));
 }
 
-/** Saved choice first; on a first visit, the system color scheme (dark by default). */
-function readInitialTheme(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    if (saved === 'dark' || saved === 'light') return saved;
-  } catch {
-    // Fall through to the system preference
-  }
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+function persistOnOffPreference(key: string, enabled: boolean): void {
+  persistValue(key, enabled ? 'on' : 'off');
 }
 
 /**
