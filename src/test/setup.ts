@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { vi } from 'vitest';
+
+// Keep jsdom unit tests isolated from any developer's local .env.local keys
+vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '');
+vi.stubEnv('VITE_CONTACT_ENDPOINT', '');
 
 // jsdom reports en-US; the suite is written against the Spanish copy
 if (typeof window !== 'undefined') window.localStorage.setItem('jc-portfolio-locale', 'es');
