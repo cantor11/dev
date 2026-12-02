@@ -65,6 +65,25 @@ test.describe('Classic view', () => {
     await expect(page.locator('canvas')).toHaveCount(0);
     await expectNoAxeViolations(page);
 
+    // Floating assistant pill clears the vertical scrollbar track and keeps optical padding balance
+    const launcherMetrics = await page.evaluate(() => {
+      const scroller = document.querySelector<HTMLElement>('.classic');
+      const btn = document.querySelector<HTMLElement>('.classic-chat-launcher');
+      if (!scroller || !btn) return null;
+      const rect = btn.getBoundingClientRect();
+      const cs = getComputedStyle(btn);
+      return {
+        rightClearance: scroller.clientWidth - rect.right,
+        bottomClearance: window.innerHeight - rect.bottom,
+        padLeft: parseFloat(cs.paddingLeft),
+        padRight: parseFloat(cs.paddingRight),
+      };
+    });
+    expect(launcherMetrics).not.toBeNull();
+    expect(launcherMetrics!.rightClearance).toBeGreaterThanOrEqual(18);
+    expect(Math.abs(launcherMetrics!.rightClearance - launcherMetrics!.bottomClearance)).toBeLessThanOrEqual(2);
+    expect(launcherMetrics!.padRight).toBeGreaterThan(launcherMetrics!.padLeft);
+
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page, '.classic');
 
@@ -95,15 +114,17 @@ test.describe('Classic view CLI boot', () => {
     await expectNoHorizontalOverflow(page);
     await expectNoAxeViolations(page);
 
-    // Wait for 100% pure-ASCII finale phase and verify strictly 7-bit printable ASCII
+    // Wait for 100% pure-ASCII finale phase and verify strictly 7-bit printable ASCII on both layers
     await expect(boot).toHaveAttribute('data-phase', 'finale', { timeout: 6_000 });
-    const asciiText = await boot.locator('pre').textContent();
-    expect(asciiText).toBeTruthy();
-    expect(asciiText ?? '').toMatch(/^[\x20-\x7E\n]+$/);
-    const rows = (asciiText ?? '').split('\n');
-    expect(rows).toHaveLength(15);
-    for (const row of rows) {
-      expect(row).toHaveLength(58);
+    for (const selector of ['[data-ascii-base]', '[data-ascii-accent]']) {
+      const asciiText = await boot.locator(selector).textContent();
+      expect(asciiText).toBeTruthy();
+      expect(asciiText ?? '').toMatch(/^[\x20-\x7E\n]+$/);
+      const rows = (asciiText ?? '').split('\n');
+      expect(rows).toHaveLength(21);
+      for (const row of rows) {
+        expect(row).toHaveLength(86);
+      }
     }
 
     // Wait for smooth exit into ClassicPage

@@ -1,24 +1,24 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  ASCII_COLS,
   ASCII_FINALE_MS,
-  ASCII_ROWS,
   BOOT_LOAD_MS,
   CLI_BOOT_STEPS,
+  GRID_SPECS,
   PURE_ASCII_PATTERN,
   bootPercentAt,
   clampPercent,
   formatAsciiBar,
+  mergeDualLayers,
+  renderAsciiBootLive,
   renderAsciiFinale,
-  renderStandbyFrame,
   renderStaticLockup,
   spinnerAt,
 } from '@/pages/classic/asciiBootEngine';
 import { saveMotionChoice } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
-describe('asciiBootEngine (pure 7-bit ASCII)', () => {
-  it('keeps all boot steps, bars, spinners, standby, and finale frames strictly within 7-bit ASCII', () => {
+describe('asciiBootEngine (dual-layer pure 7-bit ASCII)', () => {
+  it('keeps all boot steps, live gyro frames, shockwave morph, and lockups strictly within 7-bit ASCII', () => {
     for (const step of CLI_BOOT_STEPS) {
       expect(step.label).toMatch(PURE_ASCII_PATTERN);
       expect(step.metric).toMatch(PURE_ASCII_PATTERN);
@@ -28,46 +28,62 @@ describe('asciiBootEngine (pure 7-bit ASCII)', () => {
       expect(formatAsciiBar(pct).text).toMatch(PURE_ASCII_PATTERN);
     }
 
-    for (const ms of [0, 90, 180, 270, 360]) {
+    for (const ms of [0, 80, 160, 240, 320]) {
       expect(spinnerAt(ms)).toMatch(PURE_ASCII_PATTERN);
     }
 
-    const standby = renderStandbyFrame();
-    expect(standby).toMatch(PURE_ASCII_PATTERN);
-    expect(standby.split('\n')).toHaveLength(ASCII_ROWS);
-    for (const line of standby.split('\n')) {
-      expect(line).toHaveLength(ASCII_COLS);
-    }
+    for (const profile of ['desktop', 'mobile'] as const) {
+      const spec = GRID_SPECS[profile];
 
-    for (const ms of [0, 240, 520, 760, 920, 1100, ASCII_FINALE_MS]) {
-      const frame = renderAsciiFinale(ms);
-      expect(frame).toMatch(PURE_ASCII_PATTERN);
-      const lines = frame.split('\n');
-      expect(lines).toHaveLength(ASCII_ROWS);
-      for (const line of lines) {
-        expect(line).toHaveLength(ASCII_COLS);
+      for (const [ms, pct] of [
+        [0, 0],
+        [450, 52],
+        [1100, 96],
+      ] as const) {
+        const live = renderAsciiBootLive(ms, pct, profile);
+        expect(live.base).toMatch(PURE_ASCII_PATTERN);
+        expect(live.accent).toMatch(PURE_ASCII_PATTERN);
+        expect(live.base.split('\n')).toHaveLength(spec.rows);
+        expect(live.accent.split('\n')).toHaveLength(spec.rows);
       }
-    }
 
-    const staticFrame = renderStaticLockup(true);
-    expect(staticFrame).toMatch(PURE_ASCII_PATTERN);
-    expect(staticFrame).toContain('JUNIOR CANTOR');
-    expect(staticFrame).toContain('2D WORKSPACE ONLINE');
+      for (const ms of [0, 280, 560, 820, 1080, 1320, ASCII_FINALE_MS]) {
+        const frame = renderAsciiFinale(ms, profile);
+        expect(frame.base).toMatch(PURE_ASCII_PATTERN);
+        expect(frame.accent).toMatch(PURE_ASCII_PATTERN);
+
+        const bLines = frame.base.split('\n');
+        const aLines = frame.accent.split('\n');
+        expect(bLines).toHaveLength(spec.rows);
+        expect(aLines).toHaveLength(spec.rows);
+
+        for (let y = 0; y < spec.rows; y += 1) {
+          expect(bLines[y]).toHaveLength(spec.cols);
+          expect(aLines[y]).toHaveLength(spec.cols);
+          // Mutually exclusive cells: never overprint base and accent on the same cell
+          for (let x = 0; x < spec.cols; x += 1) {
+            expect(bLines[y][x] !== ' ' && aLines[y][x] !== ' ').toBe(false);
+          }
+        }
+      }
+
+      const settled = mergeDualLayers(renderStaticLockup(profile, true));
+      expect(settled).toMatch(PURE_ASCII_PATTERN);
+      expect(settled).toContain('J U N I O R');
+    }
   });
 
-  it('produces deterministic output for identical timestamps and evolves across phases', () => {
-    const a = renderAsciiFinale(320);
-    const b = renderAsciiFinale(320);
-    const later = renderAsciiFinale(580);
-    const morph = renderAsciiFinale(880);
-    const settled = renderAsciiFinale(ASCII_FINALE_MS);
+  it('produces deterministic output for identical timestamps and evolves across all 3 acts', () => {
+    const a = renderAsciiFinale(260, 'desktop');
+    const b = renderAsciiFinale(260, 'desktop');
+    const wave = renderAsciiFinale(780, 'desktop');
+    const settled = renderAsciiFinale(ASCII_FINALE_MS, 'desktop');
 
-    expect(a).toBe(b);
-    expect(a).not.toBe(later);
-    expect(later).not.toBe(morph);
-    expect(morph).not.toBe(settled);
-    expect(a).toContain('3D->2D PROJECTION');
-    expect(settled).toContain('[ READY ]');
+    expect(a).toEqual(b);
+    expect(mergeDualLayers(a)).not.toBe(mergeDualLayers(wave));
+    expect(mergeDualLayers(wave)).not.toBe(mergeDualLayers(settled));
+    expect(mergeDualLayers(a)).toContain('3D GYRO -> 2D ASCII PROJECTION');
+    expect(mergeDualLayers(settled)).toContain('[ 2D WORKSPACE READY ]');
   });
 
   it('clamps percentages cleanly and holds at 96% until the lazy chunk is ready', () => {

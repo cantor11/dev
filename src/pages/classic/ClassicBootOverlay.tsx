@@ -5,12 +5,14 @@ import {
   ASCII_EXIT_MS,
   ASCII_FINALE_MS,
   ASCII_FPS,
+  type AsciiDualFrame,
   BOOT_LOAD_MS,
   CLI_BOOT_STEPS,
+  type GridProfile,
   bootPercentAt,
   formatAsciiBar,
+  renderAsciiBootLive,
   renderAsciiFinale,
-  renderStandbyFrame,
   spinnerAt,
 } from '@/pages/classic/asciiBootEngine';
 
@@ -23,30 +25,51 @@ interface ClassicBootOverlayProps {
   onComplete: () => void;
 }
 
-const STANDBY_FRAME = renderStandbyFrame();
+function detectGridProfile(): GridProfile {
+  return typeof window !== 'undefined' && window.innerWidth < 640 ? 'mobile' : 'desktop';
+}
 
 /**
- * Full-screen CLI boot transition into the 2D Classic portfolio.
- * Always rendered in static English to mirror a real system shell regardless of
- * active site locale. Finishes with a deterministic pure 7-bit ASCII 3D-to-JC
- * animation driven at 24fps directly on `<pre>.textContent` (zero per-frame React renders).
+ * Panoramic CLI boot + dual-layer pure 7-bit ASCII 3-Act transition into ClassicPage:
+ * - Act I (`boot`): parallel English module stream + live 3D gyroscope & dual copper orbital rings
+ * - Act II (`finale`): overdrive spin -> radial copper shockwave -> monumental JC // JUNIOR CANTOR stage
+ * - Act III (`leaving`): architectural shutter wipe revealing ClassicPage underneath
  */
 export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverlayProps) {
   const [phase, setPhase] = useState<BootPhase>('boot');
   const [percent, setPercent] = useState(0);
   const [spinner, setSpinner] = useState('|');
   const [settledAscii, setSettledAscii] = useState(false);
+  const [profile, setProfile] = useState<GridProfile>(detectGridProfile);
 
-  const asciiRef = useRef<HTMLPreElement>(null);
+  const baseRef = useRef<HTMLPreElement>(null);
+  const accentRef = useRef<HTMLPreElement>(null);
   const skipBtnRef = useRef<HTMLButtonElement>(null);
   const chunkReadyRef = useRef(chunkReady);
+  const profileRef = useRef<GridProfile>(profile);
   const finishedRef = useRef(false);
   const exitTimerRef = useRef<number | null>(null);
   const lastStepSfxRef = useRef(-1);
+  const shockwaveSfxRef = useRef(false);
 
   useEffect(() => {
     chunkReadyRef.current = chunkReady;
   }, [chunkReady]);
+
+  useEffect(() => {
+    const onResize = () => {
+      const next = detectGridProfile();
+      profileRef.current = next;
+      setProfile(next);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const paintDual = useCallback((frame: AsciiDualFrame) => {
+    if (baseRef.current) baseRef.current.textContent = frame.base;
+    if (accentRef.current) accentRef.current.textContent = frame.accent;
+  }, []);
 
   const finishSoon = useCallback(() => {
     if (finishedRef.current) return;
@@ -64,7 +87,6 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
     [],
   );
 
-  // Move focus into the overlay skip control so keyboard users can bypass at any moment
   useEffect(() => {
     skipBtnRef.current?.focus({ preventScroll: true });
   }, []);
@@ -80,7 +102,7 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [finishSoon]);
 
-  // Main timeline: Phase 1 (CLI boot 0..100%) -> Phase 2 (pure ASCII 3D cube -> JC lockup) -> exit
+  // 30fps loop driving both Act I (live iris + 3D gyro) and Act II (shockwave -> JC banner)
   useEffect(() => {
     let frameId = 0;
     let bootStart = 0;
@@ -90,9 +112,7 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
     let lastSpinner = '';
     const frameInterval = 1000 / ASCII_FPS;
 
-    if (asciiRef.current) {
-      asciiRef.current.textContent = STANDBY_FRAME;
-    }
+    paintDual(renderAsciiBootLive(0, 0, profileRef.current));
 
     const tick = (now: number) => {
       if (finishedRef.current) return;
@@ -118,14 +138,17 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
           setSpinner(spin);
         }
 
+        if (now - lastAsciiDraw >= frameInterval) {
+          lastAsciiDraw = now;
+          paintDual(renderAsciiBootLive(elapsed, pct, profileRef.current));
+        }
+
         if (pct >= 100 && elapsed >= BOOT_LOAD_MS && chunkReadyRef.current) {
           finaleStart = now;
           lastAsciiDraw = 0;
           setPhase('finale');
           playSfx('select');
-          if (asciiRef.current) {
-            asciiRef.current.textContent = renderAsciiFinale(0);
-          }
+          paintDual(renderAsciiFinale(0, profileRef.current, elapsed));
         }
 
         frameId = window.requestAnimationFrame(tick);
@@ -133,10 +156,10 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
       }
 
       const finaleElapsed = now - finaleStart;
+      const bootTotal = finaleStart - bootStart;
+
       if (finaleElapsed >= ASCII_FINALE_MS) {
-        if (asciiRef.current) {
-          asciiRef.current.textContent = renderAsciiFinale(ASCII_FINALE_MS);
-        }
+        paintDual(renderAsciiFinale(ASCII_FINALE_MS, profileRef.current, bootTotal));
         setSettledAscii(true);
         finishSoon();
         return;
@@ -144,10 +167,13 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
 
       if (now - lastAsciiDraw >= frameInterval) {
         lastAsciiDraw = now;
-        if (asciiRef.current) {
-          asciiRef.current.textContent = renderAsciiFinale(finaleElapsed);
+        paintDual(renderAsciiFinale(finaleElapsed, profileRef.current, bootTotal));
+        const unit = finaleElapsed / ASCII_FINALE_MS;
+        if (unit >= 0.34 && !shockwaveSfxRef.current) {
+          shockwaveSfxRef.current = true;
+          playSfx('open');
         }
-        if (finaleElapsed / ASCII_FINALE_MS >= 0.82) {
+        if (unit >= 0.72) {
           setSettledAscii(true);
         }
       }
@@ -157,9 +183,9 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
 
     frameId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frameId);
-  }, [finishSoon]);
+  }, [finishSoon, paintDual]);
 
-  const bar = formatAsciiBar(percent, 24);
+  const bar = formatAsciiBar(percent, profile === 'mobile' ? 22 : 36);
   const progressUnit = percent / 100;
 
   return (
@@ -167,7 +193,8 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
       data-boot-overlay=""
       data-phase={phase}
       data-percent={percent}
-      className="theme-graphite classic-boot fixed inset-0 z-50 flex items-center justify-center px-4 py-6 text-[var(--text-primary)]"
+      data-profile={profile}
+      className="theme-graphite classic-boot fixed inset-0 z-50 flex items-center justify-center px-3 py-4 sm:px-6 sm:py-6 text-[var(--text-primary)]"
     >
       <p role="status" className="sr-only">
         {phase === 'leaving'
@@ -177,84 +204,103 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
             : 'Booting 2D classic workspace'}
       </p>
 
-      <div className="classic-boot__window">
-        <div className="classic-boot__bar">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="classic-boot__dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <p className="classic-boot__title">jc-os@tty0: ~/portfolio-2d</p>
-          </div>
-          <button
-            ref={skipBtnRef}
-            type="button"
-            onClick={finishSoon}
-            aria-label="Skip boot animation"
-            className="classic-boot__skip studio-press shrink-0"
-          >
-            [ ESC / skip ]
-          </button>
-        </div>
+      <div className="classic-boot__frame">
+        <span aria-hidden="true" className="classic-boot__crop classic-boot__crop--tl" />
+        <span aria-hidden="true" className="classic-boot__crop classic-boot__crop--tr" />
+        <span aria-hidden="true" className="classic-boot__crop classic-boot__crop--bl" />
+        <span aria-hidden="true" className="classic-boot__crop classic-boot__crop--br" />
 
-        <div className="classic-boot__body">
-          <div className="classic-boot__logs space-y-1 text-[11px] leading-relaxed sm:text-xs">
-            <p className="text-[var(--text-secondary)]">JC-STUDIO/OS v2.6.0 (tty0) --profile=2d-classic</p>
-            <p className="text-[var(--accent-primary)]">junior@portfolio:~$ ./boot-classic --2d --ascii</p>
-
-            <ul className="mt-2 space-y-0.5" aria-hidden="true">
-              {CLI_BOOT_STEPS.map((step, index) => {
-                const prevThreshold = index === 0 ? 0 : CLI_BOOT_STEPS[index - 1].threshold;
-                const isDone = progressUnit >= step.threshold || phase !== 'boot';
-                const isActive = !isDone && progressUnit >= prevThreshold;
-                if (!isDone && !isActive) return null;
-
-                return (
-                  <li key={step.id} className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 truncate">
-                      {isDone ? (
-                        <span className="whitespace-pre text-[var(--status-ok)]">[ OK ]</span>
-                      ) : (
-                        <span className="whitespace-pre text-[var(--accent-primary)]">[  {spinner} ]</span>
-                      )}{' '}
-                      <span className="text-[var(--text-primary)]">{step.label}</span>
-                    </span>
-                    <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">
-                      {isDone ? step.metric : '...'}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+        <div className="classic-boot__window">
+          <div className="classic-boot__bar">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="classic-boot__dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <p className="classic-boot__title">jc-os@tty0: ~/portfolio-2d --stage=panoramic</p>
+            </div>
+            <button
+              ref={skipBtnRef}
+              type="button"
+              onClick={finishSoon}
+              aria-label="Skip boot animation"
+              className="classic-boot__skip studio-press shrink-0"
+            >
+              [ ESC / skip ]
+            </button>
           </div>
 
-          <div
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-            aria-label="Booting 2D classic workspace"
-            className="classic-boot__progress"
-          >
-            <span aria-hidden="true" className="min-w-0 overflow-hidden text-ellipsis">
-              <span className="text-[var(--text-secondary)]">BOOT [</span>
-              <span className="text-[var(--accent-primary)]">{bar.filled}</span>
-              <span className="classic-boot__bar-empty">{bar.empty}</span>
-              <span className="text-[var(--text-secondary)]">]</span>
-            </span>
-            <span className="shrink-0 tabular-nums text-[var(--text-primary)]">
-              {String(percent).padStart(3, ' ')}%
-            </span>
-          </div>
+          <div className="classic-boot__body">
+            <div className="classic-boot__logs text-[11px] leading-relaxed sm:text-xs">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-[var(--accent-primary)]">junior@portfolio:~$ ./boot-classic --2d --ascii</p>
+                <p className="hidden text-[11px] text-[var(--text-secondary)] sm:block">
+                  JC-STUDIO/OS v2.6.0 (tty0) // DUAL-LAYER 7-BIT
+                </p>
+              </div>
 
-          <div className="classic-boot__ascii-wrap">
-            <pre
-              ref={asciiRef}
-              aria-hidden="true"
-              data-settled={settledAscii ? 'true' : 'false'}
-              className="classic-boot__ascii"
-            />
+              <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-0.5 sm:grid-cols-2" aria-hidden="true">
+                {CLI_BOOT_STEPS.map((step, index) => {
+                  const prevThreshold = index === 0 ? 0 : CLI_BOOT_STEPS[index - 1].threshold;
+                  const isDone = progressUnit >= step.threshold || phase !== 'boot';
+                  const isActive = !isDone && progressUnit >= prevThreshold;
+                  if (!isDone && !isActive) return null;
+
+                  return (
+                    <li key={step.id} className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate">
+                        {isDone ? (
+                          <span className="whitespace-pre text-[var(--status-ok)]">[ OK ]</span>
+                        ) : (
+                          <span className="whitespace-pre text-[var(--accent-primary)]">[  {spinner} ]</span>
+                        )}{' '}
+                        <span className="text-[var(--text-primary)]">{step.label}</span>
+                      </span>
+                      <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">
+                        {isDone ? step.metric : '...'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+              aria-label="Booting 2D classic workspace"
+              className="classic-boot__progress"
+            >
+              <span aria-hidden="true" className="min-w-0 overflow-hidden text-ellipsis">
+                <span className="text-[var(--text-secondary)]">SYS.BOOT [</span>
+                <span className="text-[var(--accent-primary)]">{bar.filled}</span>
+                <span className="classic-boot__bar-empty">{bar.empty}</span>
+                <span className="text-[var(--text-secondary)]">]</span>
+              </span>
+              <span className="shrink-0 tabular-nums text-[var(--text-primary)]">
+                {String(percent).padStart(3, ' ')}%
+              </span>
+            </div>
+
+            <div className="classic-boot__ascii-wrap">
+              <div className="classic-boot__stage" data-settled={settledAscii ? 'true' : 'false'}>
+                <pre
+                  ref={baseRef}
+                  aria-hidden="true"
+                  data-ascii-base=""
+                  className="classic-boot__ascii classic-boot__ascii--base"
+                />
+                <pre
+                  ref={accentRef}
+                  aria-hidden="true"
+                  data-ascii-accent=""
+                  className="classic-boot__ascii classic-boot__ascii--accent"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
