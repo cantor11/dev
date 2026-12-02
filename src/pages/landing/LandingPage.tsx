@@ -206,6 +206,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
+              translate="no"
               className="shrink-0 font-display text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
             >
               JC
@@ -299,7 +300,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
               style={enterDelay(620)}
             >
               <li className="inline-flex items-center gap-1">
-                <a href={`mailto:${PROFILE.email}`} className="landing-text-link inline-flex items-center font-mono">
+                <a href={`mailto:${PROFILE.email}`} translate="no" className="landing-text-link inline-flex items-center font-mono">
                   {PROFILE.email}
                 </a>
                 <CopyValueButton

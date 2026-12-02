@@ -300,6 +300,8 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
                 type="email"
                 inputMode="email"
                 autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={values.email}
                 onChange={(e) => handleFieldChange('email', e.target.value)}
                 onBlur={() => handleFieldBlur('email')}

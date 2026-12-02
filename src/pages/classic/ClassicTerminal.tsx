@@ -121,6 +121,8 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const enter3dTimerRef = useRef<number | null>(null);
+  const userInteractedRef = useRef(false);
+  const mountedLocaleRef = useRef(locale);
 
   useEffect(
     () => () => {
@@ -181,7 +183,10 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
   };
 
   const run = (input: string, byVisitor = true) => {
-    if (byVisitor) setAnnounce(true);
+    if (byVisitor) {
+      userInteractedRef.current = true;
+      setAnnounce(true);
+    }
     const raw = input.trim().toLowerCase();
     if (!raw) return;
     history.current = [raw, ...history.current.filter((h) => h !== raw)].slice(0, 20);
@@ -219,9 +224,24 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
     };
     timers.push(window.setTimeout(step, 700));
     return () => timers.forEach((id) => window.clearTimeout(id));
-    // The opening line runs once, in the language active at mount
+    // The opening line runs once; live locale updates below keep it translated
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep the automatic opening `whoami` aligned if the visitor switches ES <-> EN live
+  useEffect(() => {
+    if (mountedLocaleRef.current === locale) return;
+    mountedLocaleRef.current = locale;
+    if (userInteractedRef.current) return;
+    setLines((current) => {
+      if (current.length === 0) return current;
+      const localized = [PROFILE.fullName, PROFILE.role[locale], `${PROFILE.location} · ${PROFILE.languages[locale]}`];
+      return [
+        { id: nextId.current++, kind: 'command', text: 'whoami' },
+        ...localized.map((text) => ({ id: nextId.current++, kind: 'output' as const, text })),
+      ];
+    });
+  }, [locale]);
 
   useEffect(() => {
     const log = logRef.current;
@@ -247,7 +267,7 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
   };
 
   return (
-    <div className="classic-terminal">
+    <div className="classic-terminal" translate="no">
       <div className="classic-terminal__bar" aria-hidden="true">
         <span />
         <span />

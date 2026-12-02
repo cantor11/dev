@@ -119,7 +119,7 @@ export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherPro
     <div ref={rootRef} className="worktogether" data-scrolly={reduced ? 'off' : 'on'}>
       <div className="worktogether__stage">
         <div aria-hidden="true" className="worktogether__grid" />
-        <div aria-hidden="true" className="worktogether__floaters">
+        <div aria-hidden="true" translate="no" className="worktogether__floaters">
           {FLOATERS.map((f) => (
             <span key={f.text} style={{ left: f.x, top: f.y, '--speed': f.speed } as CSSProperties}>
               {f.text}

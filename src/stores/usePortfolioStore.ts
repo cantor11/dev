@@ -238,10 +238,22 @@ function syncDocumentLocale(locale: Locale): void {
   document.title = DOCUMENT_TITLE[locale];
 }
 
+const THEME_COLOR: Record<ThemeMode, string> = {
+  dark: '#11100e',
+  light: '#eae5da',
+};
+
 function syncDocumentTheme(theme: ThemeMode): void {
-  if (typeof document !== 'undefined') {
-    document.documentElement.dataset.theme = theme;
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.theme = theme;
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.setAttribute('data-dynamic', 'true');
+    document.head.appendChild(meta);
   }
+  meta.content = THEME_COLOR[theme];
 }
 
 const initialLocale: Locale = typeof window === 'undefined' ? 'es' : readInitialLocale();

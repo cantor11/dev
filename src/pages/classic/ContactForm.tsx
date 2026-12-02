@@ -283,6 +283,8 @@ export function ContactForm({ locale }: { locale: Locale }) {
             type="email"
             inputMode="email"
             autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
             className="studio-input mt-1.5 w-full px-3 py-2 text-sm"
           />
           {fieldError('email')}
