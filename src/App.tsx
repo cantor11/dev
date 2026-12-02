@@ -4,6 +4,7 @@ import { AppErrorBoundary } from '@/components/errors/AppErrorBoundary';
 import { LoaderPanel } from '@/components/hud/LoaderPanel';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { inertWhen } from '@/utils/inert';
 
 /**
  * The 3D page (three, R3F, postprocessing) is a separate chunk: the 2D cover
@@ -22,8 +23,14 @@ function prefetchPortfolio(): void {
 }
 
 /** HTML version of the portfolio: a small chunk with no three.js in it. */
+const loadClassicPage = () => import('@/pages/classic/ClassicPage');
 const ClassicPage = lazy(() =>
-  import('@/pages/classic/ClassicPage').then((module) => ({ default: module.ClassicPage })),
+  loadClassicPage().then((module) => ({ default: module.ClassicPage })),
+);
+
+/** CLI boot + pure-ASCII transition into the 2D classic view (separate lazy chunk). */
+const ClassicBootOverlay = lazy(() =>
+  import('@/pages/classic/ClassicBootOverlay').then((module) => ({ default: module.ClassicBootOverlay })),
 );
 
 /** Bilingual Google Drive CV picker: loaded on first click so the 2D cover stays lean. */
@@ -33,14 +40,32 @@ const ResumeModal = lazy(() =>
 
 export function App() {
   const appPhase = usePortfolioStore((s) => s.appPhase);
+  const classicBootActive = usePortfolioStore((s) => s.classicBootActive);
+  const finishClassicBoot = usePortfolioStore((s) => s.finishClassicBoot);
   const locale = usePortfolioStore((s) => s.locale);
   const resumeModalOpen = usePortfolioStore((s) => s.resumeModalOpen);
   const [resumeMounted, setResumeMounted] = useState(false);
+  const [classicChunkReady, setClassicChunkReady] = useState(false);
   useLofiController();
 
   useEffect(() => {
     if (resumeModalOpen) setResumeMounted(true);
   }, [resumeModalOpen]);
+
+  useEffect(() => {
+    if (appPhase !== 'classic' || classicChunkReady) return;
+    let active = true;
+    loadClassicPage()
+      .then(() => {
+        if (active) setClassicChunkReady(true);
+      })
+      .catch(() => {
+        if (active) setClassicChunkReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [appPhase, classicChunkReady]);
 
   const view =
     appPhase === 'landing' ? (
@@ -49,9 +74,20 @@ export function App() {
       // Each lazy view gets its own boundary: a failed chunk or render error shows
       // a way forward (retry, classic view, resume) instead of a blank page
       <AppErrorBoundary key="classic">
-        <Suspense fallback={<div className="h-dvh bg-[var(--bg-stage)]" />}>
-          <ClassicPage />
-        </Suspense>
+        <div
+          className="h-dvh w-full"
+          aria-hidden={classicBootActive || undefined}
+          {...inertWhen(classicBootActive)}
+        >
+          <Suspense fallback={<div className="h-dvh bg-[var(--bg-stage)]" />}>
+            <ClassicPage />
+          </Suspense>
+        </div>
+        {classicBootActive && (
+          <Suspense fallback={<div className="theme-graphite fixed inset-0 z-50 bg-[var(--bg-stage)]" />}>
+            <ClassicBootOverlay chunkReady={classicChunkReady} onComplete={finishClassicBoot} />
+          </Suspense>
+        )}
       </AppErrorBoundary>
     ) : (
       <AppErrorBoundary key="world">

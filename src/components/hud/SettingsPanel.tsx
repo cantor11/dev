@@ -320,7 +320,7 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => openClassic()}
+              onClick={() => openClassic('none', { animate: true })}
               className="studio-control studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium"
             >
               <FileText className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />

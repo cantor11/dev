@@ -9,7 +9,9 @@ async function expectNoAxeViolations(page: Page) {
     .withTags(WCAG_TAGS)
     .exclude('canvas')
     .analyze();
-  const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes`);
+  const summary = results.violations.map(
+    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+  );
   expect(summary).toEqual([]);
 }
 
@@ -78,6 +80,53 @@ test.describe('Classic view', () => {
   });
 });
 
+test.describe('Classic view CLI boot', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('runs static English CLI boot and pure-ASCII finale before revealing the 2D view', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Ver sin 3D' }).click();
+
+    const boot = page.locator('[data-boot-overlay]');
+    await expect(boot).toBeVisible();
+    await expect(boot).toContainText('JC-STUDIO/OS v2.6.0');
+    await expect(boot).toContainText('junior@portfolio:~$ ./boot-classic --2d --ascii');
+    await expect(boot.getByRole('progressbar', { name: 'Booting 2D classic workspace' })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+    await expectNoAxeViolations(page);
+
+    // Wait for 100% pure-ASCII finale phase and verify strictly 7-bit printable ASCII
+    await expect(boot).toHaveAttribute('data-phase', 'finale', { timeout: 6_000 });
+    const asciiText = await boot.locator('pre').textContent();
+    expect(asciiText).toBeTruthy();
+    expect(asciiText ?? '').toMatch(/^[\x20-\x7E\n]+$/);
+    const rows = (asciiText ?? '').split('\n');
+    expect(rows).toHaveLength(15);
+    for (const row of rows) {
+      expect(row).toHaveLength(58);
+    }
+
+    // Wait for smooth exit into ClassicPage
+    await expect(boot).toHaveCount(0, { timeout: 6_000 });
+    await expect(page).toHaveURL(/#clasica$/);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(6);
+  });
+
+  test('lets visitors skip the CLI boot with Escape and fits a 390 px phone without overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('./');
+    await page.getByRole('button', { name: 'Ver sin 3D' }).click();
+
+    const boot = page.locator('[data-boot-overlay]');
+    await expect(boot).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    await page.keyboard.press('Escape');
+    await expect(boot).toHaveCount(0, { timeout: 3_000 });
+    await expect(page.getByRole('heading', { level: 2 })).toHaveCount(6);
+  });
+});
+
 test.describe('3D view', () => {
   /** Into the 3D view: directly on a GPU, through "open anyway" on software rendering. */
   async function enter3d(page: Page) {
@@ -106,6 +155,59 @@ test.describe('3D view', () => {
       const sizes = await dialog.evaluate((d) => ({ scroll: d.scrollHeight, client: d.clientHeight, wide: d.scrollWidth - d.clientWidth }));
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 1);
       expect(sizes.wide).toBeLessThanOrEqual(0);
+
+      // Contact modal: Email (+ copy button) and LinkedIn links stay vertically centered on their rows
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.keyboard.press('5');
+      const contactBtn = page.getByRole('button', { name: 'Canales y correo' });
+      await expect(contactBtn).toBeVisible({ timeout: 10_000 });
+      await contactBtn.click();
+      await expect(dialog).toBeVisible();
+      const contactMisaligned = await dialog.evaluate((dlg) => {
+        const issues: string[] = [];
+        const centerY = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return r.top + r.height / 2;
+        };
+        const textCenterY = (el: Element) => {
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const rects: DOMRect[] = [];
+          let node = walker.nextNode();
+          while (node) {
+            if (node.textContent?.trim() && !node.parentElement?.closest('.sr-only')) {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              rects.push(...[...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0));
+            }
+            node = walker.nextNode();
+          }
+          if (rects.length === 0) return centerY(el);
+          const top = Math.min(...rects.map((r) => r.top));
+          const bottom = Math.max(...rects.map((r) => r.bottom));
+          return (top + bottom) / 2;
+        };
+        for (const row of dlg.querySelectorAll('dl > div')) {
+          const dt = row.querySelector('dt');
+          const link = row.querySelector('dd a');
+          const btn = row.querySelector('dd button');
+          if (!dt || !link) continue;
+          const dtY = textCenterY(dt);
+          const linkY = textCenterY(link);
+          if (Math.abs(dtY - linkY) > 2) {
+            issues.push(`${dt.textContent?.trim()} dt/link delta=${Math.abs(dtY - linkY).toFixed(1)}px`);
+          }
+          if (btn) {
+            const btnY = centerY(btn);
+            if (Math.abs(linkY - btnY) > 2) {
+              issues.push(`${dt.textContent?.trim()} link/btn delta=${Math.abs(linkY - btnY).toFixed(1)}px`);
+            }
+          }
+        }
+        return issues;
+      });
+      expect(contactMisaligned).toEqual([]);
 
       // Escape closes the card first; a second Escape goes back to the cover
       await page.keyboard.press('Escape');

@@ -51,6 +51,8 @@ export interface RenderTelemetryStats {
 export interface PortfolioState {
   appPhase: AppPhase;
   classicNotice: ClassicNotice;
+  /** True while the CLI/ASCII boot transition overlay covers the 2D classic view. */
+  classicBootActive: boolean;
   currentSection: StationId;
   targetSection: StationId;
   isTransitioning: boolean;
@@ -107,7 +109,9 @@ export interface PortfolioState {
   resetOrders: () => void;
   enterPortfolio: (section?: StationId) => void;
   /** Opens the HTML version of the portfolio (from the cover, the HUD or a fallback). */
-  openClassic: (notice?: ClassicNotice) => void;
+  openClassic: (notice?: ClassicNotice, options?: { animate?: boolean }) => void;
+  /** Marks the CLI/ASCII 2D boot transition finished and reveals the classic page. */
+  finishClassicBoot: () => void;
   /** Back to the 2D cover from the 3D view or the classic view. */
   returnToLanding: () => void;
   navigateTo: (
@@ -250,6 +254,7 @@ syncDocumentTheme(initialTheme);
 export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   appPhase: initialPhase,
   classicNotice: 'none',
+  classicBootActive: false,
   currentSection: initialSection,
   targetSection: initialSection,
   isTransitioning: false,
@@ -329,6 +334,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({
       appPhase: 'world',
       classicNotice: 'none',
+      classicBootActive: false,
       sceneError: false,
       currentSection: target,
       targetSection: target,
@@ -338,13 +344,16 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     });
   },
 
-  openClassic: (notice) => {
+  openClassic: (notice, options) => {
     if (typeof window !== 'undefined' && !window.location.hash.startsWith(CLASSIC_HASH)) {
       window.history.replaceState(null, '', CLASSIC_HASH);
     }
+    const resolvedNotice = notice ?? 'none';
+    const shouldBoot = Boolean(options?.animate) && resolvedNotice === 'none' && !readPrefersReducedMotion();
     set({
       appPhase: 'classic',
-      classicNotice: notice ?? 'none',
+      classicNotice: resolvedNotice,
+      classicBootActive: shouldBoot,
       sceneError: false,
       contextLost: false,
       selectedNodeId: null,
@@ -355,6 +364,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     });
   },
 
+  finishClassicBoot: () => {
+    set({ classicBootActive: false });
+  },
+
   returnToLanding: () => {
     if (typeof window !== 'undefined' && window.location.hash) {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -362,6 +375,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     set({
       appPhase: 'landing',
       classicNotice: 'none',
+      classicBootActive: false,
       selectedNodeId: null,
       focusedNodeId: null,
       hoveredNodeId: null,

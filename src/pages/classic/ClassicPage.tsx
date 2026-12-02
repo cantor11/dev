@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '@/pages/classic/classic.css';
 import {
   ArrowRight,
@@ -51,6 +51,7 @@ import { WorkTogether } from '@/pages/classic/WorkTogether';
 export function ClassicPage() {
   const locale = usePortfolioStore((s) => s.locale);
   const notice = usePortfolioStore((s) => s.classicNotice);
+  const classicBootActive = usePortfolioStore((s) => s.classicBootActive);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
   const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
@@ -90,10 +91,11 @@ export function ClassicPage() {
     { href: PROFILE.linkedinUrl, label: 'LinkedIn', Icon: Linkedin },
   ];
 
-  // Arriving here is a change of context: move focus to the page heading
+  // Arriving here is a change of context: move focus to the page heading once boot settles
   useEffect(() => {
+    if (classicBootActive) return;
     headingRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [classicBootActive]);
 
   // The nav follows the section in view, and blocks reveal quietly as they arrive
   useEffect(() => {
@@ -234,7 +236,7 @@ export function ClassicPage() {
         </div>
 
         {/* Narrow screens: the same sections as a strip that scrolls sideways */}
-        <nav aria-label={`${t.nav} (${locale === 'es' ? 'mÃ³vil' : 'mobile'})`} className="lg:hidden">
+        <nav aria-label={`${t.nav} (${locale === 'es' ? 'móvil' : 'mobile'})`} className="lg:hidden">
           <ul className="classic-nav-strip mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-2 sm:px-8">
             {navLinks('classic-nav-link flex items-center rounded-[4px] px-2.5 py-1.5 text-sm')}
           </ul>
@@ -403,7 +405,7 @@ export function ClassicPage() {
                 sizes="(min-width: 1024px) 40vw, 90vw"
                 alt={
                   locale === 'es'
-                    ? 'Render del escritorio del recorrido 3D: monitor con cÃ³digo, pantalla de telemetrÃ­a y lÃ¡mpara de arquitecto.'
+                    ? 'Render del escritorio del recorrido 3D: monitor con código, pantalla de telemetría y lámpara de arquitecto.'
                     : 'Render of the 3D tour desk: code monitor, telemetry display and architect lamp.'
                 }
                 loading="lazy"
@@ -413,7 +415,7 @@ export function ClassicPage() {
             <div className="flex flex-col p-5 sm:p-7">
               <p className="flex items-center gap-2 font-mono text-[11px] text-[var(--accent-primary)]">
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {t.featured} Â· 2026
+                {t.featured} · 2026
               </p>
               <h3 id="proj-this-site" className="mt-2 font-display text-2xl font-medium leading-snug sm:text-3xl">
                 {t.thisSite}: {site.title[locale]}
@@ -591,7 +593,7 @@ export function ClassicPage() {
           <div>
             <p className="font-display text-base text-[var(--text-primary)]">{PROFILE.shortName}</p>
             <p className="mt-1 text-xs">
-              Â© 2026 {PROFILE.fullName}. {t.footer}
+              © 2026 {PROFILE.fullName}. {t.footer}
             </p>
           </div>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-3">

@@ -287,7 +287,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
               <span aria-hidden="true"> · </span>
               <button
                 type="button"
-                onClick={() => openClassic()}
+                onClick={() => openClassic('none', { animate: true })}
                 className="landing-text-link font-medium text-[var(--text-primary)]"
               >
                 {LANDING_COPY.classic[locale]}
