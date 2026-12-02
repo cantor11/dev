@@ -13,10 +13,14 @@ import { PerformanceMonitor, Preload } from '@react-three/drei';
 import { Selection } from '@react-three/postprocessing';
 import { RecoveryCard } from '@/components/errors/RecoveryCard';
 import { INTERACTIVE_LAYER } from '@/hooks/useInteractiveLayer';
+import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { useWindowResize } from '@/hooks/useWindowResize';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { computeTargetDpr, maxDprForPreset } from '@/utils/qualityDpr';
 import { reloadInto3d } from '@/utils/recovery';
+
+/** Minimum loader hold after first rendered WebGL frame in full-motion mode. */
+const LOADER_MIN_HOLD_MS = 580;
 
 function SceneReadyAndTelemetry() {
   const { scene, camera } = useThree();
@@ -36,14 +40,21 @@ function SceneReadyAndTelemetry() {
 
   useEffect(() => {
     let innerId = 0;
+    let holdTimer = 0;
+    const minHoldMs = readPrefersReducedMotion() ? 0 : LOADER_MIN_HOLD_MS;
     const outerId = window.requestAnimationFrame(() => {
       innerId = window.requestAnimationFrame(() => {
-        setAssetReady(true);
+        if (minHoldMs <= 0) {
+          setAssetReady(true);
+        } else {
+          holdTimer = window.setTimeout(() => setAssetReady(true), minHoldMs);
+        }
       });
     });
     return () => {
       window.cancelAnimationFrame(outerId);
       if (innerId) window.cancelAnimationFrame(innerId);
+      if (holdTimer) window.clearTimeout(holdTimer);
     };
   }, [setAssetReady]);
 

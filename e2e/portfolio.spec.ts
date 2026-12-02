@@ -150,8 +150,8 @@ test.describe('Classic view CLI boot', () => {
 
 test.describe('3D view', () => {
   /** Into the 3D view: directly on a GPU, through "open anyway" on software rendering. */
-  async function enter3d(page: Page) {
-    await page.goto('./');
+  async function enter3d(page: Page, goto = true) {
+    if (goto) await page.goto('./');
     await page.getByRole('button', { name: 'Ver portafolio' }).click();
     const anyway = page.getByRole('button', { name: 'Abrir el 3D de todos modos' });
     const stage = page.getByRole('main', { name: /Escenario 3D/ });
@@ -236,10 +236,12 @@ test.describe('3D view', () => {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
 
-      // The corner button does the same
-      await page.getByRole('button', { name: 'Ver portafolio' }).click();
-      await expect(page.getByRole('button', { name: 'Volver a la portada' })).toBeVisible({ timeout: 30_000 });
-      await page.getByRole('button', { name: 'Volver a la portada' }).click();
+      // The corner button does the same (re-entering 3D also replays the loader cleanly)
+      await enter3d(page, false);
+      await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 30_000 });
+      const backBtn = page.getByRole('button', { name: 'Volver a la portada', exact: true });
+      await expect(backBtn).toBeVisible({ timeout: 15_000 });
+      await backBtn.click();
       await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
     }
   });

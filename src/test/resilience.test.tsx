@@ -100,4 +100,24 @@ describe('Resilience: no failure leaves the visitor stuck', () => {
     expect(getContext).toHaveBeenCalledTimes(2);
     expect(lose).toHaveBeenCalledTimes(1);
   });
+
+  it('resets 3D readiness when alternating 3D -> 2D -> 3D so loader and reveal replay from 0', () => {
+    const store = usePortfolioStore.getState();
+    act(() => {
+      store.enterPortfolio('sobre-mi');
+      store.setAssetReady(true);
+    });
+    expect(usePortfolioStore.getState().isAssetReady).toBe(true);
+
+    act(() => store.openClassic('none', { animate: true }));
+    expect(usePortfolioStore.getState().appPhase).toBe('classic');
+    expect(usePortfolioStore.getState().isAssetReady).toBe(false);
+
+    act(() => store.enterPortfolio('proyectos'));
+    expect(usePortfolioStore.getState().appPhase).toBe('world');
+    expect(usePortfolioStore.getState().isAssetReady).toBe(false);
+
+    render(<LoadingOverlay />);
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
 });

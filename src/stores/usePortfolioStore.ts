@@ -342,11 +342,13 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
         window.history.replaceState({ section: target }, '', targetHash);
       }
     }
-    // The camera rig snaps to the target on first mount, so no flight is queued
+    // Every entry into the 3D world starts fresh so loader, blinds, mesh reveal
+    // and opening flight replay cleanly even when GLBs are already cached
     set({
       appPhase: 'world',
       classicNotice: 'none',
       classicBootActive: false,
+      isAssetReady: false,
       sceneError: false,
       currentSection: target,
       targetSection: target,
@@ -366,6 +368,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       appPhase: 'classic',
       classicNotice: resolvedNotice,
       classicBootActive: shouldBoot,
+      isAssetReady: false,
       sceneError: false,
       contextLost: false,
       selectedNodeId: null,

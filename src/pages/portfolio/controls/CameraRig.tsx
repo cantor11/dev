@@ -45,7 +45,6 @@ function getResponsiveCameraCoords(
   ];
 }
 
-const INTRO_KEY = 'jc-portfolio-intro';
 const INTRO_SECONDS = 4.2;
 /** Overview the camera starts from (seen while the loader blinds open). */
 const INTRO_START = new THREE.Vector3(0, 17, 34);
@@ -64,22 +63,9 @@ const INTRO_TARGETS = [
   new THREE.Vector3(6, 1.2, -2),
 ];
 
-/** The opening flight plays once per tab session and never with reduced motion. */
+/** The opening flight plays on every 3D entry (and never with reduced motion). */
 function shouldPlayIntro(): boolean {
-  if (readPrefersReducedMotion()) return false;
-  try {
-    return window.sessionStorage.getItem(INTRO_KEY) !== 'done';
-  } catch {
-    return true;
-  }
-}
-
-function markIntroPlayed(): void {
-  try {
-    window.sessionStorage.setItem(INTRO_KEY, 'done');
-  } catch {
-    // Blocked storage: the intro simply plays again next time
-  }
+  return !readPrefersReducedMotion();
 }
 
 /** Station (or focused node) pose the camera rests at, responsive to the viewport. */
@@ -141,8 +127,11 @@ export function CameraRig() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      const state = usePortfolioStore.getState();
+      // Ignore stale events while R3F's secondary root finishes unmounting
+      if (state.appPhase !== 'world') return;
       // Packet Runner owns the keyboard while it is being played
-      if (usePortfolioStore.getState().arcadeActive) return;
+      if (state.arcadeActive) return;
       // Escape is the way back to the cover, but only when nothing else is
       // using it: an open card, Settings or the sections menu close first, and
       // during the opening flight it only fast-forwards the flight
@@ -362,7 +351,6 @@ export function CameraRig() {
     const store = usePortfolioStore.getState();
     if (!store.isAssetReady || useProgress.getState().active) return;
     introPendingRef.current = false;
-    markIntroPlayed();
 
     const [endCam, endTarget] = getRestingPose(store);
     const cameraCurve = new THREE.CatmullRomCurve3([camera.position.clone(), ...INTRO_PATH, endCam], false, 'centripetal');

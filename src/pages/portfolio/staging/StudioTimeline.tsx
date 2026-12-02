@@ -23,6 +23,16 @@ export function StudioTimeline() {
   const theme = usePortfolioStore((s) => s.theme);
   const revealClockRef = useRef(0);
 
+  // Reset the shared GLSL construction reveal on every 3D mount so alternating
+  // 3D -> 2D -> 3D (or Cover -> 3D) always builds the meshes cleanly from 0
+  useEffect(() => {
+    revealClockRef.current = 0;
+    studioUniforms.uStudioReveal.value = readPrefersReducedMotion() ? 1 : 0;
+    return () => {
+      studioUniforms.uStudioReveal.value = 0;
+    };
+  }, []);
+
   useEffect(() => {
     studioUniforms.uStudioAccent.value.set(theme === 'dark' ? '#eb8647' : '#b84a14');
   }, [theme]);
