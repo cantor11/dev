@@ -2,9 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
 
 async function expectNoAxeViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).exclude('canvas').analyze();
+  const results = await new AxeBuilder({ page: page as unknown as AxePage })
+    .withTags(WCAG_TAGS)
+    .exclude('canvas')
+    .analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} nodes`);
   expect(summary).toEqual([]);
 }
