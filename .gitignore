@@ -22,7 +22,8 @@ Thumbs.db
 .idea/
 
 # Temporary raw assets & caches
-public/models-3d/raw/
+.cache/
+.ruff_cache/
 .agents/
 coverage/
 playwright-report/

@@ -14,13 +14,16 @@ import { STATION_MODELS } from './lib/stationModels.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const SCREENS_DIR = path.join(ROOT, 'public', 'textures', 'screens');
+const CACHE_DIR = path.join(ROOT, '.cache', 'assets');
+const SCREENS_DIR = path.join(CACHE_DIR, 'screens');
+const METAL_PBR_DIR = path.join(CACHE_DIR, 'metal-pbr');
+const RAW_DIR = path.join(CACHE_DIR, 'raw');
 const PBR_DIR = path.join(ROOT, 'public', 'textures', 'pbr');
-const RAW_DIR = path.join(ROOT, 'public', 'models-3d', 'raw');
 const OUT_DIR = path.join(ROOT, 'public', 'models-3d');
 const DRACO_PUBLIC_DIR = path.join(ROOT, 'public', 'draco');
 
 fs.mkdirSync(SCREENS_DIR, { recursive: true });
+fs.mkdirSync(METAL_PBR_DIR, { recursive: true });
 fs.mkdirSync(PBR_DIR, { recursive: true });
 fs.mkdirSync(RAW_DIR, { recursive: true });
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -32,9 +35,10 @@ function copyDracoDecoders() {
     throw new Error(`Missing Three.js Draco decoders at ${srcDir}`);
   }
   for (const file of fs.readdirSync(srcDir)) {
+    if (!/^draco_(decoder|wasm_wrapper)\./.test(file)) continue;
     fs.copyFileSync(path.join(srcDir, file), path.join(DRACO_PUBLIC_DIR, file));
   }
-  console.log('[draco] Copied local decoders to public/draco/');
+  console.log('[draco] Copied runtime decoders to public/draco/');
 }
 
 function renderWorkstationSvg() {
@@ -254,9 +258,9 @@ async function generatePbrTextures() {
   const roughBuf = await sharp(roughRaw, { raw: { width: size, height: size, channels: 4 } }).png().toBuffer();
   const normalBuf = await sharp(normalRaw, { raw: { width: size, height: size, channels: 4 } }).png().toBuffer();
 
-  fs.writeFileSync(path.join(PBR_DIR, 'metal-albedo.png'), albedoBuf);
-  fs.writeFileSync(path.join(PBR_DIR, 'metal-roughness.png'), roughBuf);
-  fs.writeFileSync(path.join(PBR_DIR, 'metal-normal.png'), normalBuf);
+  fs.writeFileSync(path.join(METAL_PBR_DIR, 'metal-albedo.png'), albedoBuf);
+  fs.writeFileSync(path.join(METAL_PBR_DIR, 'metal-roughness.png'), roughBuf);
+  fs.writeFileSync(path.join(METAL_PBR_DIR, 'metal-normal.png'), normalBuf);
 
   // Ambient occlusion is no longer a generic tiled map: each model bakes its own (see bakeAmbientOcclusion)
   console.log('[pbr] Generated 2048x2048 warm architectural PBR maps');

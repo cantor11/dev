@@ -1,5 +1,3 @@
-import { withBase } from '@/utils/assetUrl';
-
 export type Locale = 'es' | 'en';
 
 export type StationId =
@@ -193,7 +191,6 @@ export const PROFILE = {
   githubUrl: 'https://github.com/cantor11',
   repoUrl: 'https://github.com/cantor11/dev',
   linkedinUrl: 'https://www.linkedin.com/in/junior-cantor-arevalo/',
-  cvPath: withBase('cv/Junior_Cantor_CV.pdf'),
   cvUrls: {
     es: 'https://drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2/view?usp=sharing',
     en: 'https://drive.google.com/file/d/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2/view?usp=sharing',

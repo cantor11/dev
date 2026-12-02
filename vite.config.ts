@@ -8,21 +8,6 @@ import glsl from 'vite-plugin-glsl';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/**
- * public/ also holds the inputs of scripts/build-assets.mjs (metal PNGs and
- * screen renders that end up inside the GLBs, the DRACO encoder, raw models).
- * Nothing requests them at runtime, so they are removed from dist after the
- * build instead of being deployed.
- */
-const BUILD_ONLY_ASSETS = [
-  'textures/screens',
-  'textures/pbr/metal-albedo.png',
-  'textures/pbr/metal-normal.png',
-  'textures/pbr/metal-roughness.png',
-  'draco/draco_encoder.js',
-  'models-3d/raw',
-];
-
 /** Day of the build: feeds the JSON-LD `dateModified` and the sitemap `lastmod`. */
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
@@ -81,22 +66,6 @@ function productionHead(): Plugin {
   };
 }
 
-function pruneBuildOnlyAssets(): Plugin {
-  let outDir = 'dist';
-  return {
-    name: 'prune-build-only-assets',
-    apply: 'build',
-    configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir);
-    },
-    closeBundle() {
-      for (const relative of BUILD_ONLY_ASSETS) {
-        fs.rmSync(path.join(outDir, relative), { recursive: true, force: true });
-      }
-    },
-  };
-}
-
 export default defineConfig({
   base: process.env.VITE_BASE_PATH || '/',
   plugins: [
@@ -106,7 +75,6 @@ export default defineConfig({
       include: ['**/*.glsl', '**/*.vert', '**/*.frag'],
       defaultExtension: 'glsl',
     }),
-    pruneBuildOnlyAssets(),
     productionHead(),
   ],
   resolve: {

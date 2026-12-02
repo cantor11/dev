@@ -1,6 +1,6 @@
 import type { LocalizedText } from '@/data/portfolioData';
 
-/** Copy for the 2D cover. Every fact comes from the CV (public/cv/Junior_Cantor_CV.pdf). */
+/** Copy for the 2D cover, aligned with the bilingual resume. */
 export const LANDING_COPY = {
   eyebrow: { es: 'Portafolio interactivo en 3D', en: 'Interactive 3D portfolio' },
   role: {
