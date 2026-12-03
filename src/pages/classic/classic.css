@@ -130,6 +130,26 @@
   padding-top: env(safe-area-inset-top);
 }
 
+@media (min-width: 90rem) {
+  .classic-hero {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .classic-hero::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 2rem;
+    inset-inline-start: -9rem;
+    inline-size: 24rem;
+    block-size: 22rem;
+    z-index: -1;
+    background: radial-gradient(ellipse, var(--accent-soft), transparent 70%);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
 .classic-bullet {
   position: relative;
   padding-inline-start: 18px;

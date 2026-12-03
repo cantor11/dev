@@ -301,7 +301,7 @@ export function ClassicPage() {
       )}
 
       <main id="clasica-contenido" tabIndex={-1} className="mx-auto max-w-6xl px-4 outline-none sm:px-8">
-        <section aria-labelledby="clasica-titulo" className="grid items-center gap-10 pt-12 pb-12 sm:pt-16 lg:grid-cols-12 lg:pb-16">
+        <section aria-labelledby="clasica-titulo" className="classic-hero grid items-center gap-10 pt-12 pb-12 sm:pt-16 lg:grid-cols-12 lg:pb-16">
           <div className="lg:col-span-7">
             <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border-control)] px-3 py-1 text-xs text-[var(--text-secondary)]">
               <span aria-hidden="true" className="classic-status-dot" />
