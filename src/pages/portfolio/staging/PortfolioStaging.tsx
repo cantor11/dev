@@ -16,7 +16,7 @@ const SKY_FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
 const SKY_DARK_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-dark/${face}.webp`));
 const SKY_LIGHT_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-light/${face}.webp`));
 /** Fog matches the sky horizon tone so distant set pieces melt into it. */
-const FOG = { dark: '#231b15', light: '#e4dccd', near: 70, far: 138 } as const;
+const FOG = { dark: '#292622', light: '#676865', near: 70, far: 138 } as const;
 
 function freezeMatrix(obj: THREE.Object3D) {
   obj.updateMatrix();
@@ -152,9 +152,9 @@ export function PortfolioStaging() {
   });
 
   useEffect(() => {
-    gridUniforms.uBackgroundColor.value.set(isDark ? '#11100e' : '#eae5da');
-    gridUniforms.uGridColor.value.set(isDark ? '#23201b' : '#d6cfc0');
-    gridUniforms.uMajorColor.value.set(isDark ? '#423c33' : '#afa796');
+    gridUniforms.uBackgroundColor.value.set(isDark ? '#191816' : '#50514e');
+    gridUniforms.uGridColor.value.set(isDark ? '#282521' : '#686861');
+    gridUniforms.uMajorColor.value.set(isDark ? '#484138' : '#817b70');
     gridUniforms.uPulseColor.value.set(isDark ? '#eb8647' : '#b84a14');
     gridUniforms.uFogColor.value.set(isDark ? FOG.dark : FOG.light);
   }, [isDark, gridUniforms]);
@@ -218,10 +218,10 @@ export function PortfolioStaging() {
     }
   }, [brassTransforms, stoneTransforms]);
 
-  const copperTrackColor = isDark ? '#9a5833' : '#a85a2e';
+  const copperTrackColor = isDark ? '#9a5833' : '#b67345';
   const brassPinColor = isDark ? '#c47b49' : '#8c4f2b';
-  const stoneTintColor = isDark ? '#3a3630' : '#f2ede3';
-  const stoneBollardColor = isDark ? '#24221e' : '#cbc4b5';
+  const stoneTintColor = isDark ? '#3a3630' : '#a0998d';
+  const stoneBollardColor = isDark ? '#24221e' : '#8f897d';
 
   return (
     <>
@@ -232,7 +232,7 @@ export function PortfolioStaging() {
         files={CUBEMAP_FILES}
         path={withBase('cubemap/studio/')}
         background={false}
-        environmentIntensity={isDark ? 0.92 : 1.12}
+        environmentIntensity={isDark ? 0.92 : 0.98}
       />
 
       {/* Architectural Matte Drafting Floor (Layer 0) */}

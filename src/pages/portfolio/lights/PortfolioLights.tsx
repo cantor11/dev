@@ -30,12 +30,12 @@ export function PortfolioLights() {
 
   return (
     <>
-      <ambientLight intensity={isDark ? 0.24 : 0.36} color="#f5f0e6" />
+      <ambientLight intensity={isDark ? 0.24 : 0.28} color="#f5f0e6" />
       <hemisphereLight
         args={[
-          isDark ? '#f2ece1' : '#ffffff',
-          isDark ? '#1a1815' : '#cfc7b6',
-          isDark ? 0.42 : 0.56,
+          isDark ? '#f2ece1' : '#dbe1dd',
+          isDark ? '#1a1815' : '#736e65',
+          isDark ? 0.42 : 0.48,
         ]}
       />
 
@@ -44,7 +44,7 @@ export function PortfolioLights() {
         key={`key-light-${shadowSize}-${castShadow}`}
         ref={keyLightRef}
         position={[11, 17, 11]}
-        intensity={isDark ? 2.45 : 2.6}
+        intensity={isDark ? 2.45 : 2.5}
         color="#fff6eb"
         castShadow={castShadow}
         shadow-mapSize={[shadowSize, shadowSize]}

@@ -9,7 +9,7 @@ import { withBase } from '@/utils/assetUrl';
 // Same family as the HUD; troika reads WOFF (not WOFF2), latin subset
 export const STATION_LABEL_FONT = withBase('fonts/IBMPlexSans-SemiBold.woff');
 
-type TroikaText = THREE.Mesh & { fillOpacity: number };
+type TroikaText = THREE.Mesh & { fillOpacity: number; outlineOpacity: number };
 
 interface StationLabelProps {
   position: [number, number, number];
@@ -26,7 +26,6 @@ const LABEL_FADE_FAR = 11;
 
 /** 3D station caption that fades in once the construction reveal reaches the top. */
 export function StationLabel({ position, text, fontSize = 0.15 }: StationLabelProps) {
-  const isDark = usePortfolioStore((s) => s.theme === 'dark');
   const textRef = useRef<TroikaText>(null);
   const worldPosition = useMemo(() => new THREE.Vector3(), []);
 
@@ -42,6 +41,7 @@ export function StationLabel({ position, text, fontSize = 0.15 }: StationLabelPr
     const opacity = Math.round(reveal * nearness * playing * 100) / 100;
     if (label.fillOpacity !== opacity) {
       label.fillOpacity = opacity;
+      label.outlineOpacity = opacity * 0.85;
       label.visible = opacity > 0.001;
     }
   });
@@ -53,7 +53,10 @@ export function StationLabel({ position, text, fontSize = 0.15 }: StationLabelPr
         ref={textRef}
         font={STATION_LABEL_FONT}
         fontSize={fontSize}
-        color={isDark ? '#f3efe6' : '#161513'}
+        color="#faf5ea"
+        outlineWidth="5%"
+        outlineColor="#211d17"
+        outlineOpacity={0}
         anchorX="center"
         anchorY="middle"
         fillOpacity={0}

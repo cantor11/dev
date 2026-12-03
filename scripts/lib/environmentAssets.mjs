@@ -184,24 +184,36 @@ const SKY_THEMES = {
   dark: {
     zenith: '#0b0a09',
     upper: '#13110f',
-    horizon: '#2a1f17',
-    glow: '#4a2a17',
-    below: '#11100e',
+    horizon: '#413b35',
+    below: '#292622',
+    ridges: ['#373834', '#2b2f2d'],
     line: '#eb8647',
-    lineOpacity: 0.07,
+    lineOpacity: 0.05,
     stars: true,
   },
   light: {
-    zenith: '#f6f3ec',
-    upper: '#eee9df',
-    horizon: '#e2d9c9',
-    glow: '#dcc6ad',
-    below: '#eae5da',
+    zenith: '#626967',
+    upper: '#787e7a',
+    horizon: '#929086',
+    below: '#676865',
+    ridges: ['#787973', '#636963'],
     line: '#8c867b',
-    lineOpacity: 0.18,
+    lineOpacity: 0.09,
     stars: false,
   },
 };
+
+// Matching heights at x=0 and x=1024 keep the ridges continuous across cube faces.
+function ridgePath(height, amplitude, phase) {
+  const points = Array.from({ length: 33 }, (_, i) => {
+    const x = i * 32;
+    const t = i / 32;
+    const envelope = Math.sin(Math.PI * t) ** 2;
+    const relief = Math.sin(t * 9 + phase) + 0.32 * Math.sin(t * 27 + phase);
+    return `${x},${(height + amplitude * relief * envelope).toFixed(1)}`;
+  });
+  return `M${points.join(' L')} V530 H0 Z`;
+}
 
 function skySideSvg(theme, seed) {
   const t = SKY_THEMES[theme];
@@ -225,7 +237,7 @@ function skySideSvg(theme, seed) {
   for (let i = 1; i < 8; i++) {
     lines += `<line x1="${i * 128}" y1="0" x2="${i * 128}" y2="512" stroke="${t.line}" stroke-opacity="${t.lineOpacity * 0.6}" stroke-width="1"/>`;
   }
-  for (const y of [180, 300, 400, 470]) {
+  for (const y of [180, 300]) {
     lines += `<line x1="0" y1="${y}" x2="1024" y2="${y}" stroke="${t.line}" stroke-opacity="${t.lineOpacity}" stroke-width="1"/>`;
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
@@ -234,7 +246,6 @@ function skySideSvg(theme, seed) {
         <stop offset="0%" stop-color="${t.zenith}"/>
         <stop offset="32%" stop-color="${t.upper}"/>
         <stop offset="47%" stop-color="${t.horizon}"/>
-        <stop offset="50%" stop-color="${t.glow}"/>
         <stop offset="53%" stop-color="${t.horizon}"/>
         <stop offset="64%" stop-color="${t.below}"/>
         <stop offset="100%" stop-color="${t.below}"/>
@@ -243,7 +254,8 @@ function skySideSvg(theme, seed) {
     <rect width="1024" height="1024" fill="url(#sky)"/>
     ${stars}
     ${lines}
-    <line x1="0" y1="512" x2="1024" y2="512" stroke="${t.line}" stroke-opacity="${t.lineOpacity * 2.2}" stroke-width="1.5"/>
+    <path d="${ridgePath(415, 39, seed * 0.7)}" fill="${t.ridges[0]}"/>
+    <path d="${ridgePath(462, 23, seed * 1.3)}" fill="${t.ridges[1]}"/>
   </svg>`;
 }
 
