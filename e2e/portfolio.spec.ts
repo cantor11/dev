@@ -1,8 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
+
+async function expectMessagePaste(page: Page, field: Locator) {
+  const message = 'Primera línea del mensaje.\nSegunda línea pegada.';
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.evaluate((text) => navigator.clipboard.writeText(text), message);
+  await field.press('ControlOrMeta+V');
+  await expect(field).toHaveValue(message);
+}
 
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page: page as unknown as AxePage })
@@ -119,6 +127,7 @@ test.describe('Classic view', () => {
     await expect.poll(() => cases.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
     await page.getByRole('button', { name: /Datos e IA/ }).click();
     await expect.poll(() => cases.evaluate((list) => list.scrollTop)).toBe(0);
+    await expectMessagePaste(page, page.locator('#cf-message'));
 
     await page.getByRole('button', { name: /volver a la portada/ }).click();
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
@@ -219,13 +228,32 @@ test.describe('3D view', () => {
       const cases = dialog.getByRole('region', { name: 'Casos de estudio' });
       await expect(cases.getByRole('article')).toHaveCount(1);
       await expect(cases.getByRole('heading', { name: /AI-Triage/ })).toBeVisible();
+      const pager = cases.getByRole('group', { name: 'Navegar entre proyectos' });
+      const bounds = await pager.evaluate((el) => {
+        const [prev, count, next] = Array.from(el.children, (child) => child.getBoundingClientRect());
+        return {
+          widthDifference: Math.abs(prev.width - next.width),
+          verticalSpread: Math.max(...[prev, count, next].map((r) => r.y + r.height / 2)) -
+            Math.min(...[prev, count, next].map((r) => r.y + r.height / 2)),
+          centeringError: Math.abs(count.x + count.width / 2 - (prev.left + next.right) / 2),
+        };
+      });
+      expect(bounds.widthDifference).toBeLessThan(1);
+      expect(bounds.verticalSpread).toBeLessThan(1);
+      expect(bounds.centeringError).toBeLessThan(1);
       const next = cases.getByRole('button', { name: 'Siguiente' });
       await next.press('Enter');
       await expect(next).toBeFocused();
       await expect(cases.getByRole('status')).toContainText('Caso 2 de 8');
       await expect(cases.getByRole('heading', { name: /PredictivePlayer/ })).toBeVisible();
+      const currentCard = cases.locator('.project-case');
+      await expect(currentCard).toHaveCSS('animation-name', 'none');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await cases.getByRole('button', { name: 'Anterior' }).click();
       await expect(cases.getByRole('status')).toContainText('Caso 1 de 8');
+      await expect(currentCard).toHaveAttribute('data-direction', 'previous');
+      await expect(currentCard).toHaveCSS('animation-name', 'project-case-in');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
 
@@ -278,6 +306,8 @@ test.describe('3D view', () => {
         return issues;
       });
       expect(contactMisaligned).toEqual([]);
+      await dialog.getByRole('button', { name: 'Escribir correo' }).click();
+      await expectMessagePaste(page, dialog.locator('#contact-message'));
 
       // Escape closes the card first; a second Escape goes back to the cover
       await page.keyboard.press('Escape');

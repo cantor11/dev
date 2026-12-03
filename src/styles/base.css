@@ -240,6 +240,26 @@ dialog.studio-dialog::backdrop {
   animation: studio-fade-slide 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+:root[data-motion='full'] .project-case[data-direction] {
+  animation: project-case-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --project-case-offset: 6px;
+}
+
+:root[data-motion='full'] .project-case[data-direction='previous'] {
+  --project-case-offset: -6px;
+}
+
+@keyframes project-case-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--project-case-offset));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 :root[data-motion='reduced'] dialog.studio-dialog[open]:not([data-closing]) {
   animation: studio-backdrop-in 200ms ease-out both;
 }

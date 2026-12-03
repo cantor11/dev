@@ -23,42 +23,51 @@ const ACTION_ICONS: Record<ActionKind, typeof Mail> = {
 };
 
 function ProjectCasePager({ studies, locale }: { studies: CaseStudy[]; locale: Locale }) {
-  const [page, setPage] = useState(0);
+  const [{ page, direction }, setPage] = useState<{ page: number; direction?: 'previous' | 'next' }>({ page: 0 });
   const study = studies[page];
   const isSpanish = locale === 'es';
-  const buttonClass = 'studio-control inline-flex min-h-11 items-center gap-1 rounded-[6px] px-2.5 text-xs font-medium aria-disabled:cursor-default aria-disabled:opacity-55';
+  const buttonClass = 'studio-control inline-flex h-11 w-full max-w-28 items-center justify-center gap-1 rounded-[6px] px-1.5 text-xs font-medium';
+  function changePage(step: -1 | 1) {
+    setPage((current) => {
+      const next = current.page + step;
+      if (next < 0 || next >= studies.length) return current;
+      return { page: next, direction: step === 1 ? 'next' : 'previous' };
+    });
+  }
 
   return (
     <section aria-label={isSpanish ? 'Casos de estudio' : 'Case studies'} className="min-w-0 space-y-3 p-5 sm:p-6">
       <div
         role="group"
         aria-label={isSpanish ? 'Navegar entre proyectos' : 'Browse projects'}
-        className="flex flex-wrap items-center justify-between gap-2"
+        className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
       >
         <button
           type="button"
           aria-disabled={page === 0}
-          onClick={() => setPage((current) => Math.max(0, current - 1))}
+          onClick={() => changePage(-1)}
           className={buttonClass}
         >
-          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          {isSpanish ? 'Anterior' : 'Previous'}
+          <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="max-[359px]:sr-only">{isSpanish ? 'Anterior' : 'Previous'}</span>
         </button>
-        <output className="font-mono text-xs text-[var(--text-secondary)]">
+        <output className="text-center font-mono text-xs text-[var(--text-secondary)]">
           {isSpanish ? `Caso ${page + 1} de ${studies.length}` : `Case ${page + 1} of ${studies.length}`}
           <span className="sr-only"> · {study.title[locale]}</span>
         </output>
         <button
           type="button"
           aria-disabled={page === studies.length - 1}
-          onClick={() => setPage((current) => Math.min(studies.length - 1, current + 1))}
-          className={buttonClass}
+          onClick={() => changePage(1)}
+          className={`${buttonClass} justify-self-end`}
         >
-          {isSpanish ? 'Siguiente' : 'Next'}
-          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          <span className="max-[359px]:sr-only">{isSpanish ? 'Siguiente' : 'Next'}</span>
+          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </button>
       </div>
-      <CaseStudyCard key={study.id} study={study} locale={locale} />
+      <div key={study.id} className="project-case" data-direction={direction}>
+        <CaseStudyCard study={study} locale={locale} />
+      </div>
     </section>
   );
 }
