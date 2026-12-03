@@ -16,8 +16,6 @@ import type { ScribbleDirection } from '@/pages/landing/scribbleTimeline';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { detectWebGLSupport } from '@/utils/webglSupport';
 
-/** Cover tone per theme: always graphite, but lifted on the dark page so the unwind reads. */
-const COVER_COLOR = { dark: '#24221e', light: '#11100e' } as const;
 const ASSET_WAIT_TIMEOUT_MS = 2500;
 
 interface LandingPageProps {
@@ -27,17 +25,8 @@ interface LandingPageProps {
   onEnterIntent?: () => void;
 }
 
-function scheduleIdle(callback: () => void): () => void {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(callback, { timeout: 1500 });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = window.setTimeout(callback, 400);
-  return () => window.clearTimeout(id);
-}
-
 /**
- * 2D editorial cover shown before the 3D portfolio. A graphite scribble cover
+ * 2D editorial cover shown before the 3D portfolio. A themed scribble cover
  * unwinds on first entrance; "Ver portafolio" winds it back and mounts the
  * 3D scene behind the existing loader.
  */
@@ -50,7 +39,6 @@ function enterDelay(ms: number): CSSProperties {
 
 export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const locale = usePortfolioStore((s) => s.locale);
-  const theme = usePortfolioStore((s) => s.theme);
   const targetSection = usePortfolioStore((s) => s.targetSection);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
   const openClassic = usePortfolioStore((s) => s.openClassic);
@@ -146,12 +134,6 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
       cancelAnimationFrame(frame);
     };
   }, [reducedMotion]);
-
-  // Once the cover is gone, fetch the 3D chunk in idle time
-  useEffect(() => {
-    if (!uncovered) return;
-    return scheduleIdle(onPrefetch);
-  }, [uncovered, onPrefetch]);
 
   const handleSettled = useCallback(
     (finished: ScribbleDirection) => {
@@ -383,7 +365,6 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
           ready={assetsReady}
           onSettled={handleSettled}
           initialProgress={uncovered ? 1 : 0}
-          coverColor={COVER_COLOR[theme]}
         />
       )}
     </div>

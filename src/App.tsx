@@ -8,7 +8,7 @@ import { inertWhen } from '@/utils/inert';
 
 /**
  * The 3D page (three, R3F, postprocessing) is a separate chunk: the 2D cover
- * paints without it, and the cover prefetches it in idle time so the GLB
+ * paints without it, and the cover prefetches it on 3D intent so the GLB
  * preloads start before the visitor clicks "Ver portafolio".
  */
 const loadPortfolioPage = () => import('@/pages/portfolio/PortfolioPage');

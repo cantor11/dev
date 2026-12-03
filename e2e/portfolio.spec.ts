@@ -56,6 +56,27 @@ test.describe('2D cover', () => {
   });
 });
 
+test.describe('Theme on animated entry and classic console', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`renders the curtain and terminal in ${theme} mode`, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('jc-portfolio-theme', value), theme);
+      await page.goto('./');
+      await expect(page.locator('[data-scribble-cover] path').first()).toHaveCSS(
+        'stroke',
+        theme === 'light' ? 'rgb(230, 224, 212)' : 'rgb(36, 34, 30)',
+      );
+      await expect(page.locator('[data-scribble-cover]')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Ver sin 3D', exact: true }).click();
+      await expect(page.locator('.classic-terminal')).toHaveCSS(
+        'background-color',
+        theme === 'light' ? 'rgb(244, 241, 234)' : 'rgb(22, 21, 19)',
+      );
+    });
+  }
+});
+
 test.describe('Classic view', () => {
   test('shows all the content as accessible HTML and leads back', async ({ page }) => {
     await page.goto('./');

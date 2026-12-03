@@ -11,8 +11,6 @@ import {
   stepScribble,
 } from '@/pages/landing/scribbleTimeline';
 
-/** Technical-pen copper line drawn along the centre of the graphite ribbon. */
-const LINE_COLOR = '#eb8647';
 const REDUCED_MOTION_FADE_MS = 700;
 /** With reduced motion the finished scribble is held still before it fades. */
 const REDUCED_MOTION_HOLD_MS = 650;
@@ -24,12 +22,10 @@ interface ScribbleCoverProps {
   onSettled: (direction: ScribbleDirection) => void;
   /** Progress at mount: 0 for the first entrance, 1 when remounted to wind back. */
   initialProgress?: 0 | 1;
-  /** Graphite tone of ground and ribbon (lifted on the dark theme so the unwind reads). */
-  coverColor?: string;
 }
 
 /**
- * First-entrance cover for the landing: a thick graphite ribbon following the
+ * First-entrance cover for the landing: a wide ribbon following the
  * scribble path unwinds (stroke-dashoffset 0 to -length) while its width
  * shrinks, revealing the editorial composition underneath. The same player
  * winds it back when the visitor enters the 3D portfolio.
@@ -39,7 +35,6 @@ export function ScribbleCover({
   ready,
   onSettled,
   initialProgress = 0,
-  coverColor = '#11100e',
 }: ScribbleCoverProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const groundRef = useRef<SVGRectElement>(null);
@@ -170,7 +165,7 @@ export function ScribbleCover({
   }, [direction, ready, paint]);
 
   return (
-    <div ref={rootRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-60">
+    <div ref={rootRef} data-scribble-cover aria-hidden="true" className="pointer-events-none fixed inset-0 z-60">
       <svg
         className="absolute inset-0 h-full w-full"
         viewBox={`0 0 ${SCRIBBLE_VIEWBOX.width} ${SCRIBBLE_VIEWBOX.height}`}
@@ -181,19 +176,19 @@ export function ScribbleCover({
           ref={groundRef}
           width={SCRIBBLE_VIEWBOX.width}
           height={SCRIBBLE_VIEWBOX.height}
-          fill={coverColor}
+          fill="var(--bg-muted)"
         />
         <path
           ref={ribbonRef}
           d={SCRIBBLE_PATH}
-          stroke={coverColor}
+          stroke="var(--bg-muted)"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           ref={lineRef}
           d={SCRIBBLE_PATH}
-          stroke={LINE_COLOR}
+          stroke="var(--accent-primary)"
           strokeWidth={4}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -202,10 +197,10 @@ export function ScribbleCover({
 
       <div ref={markRef} className="absolute inset-0 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <span className="font-display text-5xl font-medium italic tracking-tight text-[#eb8647] sm:text-6xl">
+          <span className="font-display text-5xl font-medium italic tracking-tight text-[var(--accent-primary)] sm:text-6xl">
             JC
           </span>
-          <span className="h-px w-10 bg-[#eb8647]" />
+          <span className="h-px w-10 bg-[var(--accent-primary)]" />
         </div>
       </div>
     </div>
