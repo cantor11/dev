@@ -26,7 +26,8 @@ export function SkylineBoulevard({ isDark }: { isDark: boolean }) {
   const columnarTrees = useRef<THREE.InstancedMesh>(null);
   const poles = useRef<THREE.InstancedMesh>(null);
   const lights = useRef<THREE.InstancedMesh>(null);
-  const leafColor = isDark ? '#323e35' : '#515e52';
+  const leafColor = isDark ? '#24291f' : '#515e52';
+  const leafReflection = isDark ? 0.65 : 1;
 
   useLayoutEffect(() => {
     const crowns = [roundTrees.current!, conifers.current!, columnarTrees.current!];
@@ -58,23 +59,34 @@ export function SkylineBoulevard({ isDark }: { isDark: boolean }) {
     }
   }, []);
 
+  // Tree trunks and lamp posts share one mesh but have separate night colors.
+  useLayoutEffect(() => {
+    const stems = poles.current!;
+    const lampPostColor = new THREE.Color(isDark ? '#535047' : '#635e51');
+    const trunkColor = isDark ? new THREE.Color('#352c21') : lampPostColor;
+    for (let i = 0; i < stems.count; i++) {
+      stems.setColorAt(i, i < TREES.length ? trunkColor : lampPostColor);
+    }
+    if (stems.instanceColor) stems.instanceColor.needsUpdate = true;
+  }, [isDark]);
+
   return (
     <group name="skyline-boulevard">
       <instancedMesh ref={roundTrees} args={[undefined, undefined, TREES_PER_TYPE]}>
         <icosahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color={leafColor} roughness={1} />
+        <meshStandardMaterial color={leafColor} roughness={1} envMapIntensity={leafReflection} />
       </instancedMesh>
       <instancedMesh ref={conifers} args={[undefined, undefined, TREES_PER_TYPE]}>
         <coneGeometry args={[1, 2, 6]} />
-        <meshStandardMaterial color={leafColor} roughness={1} flatShading />
+        <meshStandardMaterial color={leafColor} roughness={1} envMapIntensity={leafReflection} flatShading />
       </instancedMesh>
       <instancedMesh ref={columnarTrees} args={[undefined, undefined, TREES_PER_TYPE]}>
         <dodecahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color={leafColor} roughness={1} />
+        <meshStandardMaterial color={leafColor} roughness={1} envMapIntensity={leafReflection} />
       </instancedMesh>
       <instancedMesh ref={poles} args={[undefined, undefined, TREES.length + LAMPS.length]}>
         <boxGeometry />
-        <meshBasicMaterial color={isDark ? '#535047' : '#635e51'} />
+        <meshBasicMaterial />
       </instancedMesh>
       <instancedMesh ref={lights} args={[undefined, undefined, LAMPS.length]}>
         <boxGeometry />
