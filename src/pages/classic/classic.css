@@ -136,17 +136,24 @@
     isolation: isolate;
   }
 
-  .classic-hero::before {
+  .classic-hero::before,
+  .classic-hero::after {
     content: '';
     position: absolute;
-    inset-block-start: 2rem;
-    inset-inline-start: -9rem;
-    inline-size: 24rem;
-    block-size: 22rem;
+    inset-block: 0 3rem;
+    inline-size: min(30rem, calc((100vw - var(--container-6xl)) / 2));
     z-index: -1;
     background: radial-gradient(ellipse, var(--accent-soft), transparent 70%);
-    opacity: 0.6;
+    opacity: 0.68;
     pointer-events: none;
+  }
+
+  .classic-hero::before {
+    inset-inline-end: calc(100% + 1rem);
+  }
+
+  .classic-hero::after {
+    inset-inline-start: calc(100% + 1rem);
   }
 }
 

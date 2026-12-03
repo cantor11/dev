@@ -229,7 +229,7 @@ export function ClassicPage() {
       </a>
 
       <header className="classic-header sticky top-0 z-20 border-b border-[var(--border-subtle)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 max-[359px]:gap-2 max-[359px]:px-2 sm:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 max-[359px]:gap-2 max-[359px]:px-2 sm:px-8 lg:py-4">
           <button
             type="button"
             onClick={returnToLanding}
