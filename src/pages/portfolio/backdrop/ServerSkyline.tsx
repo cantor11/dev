@@ -70,7 +70,7 @@ float pane = paneX * paneY * towerSide * floors;
 // distance and view angle (smooth over a whole facade), not per-pixel fwidth
 float viewDistance = length(vViewPosition);
 float grazing = 1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal)));
-float far = max(smoothstep(70.0, 110.0, viewDistance), smoothstep(0.82, 0.95, grazing));
+float far = max(smoothstep(54.0, 98.0, viewDistance), smoothstep(0.82, 0.95, grazing));
 pane = mix(pane, 0.38 * towerSide * floors, far);
 
 float faceKey = floor(dot(vTowerNormal, vec3(1.0, 2.0, 3.0)) + 0.5);
@@ -90,7 +90,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uGlassColor, pane * 0.55);
 float beacon = step(12.5, vTowerSize.y) * step(0.5, vTowerNormal.y)
   * (1.0 - smoothstep(0.08, 0.16, length(vTowerLocal.xz)))
   * (0.35 + 0.65 * step(0.82, fract(uStudioTime * 0.5 + vTowerSeed * 0.0137)));
-vec3 towerGlow = uWindowColor * (pane * lit * uWindowStrength + beacon * 1.6);
+vec3 towerGlow = uWindowColor * (pane * lit * uWindowStrength + beacon * 1.1);
 `;
 
 interface ServerSkylineProps {
@@ -136,7 +136,12 @@ export function ServerSkyline({ isDark, animated }: ServerSkylineProps) {
         .replace(
           '#include <emissivemap_fragment>',
           '#include <emissivemap_fragment>\ntotalEmissiveRadiance += towerGlow;',
-        );
+        )
+        .replace('#include <fog_fragment>', `#include <fog_fragment>
+#ifdef USE_FOG
+  float baseHaze = mix(0.27, 0.10, smoothstep(0.0, 0.9, vTowerLocal.y));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, baseHaze * smoothstep(52.0, 96.0, viewDistance));
+#endif`);
     };
     mat.customProgramCacheKey = () => 'server-skyline';
     return mat;
@@ -146,7 +151,7 @@ export function ServerSkyline({ isDark, animated }: ServerSkylineProps) {
     material.color.set(isDark ? '#1b1917' : '#d9d1c2');
     windowUniforms.uGlassColor.value.set(isDark ? '#0c0b0a' : '#a79f91');
     windowUniforms.uWindowColor.value.set(isDark ? '#eb8647' : '#b84a14');
-    windowUniforms.uWindowStrength.value = isDark ? 1.05 : 0.35;
+    windowUniforms.uWindowStrength.value = isDark ? 0.84 : 0.29;
   }, [isDark, material, windowUniforms]);
 
   useEffect(() => {

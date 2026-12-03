@@ -83,7 +83,7 @@ export function SkylineLife({ isDark, network }: { isDark: boolean; network: boo
     const beaconsMesh = beaconRef.current;
     if (beaconsMesh) {
       for (let i = 0; i < beacons.length; i++) {
-        color.copy(beaconIdle).lerp(beaconBase, beaconFlash(t, phases[i]));
+        color.copy(beaconIdle).lerp(beaconBase, 0.68 * beaconFlash(t, phases[i]));
         beaconsMesh.setColorAt(i, color);
       }
       if (beaconsMesh.instanceColor) beaconsMesh.instanceColor.needsUpdate = true;
@@ -118,14 +118,14 @@ export function SkylineLife({ isDark, network }: { isDark: boolean; network: boo
       {network && (
         <>
           <lineSegments geometry={arcGeometry} frustumCulled={false}>
-            <lineBasicMaterial color={isDark ? '#eb8647' : '#a3410f'} transparent opacity={isDark ? 0.16 : 0.22} depthWrite={false} />
+            <lineBasicMaterial color={isDark ? '#eb8647' : '#a3410f'} transparent opacity={isDark ? 0.11 : 0.15} depthWrite={false} />
           </lineSegments>
           <instancedMesh
             ref={packetRef}
             args={[packetGeometry, undefined, links.length * PACKETS_PER_LINK]}
             frustumCulled={false}
           >
-            <meshBasicMaterial color={isDark ? '#ffb27a' : '#b84a14'} toneMapped={false} />
+            <meshBasicMaterial color={isDark ? '#d69a70' : '#ab633d'} toneMapped={false} />
           </instancedMesh>
         </>
       )}

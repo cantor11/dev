@@ -16,7 +16,7 @@ const SKY_FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
 const SKY_DARK_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-dark/${face}.webp`));
 const SKY_LIGHT_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-light/${face}.webp`));
 /** Fog matches the sky horizon tone so distant set pieces melt into it. */
-const FOG = { dark: '#231b15', light: '#e4dccd', near: 30, far: 130 } as const;
+const FOG = { dark: '#231b15', light: '#e4dccd', near: 70, far: 138 } as const;
 
 function freezeMatrix(obj: THREE.Object3D) {
   obj.updateMatrix();
