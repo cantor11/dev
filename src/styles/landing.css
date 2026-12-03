@@ -104,7 +104,7 @@
   transition: stroke-dashoffset 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* The graphite surface is six bands, so leaving can open them like blinds */
+/* The loader surface is six bands, so leaving can open them like blinds */
 .loader-blinds {
   position: absolute;
   inset: 0;

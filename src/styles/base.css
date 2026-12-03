@@ -1,5 +1,5 @@
 ﻿:root,
-:root[data-theme='dark'] {
+.theme-graphite {
   color-scheme: dark;
   --bg-stage: #11100e;
   --bg-surface: #161513;
@@ -296,22 +296,6 @@ dialog.studio-dialog::backdrop {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-/* Graphite surface for the lab telemetry label */
-.theme-graphite {
-  color-scheme: dark;
-  --bg-stage: #11100e;
-  --bg-surface: #161513;
-  --bg-surface-elevated: #1e1d1a;
-  --bg-muted: #24221e;
-  --border-subtle: #34312b;
-  --border-control: #726d64;
-  --text-primary: #f3efe6;
-  --text-secondary: #b5afa4;
-  --accent-primary: #eb8647;
-  --accent-fill: #e87a38;
-  --on-accent: #161513;
 }
 
 /* Tactile press feedback shared by buttons (transform only, no layout) */

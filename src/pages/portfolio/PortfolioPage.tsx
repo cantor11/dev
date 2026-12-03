@@ -1,3 +1,4 @@
+import '@/styles/hud.css';
 import { SceneCanvas } from '@/components/canvas/SceneCanvas';
 import { ArcadeOverlay } from '@/components/hud/ArcadeOverlay';
 import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
@@ -39,7 +40,6 @@ export function PortfolioPage() {
       </button>
       <TopNavHUD />
 
-      {/* Only the stage blocks text selection (drag to orbit); cards and HUD stay copyable */}
       <main
         className="h-full w-full select-none"
         aria-label={
