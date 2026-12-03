@@ -25,6 +25,11 @@ type LabStatus =
   | { state: 'ready'; backend: 'webgpu' | 'webgl2' }
   | { state: 'error'; message: string };
 
+const LAB_PALETTE = {
+  dark: ['#191816', '#282521', '#484138'],
+  light: ['#50514e', '#686861', '#817b70'],
+} as const;
+
 const CONDUITS = [
   {
     points: [
@@ -86,10 +91,22 @@ export default function TslLab() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
     const scene = new Scene();
-    scene.background = new Color('#11100e');
+    const [background, minor, major] = LAB_PALETTE[usePortfolioStore.getState().theme];
+    const skyColor = new Color(background);
+    scene.background = skyColor;
     const camera = new PerspectiveCamera(40, 16 / 9, 0.1, 100);
 
-    const grid = createBlueprintGridNode('#11100e', '#2a2722', '#4d463b', 9);
+    const grid = createBlueprintGridNode(background, minor, major, 9);
+    const applyPalette = (theme: keyof typeof LAB_PALETTE) => {
+      const [background, minor, major] = LAB_PALETTE[theme];
+      skyColor.set(background);
+      grid.uBackground.value.set(background);
+      grid.uMinor.value.set(minor);
+      grid.uMajor.value.set(major);
+    };
+    const unsubscribe = usePortfolioStore.subscribe((state, previous) => {
+      if (state.theme !== previous.theme) applyPalette(state.theme);
+    });
     const floorMaterial = new MeshBasicNodeMaterial();
     floorMaterial.colorNode = grid.colorNode;
     const floor = new Mesh(new PlaneGeometry(30, 30), floorMaterial);
@@ -150,6 +167,7 @@ export default function TslLab() {
     return () => {
       disposed = true;
       resizeObserver.disconnect();
+      unsubscribe();
       scene.traverse((object) => {
         if (object instanceof Mesh) {
           object.geometry.dispose();
@@ -179,7 +197,7 @@ export default function TslLab() {
   return (
     <div className="space-y-4">
       <div
-        className="relative overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[#11100e]"
+        className="relative overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-muted)]"
         style={{ aspectRatio: '16 / 9' }}
       >
         <canvas
@@ -195,7 +213,7 @@ export default function TslLab() {
         <p
           role="status"
           aria-live="polite"
-          className="theme-graphite absolute left-3 top-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)]"
+          className="absolute left-3 top-3 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 font-mono text-[11px] text-[var(--text-secondary)]"
         >
           {status.state === 'loading' &&
             (locale === 'es' ? 'Iniciando WebGPURenderer…' : 'Starting WebGPURenderer…')}
@@ -219,22 +237,20 @@ export default function TslLab() {
       </p>
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <figure className="min-w-0">
-          <figcaption className="mb-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-            GLSL · src/shaders/etlPulse.frag
-          </figcaption>
-          <pre className="max-h-72 overflow-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
-            <code>{etlPulseFrag.trim()}</code>
-          </pre>
-        </figure>
-        <figure className="min-w-0">
-          <figcaption className="mb-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
-            TSL · src/pages/portfolio/lab/tslShaders.ts
-          </figcaption>
-          <pre className="max-h-72 overflow-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
-            <code>{ETL_PULSE_TSL_SOURCE}</code>
-          </pre>
-        </figure>
+        {[
+          { id: 'lab-glsl-source', label: 'GLSL · src/shaders/etlPulse.frag', source: etlPulseFrag.trim() },
+          { id: 'lab-tsl-source', label: 'TSL · src/pages/portfolio/lab/tslShaders.ts', source: ETL_PULSE_TSL_SOURCE },
+        ].map(({ id, label, source }) => (
+          <figure key={id} className="min-w-0">
+            <figcaption id={id} className="mb-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
+              {label}
+            </figcaption>
+            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard focus lets the reader scroll the code. */}
+            <pre role="region" aria-labelledby={id} tabIndex={0} className="max-h-72 overflow-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
+              <code>{source}</code>
+            </pre>
+          </figure>
+        ))}
       </div>
     </div>
   );
