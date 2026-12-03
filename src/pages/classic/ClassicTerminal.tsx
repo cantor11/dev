@@ -136,14 +136,14 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
     setLines((current) => [...current, ...items].slice(-MAX_LINES));
   };
 
-  const answer = (raw: string): string[] | null => {
+  const answer = (raw: string, answerLocale = locale): string[] | null => {
     const cmd = ALIASES[raw] ?? raw;
     const profile = NODE_DETAILS['workstation-hero'];
     switch (cmd) {
       case 'help':
         return [...t.help];
       case 'whoami':
-        return [`${PROFILE.fullName}`, PROFILE.role[locale], `${PROFILE.location} · ${PROFILE.languages[locale]}`];
+        return [`${PROFILE.fullName}`, PROFILE.role[answerLocale], `${PROFILE.location} · ${PROFILE.languages[answerLocale]}`];
       case 'about':
         return [PROFILE.summary[locale], profile.organization[locale]];
       case 'experience':
@@ -183,12 +183,13 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
   };
 
   const run = (input: string, byVisitor = true) => {
-    if (byVisitor) {
-      userInteractedRef.current = true;
-      setAnnounce(true);
-    }
     const raw = input.trim().toLowerCase();
     if (!raw) return;
+    if (byVisitor) {
+      userInteractedRef.current = true;
+      setTyping('');
+      setAnnounce(true);
+    }
     history.current = [raw, ...history.current.filter((h) => h !== raw)].slice(0, 20);
     historyIndex.current = -1;
     if (raw === 'clear' || ALIASES[raw] === 'clear') {
@@ -196,7 +197,7 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
       return;
     }
     push('command', raw);
-    const output = answer(raw);
+    const output = answer(raw, byVisitor ? locale : usePortfolioStore.getState().locale);
     if (output) push('output', output);
     else push('accent', t.notFound(raw));
   };
@@ -211,6 +212,7 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
     let index = 0;
     const timers: number[] = [];
     const step = () => {
+      if (userInteractedRef.current) return;
       index += 1;
       setTyping(command.slice(0, index));
       if (index < command.length) timers.push(window.setTimeout(step, 90));
@@ -218,7 +220,7 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
         timers.push(
           window.setTimeout(() => {
             setTyping('');
-            run(command, false);
+            if (!userInteractedRef.current) run(command, false);
           }, 280),
         );
     };

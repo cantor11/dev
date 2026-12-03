@@ -15,6 +15,7 @@ import {
 } from '@/utils/contactValidation';
 
 type Field = 'name' | 'email' | 'message';
+type DeliveryError = 'errorRate' | 'errorCaptcha' | 'errorDelivery';
 type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
 
 const COPY = {
@@ -95,28 +96,28 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const turnstile = useTurnstile(locale, theme);
   const [values, setValues] = useState({ name: '', email: '', message: '' });
   const [topic, setTopic] = useState(0);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<Field, true>>>({});
   const [status, setStatus] = useState<Status>('idle');
-  const [errorText, setErrorText] = useState('');
+  const [deliveryError, setDeliveryError] = useState<DeliveryError>('errorDelivery');
   const [draft, setDraft] = useState('');
   const startedAt = useRef(Date.now());
   const honeypotRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const validate = () => {
-    const next: Partial<Record<Field, string>> = {};
-    if (values.name.trim().length < MIN_CONTACT_NAME_LENGTH) next.name = t.errors.name;
-    if (!isValidEmail(values.email)) next.email = t.errors.email;
-    if (values.message.trim().length < MIN_CONTACT_MESSAGE_LENGTH) next.message = t.errors.message;
+    const next: Partial<Record<Field, true>> = {};
+    if (values.name.trim().length < MIN_CONTACT_NAME_LENGTH) next.name = true;
+    if (!isValidEmail(values.email)) next.email = true;
+    if (values.message.trim().length < MIN_CONTACT_MESSAGE_LENGTH) next.message = true;
     return next;
   };
 
@@ -145,7 +146,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
       const turnstileToken = await turnstile.getToken();
       if (!mountedRef.current) return;
       if (turnstile.enabled && !turnstileToken) {
-        setErrorText(t.errorCaptcha);
+        setDeliveryError('errorCaptcha');
         setStatus('error');
         return;
       }
@@ -177,19 +178,13 @@ export function ContactForm({ locale }: { locale: Locale }) {
       }
       if (outcome.kind === 'invalid' && outcome.field && outcome.field in t.errors) {
         const invalidField = outcome.field as Field;
-        setErrors({ [invalidField]: t.errors[invalidField] });
+        setErrors({ [invalidField]: true });
         setStatus('idle');
         document.getElementById(`cf-${invalidField}`)?.focus();
         return;
       }
       turnstile.reset();
-      setErrorText(
-        outcome.kind === 'rate-limited'
-          ? t.errorRate
-          : outcome.kind === 'captcha'
-            ? t.errorCaptcha
-            : t.errorDelivery,
-      );
+      setDeliveryError(outcome.kind === 'rate-limited' ? 'errorRate' : outcome.kind === 'captcha' ? 'errorCaptcha' : 'errorDelivery');
       setStatus('error');
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -233,7 +228,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const fieldError = (name: Field) =>
     errors[name] ? (
       <p id={`cf-${name}-error`} className="mt-1 text-xs font-medium text-[var(--status-error)]">
-        {errors[name]}
+        {t.errors[name]}
       </p>
     ) : null;
 
@@ -333,7 +328,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
       {status === 'error' && (
         <div role="alert" className="rounded-[6px] border border-[var(--status-error)] px-3 py-2 text-sm">
           <p className="font-medium">{t.errorTitle}</p>
-          <p className="mt-0.5 text-[var(--text-secondary)]">{errorText}</p>
+          <p className="mt-0.5 text-[var(--text-secondary)]">{t[deliveryError]}</p>
           <button
             type="button"
             onClick={openMailApp}
@@ -349,6 +344,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
 
       <button
         type="submit"
+        disabled={status === 'sending'}
         aria-busy={status === 'sending'}
         className="studio-cta studio-press inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-semibold"
       >

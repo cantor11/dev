@@ -103,6 +103,12 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(screen.getByLabelText('Nombre o empresa')).toHaveAttribute('aria-invalid', 'true');
     expect(fetchMock).not.toHaveBeenCalled();
 
+    const setLocale = () => fireEvent.click(screen.getByRole('button', { name: /cambiar idioma|switch language/i }));
+    setLocale();
+    expect(screen.getByText('Enter your name or your company.')).toBeInTheDocument();
+    setLocale();
+    expect(screen.getByText('Escribe tu nombre o el de tu empresa.')).toBeInTheDocument();
+
     fireEvent.change(screen.getByLabelText('Nombre o empresa'), { target: { value: 'Ana Gómez' } });
     fireEvent.change(screen.getByLabelText('Tu correo'), { target: { value: 'ana@empresa.co' } });
     fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Hola Junior, conversemos sobre una vacante.' } });

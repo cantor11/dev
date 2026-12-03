@@ -199,6 +199,7 @@ export function ClassicPage() {
   // In-page links (nav, skip link, CTAs) scroll this container only and keep
   // the URL clean; the default fragment jump also scrolled the document
   const onPageClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     const id = link?.getAttribute('href')?.slice(1);
     if (!link || !id || !document.getElementById(id)) return;
@@ -239,7 +240,7 @@ export function ClassicPage() {
           <button
             type="button"
             onClick={returnToLanding}
-            aria-label={`${PROFILE.shortName}, ${locale === 'es' ? 'volver a la portada' : 'back to the cover'}`}
+            aria-label={`JC, ${PROFILE.shortName}, ${locale === 'es' ? 'volver a la portada' : 'back to the cover'}`}
             className="studio-press flex min-h-9 min-w-0 items-center gap-2.5 rounded-[6px] text-left"
           >
             <span
@@ -701,7 +702,10 @@ export function ClassicPage() {
 
       <button
         type="button"
-        onClick={() => scrollerRef.current?.scrollTo({ top: 0, behavior: readPrefersReducedMotion() ? 'auto' : 'smooth' })}
+        onClick={() => {
+          scrollerRef.current?.scrollTo({ top: 0, behavior: readPrefersReducedMotion() ? 'instant' : 'smooth' });
+          headingRef.current?.focus({ preventScroll: true });
+        }}
         aria-label={t.backToTop}
         title={t.backToTop}
         data-visible={showTop && !chatOpen ? 'true' : 'false'}

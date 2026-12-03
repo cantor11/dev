@@ -72,13 +72,13 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
   const [dispatchCount, setDispatchCount] = useState(0);
   const [copiedFeedback, setCopiedFeedback] = useState(false);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   useEffect(() => {
     const id = window.requestAnimationFrame(() => nameInputRef.current?.focus());
