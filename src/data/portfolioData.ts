@@ -295,7 +295,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       en: 'Research & Development Intern',
     },
     organization: { es: 'Uplanner', en: 'Uplanner' },
-    period: { es: 'May 2026 a Nov 2026', en: 'May 2026 to Nov 2026' },
+    period: { es: 'Mayo a noviembre de 2026', en: 'May 2026 to Nov 2026' },
     summary: {
       es: 'Prácticas de Investigación y Desarrollo en algoritmos, agentes de IA, soluciones full-stack y pipelines ETL en Apache Airflow con Polars para validación, modelado y aplicaciones en Streamlit.',
       en: 'Research and Development internship building algorithms, AI agents, full-stack solutions, and Apache Airflow ETL pipelines with Polars for data validation, modeling, and Streamlit apps.',
@@ -348,7 +348,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       en: 'Software Developer (Professional Services)',
     },
     organization: { es: 'Global System Solutions', en: 'Global System Solutions' },
-    period: { es: 'Ene 2024 a Jun 2024', en: 'Jan 2024 to Jun 2024' },
+    period: { es: 'Enero a junio de 2024', en: 'Jan 2024 to Jun 2024' },
     summary: {
       es: 'Desarrollo de aplicación móvil para el ciclo completo de pedidos comerciales, conectada a servicios backend preexistentes mediante endpoints REST autenticados.',
       en: 'Delivered a mobile order-management client connected to existing backend services through authenticated REST endpoints.',
@@ -469,7 +469,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     period: { es: '2021 a 2026', en: '2021 to 2026' },
     summary: {
       es: 'Registro cronológico de formación universitaria, bootcamps y programas técnicos cursados entre 2021 y 2026.',
-      en: 'Chronological record of university coursework, bootcamps, and technical certifications completed from 2021 through 2026.',
+      en: 'Chronological record of university coursework, bootcamps, and technical certifications from 2021 through 2026.',
     },
     highlightsTitle: {
       es: 'Certificaciones y estudios (2021 a 2026)',
@@ -517,7 +517,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'DataCamp Qversity', en: 'DataCamp Qversity' },
-        value: { es: 'Más de 20 cursos', en: '20+ courses' },
+        value: { es: '20 cursos o más', en: '20+ courses' },
       },
     ],
     focusCameraPosition: [-14, 2.6, 3.6],
@@ -927,12 +927,12 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
   },
 };
 
-/** Skills grouped as in the resume (one entry per tool it names), for the classic view. */
+/** Resume skills and technologies used in the portfolio, grouped by domain. */
 export const SKILL_GROUPS: { id: string; title: LocalizedText; items: string[] }[] = [
   {
     id: 'languages',
     title: { es: 'Lenguajes y frameworks', en: 'Languages and frameworks' },
-    items: ['Python', 'FastAPI', 'Django', 'JavaScript', 'TypeScript', 'React', 'Angular'],
+    items: ['Python', 'FastAPI', 'Django', 'Streamlit', 'JavaScript', 'TypeScript', 'React', 'Angular'],
   },
   {
     id: 'data',

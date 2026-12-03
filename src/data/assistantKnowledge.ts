@@ -29,8 +29,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'current-role',
     question: { es: '¿En qué está ahora?', en: 'What is he doing now?' },
     answer: {
-      es: 'Es estudiante de último semestre de Ingeniería de Sistemas en la Universidad del Valle y practicante de Investigación y Desarrollo en Uplanner (mayo a noviembre de 2026). Se enfoca en desarrollo de software, ingeniería de datos e integración de agentes de IA.',
-      en: 'He is a final-semester Systems Engineering student at Universidad del Valle and a Research & Development intern at Uplanner (May to November 2026). He focuses on software development, data engineering, and AI agent integration.',
+      es: 'Es estudiante de último semestre de Ingeniería de Sistemas en la Universidad del Valle. Fue practicante de Investigación y Desarrollo en Uplanner de mayo a noviembre de 2026. Se enfoca en desarrollo de software, ingeniería de datos e integración de agentes de IA.',
+      en: 'He is a final-semester Systems Engineering student at Universidad del Valle. He completed a Research & Development internship at Uplanner from May to November 2026. He focuses on software development, data engineering, and AI agent integration.',
     },
     actions: [{ kind: 'compose' }, { kind: 'cv' }],
   },
@@ -56,8 +56,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'stack',
     question: { es: '¿Cuál es su stack principal?', en: 'What is his main stack?' },
     answer: {
-      es: 'Python (FastAPI, Django), JavaScript y TypeScript (React, Angular), ingeniería de datos con Airflow, dbt, Polars, Pandas, ETL/ELT y Databricks sobre SQL, NoSQL y Redis, BI (Power BI, Tableau, Looker), Cloud & DevOps (AWS, GCP, Docker, Kubernetes, GitHub Actions, Jenkins), IA (ML, PLN, agentes), Web 3D, UX/UI, SCRUM y Spec-Driven Development.',
-      en: 'Python (FastAPI, Django), JavaScript and TypeScript (React, Angular), data engineering with Airflow, dbt, Polars, Pandas, ETL/ELT, and Databricks over SQL, NoSQL, and Redis, BI (Power BI, Tableau, Looker), Cloud & DevOps (AWS, GCP, Docker, Kubernetes, GitHub Actions, Jenkins), AI (ML, NLP, agents), Web 3D, UX/UI, SCRUM, and Spec-Driven Development.',
+      es: 'Python (FastAPI, Django, Streamlit), JavaScript y TypeScript (React, Angular), ingeniería de datos con Airflow, dbt, Polars, Pandas, ETL/ELT y Databricks sobre SQL, NoSQL y Redis, BI (Power BI, Tableau, Looker), Cloud & DevOps (AWS, GCP, Docker, Kubernetes, GitHub Actions, Jenkins), IA (ML, PLN, agentes), Web 3D, UX/UI, SCRUM y Spec-Driven Development.',
+      en: 'Python (FastAPI, Django, Streamlit), JavaScript and TypeScript (React, Angular), data engineering with Airflow, dbt, Polars, Pandas, ETL/ELT, and Databricks over SQL, NoSQL, and Redis, BI (Power BI, Tableau, Looker), Cloud & DevOps (AWS, GCP, Docker, Kubernetes, GitHub Actions, Jenkins), AI (ML, NLP, agents), Web 3D, UX/UI, SCRUM, and Spec-Driven Development.',
     },
     actions: [{ kind: 'station', station: 'habilidades' }],
   },
