@@ -3,20 +3,33 @@ import * as THREE from 'three';
 import { createLcg } from '@/utils/prng';
 
 const random = createLcg(33);
-const TREES = Array.from({ length: 40 }, (_, i) => {
-  const angle = (i + (random() - 0.5) * 0.7) * Math.PI / 20;
-  const radius = 64 + random() * 4;
-  return { angle, x: Math.cos(angle) * radius, z: Math.sin(angle) * radius - 5, height: 1.65 + random() };
+const TREES_PER_TYPE = 6;
+const TREE_COUNT = TREES_PER_TYPE * 3;
+const TREES = Array.from({ length: TREE_COUNT }, (_, i) => {
+  const angle = (i + (random() - 0.5) * 0.3) * 2 * Math.PI / TREE_COUNT;
+  const radius = 64 + random() * 3;
+  return { angle, x: Math.cos(angle) * radius, z: Math.sin(angle) * radius - 5, height: 1.9 + random() * 0.55 };
 });
-const LAMPS = TREES.filter((_, i) => i % 3 === 0);
+const LAMPS = Array.from({ length: 14 }, (_, i) => {
+  const angle = (i + 0.42) * 2 * Math.PI / 14;
+  return { x: Math.cos(angle) * 61, z: Math.sin(angle) * 61 - 5 };
+});
+const CROWN_SHAPES = [
+  { center: 0.69, width: 0.4, height: 0.3 },
+  { center: 0.64, width: 0.32, height: 0.42 },
+  { center: 0.69, width: 0.23, height: 0.36 },
+];
 
 export function SkylineBoulevard({ isDark }: { isDark: boolean }) {
-  const trees = useRef<THREE.InstancedMesh>(null);
+  const roundTrees = useRef<THREE.InstancedMesh>(null);
+  const conifers = useRef<THREE.InstancedMesh>(null);
+  const columnarTrees = useRef<THREE.InstancedMesh>(null);
   const poles = useRef<THREE.InstancedMesh>(null);
   const lights = useRef<THREE.InstancedMesh>(null);
+  const leafColor = isDark ? '#323e35' : '#515e52';
 
   useLayoutEffect(() => {
-    const crowns = trees.current!;
+    const crowns = [roundTrees.current!, conifers.current!, columnarTrees.current!];
     const stems = poles.current!;
     const lanterns = lights.current!;
     const dummy = new THREE.Object3D();
@@ -26,17 +39,20 @@ export function SkylineBoulevard({ isDark }: { isDark: boolean }) {
       dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
     }
-    TREES.forEach(({ x, z, height }, i) => {
+    TREES.forEach(({ angle, x, z, height }, i) => {
       place(stems, i, x, height * 0.26, z, 0.13, height * 0.52, 0.13);
-      place(crowns, i, x, height * 0.69, z, height * 0.34, height * 0.41, height * 0.34);
+      const type = i % crowns.length;
+      const shape = CROWN_SHAPES[type];
+      dummy.rotation.y = angle;
+      place(crowns[type], Math.floor(i / crowns.length), x, height * shape.center, z,
+        height * shape.width, height * shape.height, height * shape.width);
+      dummy.rotation.y = 0;
     });
-    LAMPS.forEach(({ angle, x, z }, i) => {
-      const lampX = x - Math.cos(angle + 0.45) * 2.8;
-      const lampZ = z - Math.sin(angle + 0.45) * 2.8;
-      place(stems, TREES.length + i, lampX, 1.22, lampZ, 0.11, 2.44, 0.11);
-      place(lanterns, i, lampX, 2.44, lampZ, 0.35, 0.16, 0.35);
+    LAMPS.forEach(({ x, z }, i) => {
+      place(stems, TREES.length + i, x, 1.22, z, 0.11, 2.44, 0.11);
+      place(lanterns, i, x, 2.44, z, 0.35, 0.16, 0.35);
     });
-    for (const mesh of [crowns, stems, lanterns]) {
+    for (const mesh of [...crowns, stems, lanterns]) {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
@@ -44,9 +60,17 @@ export function SkylineBoulevard({ isDark }: { isDark: boolean }) {
 
   return (
     <group name="skyline-boulevard">
-      <instancedMesh ref={trees} args={[undefined, undefined, TREES.length]}>
+      <instancedMesh ref={roundTrees} args={[undefined, undefined, TREES_PER_TYPE]}>
         <icosahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial color={isDark ? '#323e35' : '#515e52'} roughness={1} />
+        <meshStandardMaterial color={leafColor} roughness={1} />
+      </instancedMesh>
+      <instancedMesh ref={conifers} args={[undefined, undefined, TREES_PER_TYPE]}>
+        <coneGeometry args={[1, 2, 6]} />
+        <meshStandardMaterial color={leafColor} roughness={1} flatShading />
+      </instancedMesh>
+      <instancedMesh ref={columnarTrees} args={[undefined, undefined, TREES_PER_TYPE]}>
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial color={leafColor} roughness={1} />
       </instancedMesh>
       <instancedMesh ref={poles} args={[undefined, undefined, TREES.length + LAMPS.length]}>
         <boxGeometry />

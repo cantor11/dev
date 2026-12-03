@@ -186,7 +186,7 @@ const SKY_THEMES = {
     upper: '#13110f',
     horizon: '#413b35',
     below: '#292622',
-    ridges: ['#373834', '#2b2f2d'],
+    ridges: ['#272722', '#1e2420'],
     line: '#eb8647',
     lineOpacity: 0.05,
     stars: true,
@@ -196,7 +196,7 @@ const SKY_THEMES = {
     upper: '#787e7a',
     horizon: '#929086',
     below: '#676865',
-    ridges: ['#787973', '#636963'],
+    ridges: ['#797b74', '#626b62'],
     line: '#8c867b',
     lineOpacity: 0.09,
     stars: false,
@@ -205,12 +205,13 @@ const SKY_THEMES = {
 
 // Matching heights at x=0 and x=1024 keep the ridges continuous across cube faces.
 function ridgePath(height, amplitude, phase) {
-  const points = Array.from({ length: 33 }, (_, i) => {
-    const x = i * 32;
-    const t = i / 32;
+  const segments = 96;
+  const points = Array.from({ length: segments + 1 }, (_, i) => {
+    const t = i / segments;
     const envelope = Math.sin(Math.PI * t) ** 2;
-    const relief = Math.sin(t * 9 + phase) + 0.32 * Math.sin(t * 27 + phase);
-    return `${x},${(height + amplitude * relief * envelope).toFixed(1)}`;
+    const crest = 2 * Math.abs(Math.sin(t * 13 + phase)) - 1;
+    const relief = Math.sin(t * 8 + phase) + 0.55 * crest + 0.13 * Math.sin(t * 43 + phase);
+    return `${(t * 1024).toFixed(2)},${(height + amplitude * relief * envelope).toFixed(2)}`;
   });
   return `M${points.join(' L')} V530 H0 Z`;
 }
@@ -254,8 +255,8 @@ function skySideSvg(theme, seed) {
     <rect width="1024" height="1024" fill="url(#sky)"/>
     ${stars}
     ${lines}
-    <path d="${ridgePath(415, 39, seed * 0.7)}" fill="${t.ridges[0]}"/>
-    <path d="${ridgePath(462, 23, seed * 1.3)}" fill="${t.ridges[1]}"/>
+    <path d="${ridgePath(478, 18, seed * 0.7)}" fill="${t.ridges[0]}"/>
+    <path d="${ridgePath(501, 8, seed * 1.3)}" fill="${t.ridges[1]}"/>
   </svg>`;
 }
 
@@ -287,7 +288,8 @@ export async function generateSkyCubemaps(rootDir) {
       ny: skyCapSvg(theme, false),
     };
     for (const [name, svg] of Object.entries(faces)) {
-      await sharp(Buffer.from(svg)).webp({ quality: 88 }).toFile(path.join(dir, `${name}.webp`));
+      const isSide = name[1] !== 'y';
+      await sharp(Buffer.from(svg)).webp(isSide ? { lossless: true } : { quality: 88 }).toFile(path.join(dir, `${name}.webp`));
     }
   }
   console.log('[cubemap] Generated visible sky cubemaps (dark and light) in public/cubemap/sky-*/');
