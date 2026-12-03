@@ -182,11 +182,12 @@ export async function generateOgCoverCard(rootDir) {
  */
 const SKY_THEMES = {
   dark: {
-    zenith: '#0b0a09',
-    upper: '#13110f',
-    horizon: '#413b35',
-    below: '#292622',
-    ridges: ['#272722', '#1e2420'],
+    zenith: '#0b0806',
+    upper: '#17100b',
+    horizon: '#312015',
+    glow: '#522915',
+    below: '#23170f',
+    ridges: ['#231911', '#18120e'],
     line: '#eb8647',
     lineOpacity: 0.05,
     stars: true,
@@ -247,6 +248,7 @@ function skySideSvg(theme, seed) {
         <stop offset="0%" stop-color="${t.zenith}"/>
         <stop offset="32%" stop-color="${t.upper}"/>
         <stop offset="47%" stop-color="${t.horizon}"/>
+        ${t.glow ? `<stop offset="50%" stop-color="${t.glow}"/>` : ''}
         <stop offset="53%" stop-color="${t.horizon}"/>
         <stop offset="64%" stop-color="${t.below}"/>
         <stop offset="100%" stop-color="${t.below}"/>

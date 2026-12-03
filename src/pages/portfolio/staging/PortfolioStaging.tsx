@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Environment, useCubeTexture, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -11,12 +11,19 @@ import { CampusLights } from '@/pages/portfolio/staging/CampusLights';
 import { withBase } from '@/utils/assetUrl';
 
 const CAMPUS_HUB: [number, number, number] = [0, 0.012, 0];
-const CUBEMAP_FILES = ['px.png', 'nx.png', 'py.png', 'ny.png', 'pz.png', 'nz.png'];
-const SKY_FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
-const SKY_DARK_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-dark/${face}.webp`));
-const SKY_LIGHT_FILES = SKY_FACES.map((face) => withBase(`cubemap/sky-light/${face}.webp`));
+const CUBE_FACES = ['px', 'nx', 'py', 'ny', 'pz', 'nz'];
+// Full URLs keep the cache keys distinct and let the cube loads share an empty loader path.
+const STUDIO_CUBE_FILES = CUBE_FACES.map((face) => withBase(`cubemap/studio/${face}.png`));
+const SKY_DARK_FILES = CUBE_FACES.map((face) => withBase(`cubemap/sky-dark/${face}.webp`));
+const SKY_LIGHT_FILES = CUBE_FACES.map((face) => withBase(`cubemap/sky-light/${face}.webp`));
+const STONE_TEXTURE_FILES = {
+  map: withBase('textures/pbr/stone-albedo.webp'),
+  normalMap: withBase('textures/pbr/stone-normal.webp'),
+  roughnessMap: withBase('textures/pbr/stone-roughness.webp'),
+  aoMap: withBase('textures/pbr/stone-ao.webp'),
+};
 /** Fog matches the sky horizon tone so distant set pieces melt into it. */
-const FOG = { dark: '#292622', light: '#676865', near: 70, far: 138 } as const;
+const FOG = { dark: '#23170f', light: '#676865', near: 70, far: 138 } as const;
 
 function freezeMatrix(obj: THREE.Object3D) {
   obj.updateMatrix();
@@ -71,8 +78,6 @@ export function PortfolioStaging() {
   const isDark = theme === 'dark';
   const fogColor = isDark ? FOG.dark : FOG.light;
 
-  // Full URLs: useCubeTexture caches by file list only (the path option is not
-  // part of the key), so bare names would hand both themes the same texture.
   const skyDark = useCubeTexture(SKY_DARK_FILES, { path: '' });
   const skyLight = useCubeTexture(SKY_LIGHT_FILES, { path: '' });
   useEffect(() => {
@@ -91,14 +96,9 @@ export function PortfolioStaging() {
     };
   }, [scene, isDark, skyDark, skyLight]);
 
-  const stoneTextures = useTexture({
-    map: withBase('textures/pbr/stone-albedo.webp'),
-    normalMap: withBase('textures/pbr/stone-normal.webp'),
-    roughnessMap: withBase('textures/pbr/stone-roughness.webp'),
-    aoMap: withBase('textures/pbr/stone-ao.webp'),
-  });
+  const stoneTextures = useTexture(STONE_TEXTURE_FILES);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     stoneTextures.map.colorSpace = THREE.SRGBColorSpace;
     const maps = [
       stoneTextures.map,
@@ -152,8 +152,8 @@ export function PortfolioStaging() {
   });
 
   useEffect(() => {
-    gridUniforms.uBackgroundColor.value.set(isDark ? '#191816' : '#50514e');
-    gridUniforms.uGridColor.value.set(isDark ? '#282521' : '#686861');
+    gridUniforms.uBackgroundColor.value.set(isDark ? '#23180f' : '#50514e');
+    gridUniforms.uGridColor.value.set(isDark ? '#30251c' : '#686861');
     gridUniforms.uMajorColor.value.set(isDark ? '#484138' : '#817b70');
     gridUniforms.uPulseColor.value.set(isDark ? '#eb8647' : '#b84a14');
     gridUniforms.uFogColor.value.set(isDark ? FOG.dark : FOG.light);
@@ -229,8 +229,7 @@ export function PortfolioStaging() {
 
       {/* 6-Face Architectural Studio Cubemap IBL (Skyshield staging pattern) */}
       <Environment
-        files={CUBEMAP_FILES}
-        path={withBase('cubemap/studio/')}
+        files={STUDIO_CUBE_FILES}
         background={false}
         environmentIntensity={isDark ? 0.92 : 0.98}
       />
@@ -393,7 +392,8 @@ export function PortfolioStaging() {
   );
 }
 
-useTexture.preload(withBase('textures/pbr/stone-albedo.webp'));
-useTexture.preload(withBase('textures/pbr/stone-normal.webp'));
-useTexture.preload(withBase('textures/pbr/stone-roughness.webp'));
-useTexture.preload(withBase('textures/pbr/stone-ao.webp'));
+// Use the same batch cache keys as the scene so these requests can run before it suspends.
+useTexture.preload(Object.values(STONE_TEXTURE_FILES));
+useCubeTexture.preload(SKY_DARK_FILES, { path: '' });
+useCubeTexture.preload(SKY_LIGHT_FILES, { path: '' });
+useCubeTexture.preload(STUDIO_CUBE_FILES, { path: '' });

@@ -137,10 +137,10 @@ export function ServerSkyline({ isDark, animated }: ServerSkylineProps) {
   }, [windowUniforms]);
 
   useEffect(() => {
-    material.color.set(isDark ? '#343430' : '#6b6c63');
-    windowUniforms.uGlassColor.value.set(isDark ? '#46433a' : '#3f4b4a');
-    windowUniforms.uWindowColor.value.set(isDark ? '#dfaa78' : '#d4b083');
-    windowUniforms.uWindowStrength.value = isDark ? 0.38 : 0.22;
+    material.color.set(isDark ? '#27211d' : '#6b6c63');
+    windowUniforms.uGlassColor.value.set(isDark ? '#37281d' : '#3f4b4a');
+    windowUniforms.uWindowColor.value.set(isDark ? '#ec995d' : '#d4b083');
+    windowUniforms.uWindowStrength.value = isDark ? 0.48 : 0.22;
   }, [isDark, material, windowUniforms]);
 
   useEffect(() => {
