@@ -20,6 +20,7 @@ export const SetupIllustration = forwardRef<HTMLImageElement, SetupIllustrationP
   const priorityAttr = fetchPriority ? ({ fetchpriority: fetchPriority } as Record<string, string>) : {};
   return (
     <img
+      draggable={false}
       ref={ref}
       src={defaultSize === 1600 ? src1600 : src800}
       srcSet={`${src800} 800w, ${src1600} 1600w`}

@@ -75,6 +75,21 @@ body,
   font-family: var(--font-sans);
 }
 
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input, textarea, [contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+img, picture, svg, canvas {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
 ::selection {
   background-color: color-mix(in srgb, var(--accent-primary) 26%, transparent);
   color: var(--text-primary);
