@@ -1,3 +1,4 @@
+import { type CaseStudy, PROJECT_CASES } from '@/data/projectCases';
 import { useEffect, useRef, useState } from 'react';
 import '@/pages/classic/classic.css';
 import {
@@ -48,17 +49,7 @@ import { ClassicTerminal } from '@/pages/classic/ClassicTerminal';
 import { ContactForm } from '@/pages/classic/ContactForm';
 import { WorkTogether } from '@/pages/classic/WorkTogether';
 
-type ProjectDomain = 'all' | 'data' | 'software';
-
-const PROJECT_DOMAIN: Record<string, Exclude<ProjectDomain, 'all'>> = {
-  'adventure-works-etl': 'data',
-  'predictive-player': 'data',
-  'nail-studio': 'software',
-  'resume-ats': 'software',
-  'mf_travel_landing_page': 'software',
-  'viajes_viajaja_landing_page': 'software',
-  'skyshield-project': 'software',
-};
+type ProjectDomain = 'all' | CaseStudy['domain'];
 
 const DOMAIN_ORDER: readonly ProjectDomain[] = ['all', 'data', 'software'];
 
@@ -71,11 +62,11 @@ export function ClassicPage() {
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
   const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const projectListRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusTimerRef = useRef<number | null>(null);
   const [active, setActive] = useState<ClassicSectionId>('sobre-mi');
   const [domain, setDomain] = useState<ProjectDomain>('all');
-  const [hasFiltered, setHasFiltered] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
 
@@ -93,13 +84,12 @@ export function ClassicPage() {
   const profile = NODE_DETAILS['workstation-hero'];
   const experience = [NODE_DETAILS['uplanner-rack'], NODE_DETAILS['gss-mobile']];
   const site = NODE_DETAILS['projects-web3d'];
-  const cases = NODE_DETAILS['projects-data'].cases ?? [];
-  const visibleCases = domain === 'all' ? cases : cases.filter((study) => PROJECT_DOMAIN[study.id] === domain);
+  const visibleCases = domain === 'all' ? PROJECT_CASES : PROJECT_CASES.filter((study) => study.domain === domain);
   const education = NODE_DETAILS['certifications-totem'].highlights[locale].map(splitDotEntry);
   const references = NODE_DETAILS['contact-terminal'].highlights[locale].map(splitDotEntry);
   const stats: { value: string; label: string; target: ClassicSectionId }[] = [
     { value: String(experience.length), label: t.stats.experience, target: 'experiencia' },
-    { value: String(cases.length + 1), label: t.stats.projects, target: 'proyectos' },
+    { value: String(PROJECT_CASES.length + 1), label: t.stats.projects, target: 'proyectos' },
     { value: String(education.length), label: t.stats.education, target: 'formacion' },
     { value: 'B2', label: t.stats.english, target: 'sobre-mi' },
   ];
@@ -502,6 +492,9 @@ export function ClassicPage() {
                   {t.repo}
                   <span className="sr-only">: {t.thisSite}</span>
                 </ExternalLink>
+                <ExternalLink href={PROFILE.portfolioUrl} locale={locale} className={SMALL_BUTTON}>
+                  GitHub Pages
+                </ExternalLink>
               </div>
             </div>
           </article>
@@ -512,15 +505,15 @@ export function ClassicPage() {
             className="mb-5 flex flex-wrap items-center gap-2"
           >
             {DOMAIN_ORDER.map((id) => {
-              const count = id === 'all' ? cases.length : cases.filter((study) => PROJECT_DOMAIN[study.id] === id).length;
+              const count = id === 'all' ? PROJECT_CASES.length : PROJECT_CASES.filter((study) => study.domain === id).length;
               return (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={domain === id}
                   onClick={() => {
-                    setHasFiltered(true);
                     setDomain(id);
+                    if (projectListRef.current) projectListRef.current.scrollTop = 0;
                   }}
                   className="classic-filter studio-press"
                 >
@@ -531,10 +524,20 @@ export function ClassicPage() {
             })}
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
-            {visibleCases.map((study) => (
-              <ProjectCard key={study.id} study={study} locale={locale} shown={hasFiltered} />
-            ))}
+          <div
+            ref={projectListRef}
+            role="region"
+            aria-label={t.projectList}
+            // The scrollable region needs keyboard focus for native scrolling.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+            className="classic-project-list"
+          >
+            <div className="grid gap-3 sm:gap-4 md:grid-cols-2">
+              {visibleCases.map((study) => (
+                <ProjectCard key={study.id} study={study} locale={locale} />
+              ))}
+            </div>
           </div>
 
           <p className="reveal mt-8 text-center">

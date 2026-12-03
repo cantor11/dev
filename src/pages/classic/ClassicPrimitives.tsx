@@ -1,6 +1,7 @@
 import { ArrowUpRight, Github } from 'lucide-react';
 import { ExternalLink } from '@/components/ui/ExternalLink';
-import type { CaseStudy, Locale } from '@/data/portfolioData';
+import type { Locale } from '@/data/portfolioData';
+import type { CaseStudy } from '@/data/projectCases';
 import { CLASSIC_COPY, type ClassicSectionId, sectionDomId } from '@/pages/classic/classicCopy';
 
 export const SMALL_BUTTON =
@@ -43,13 +44,12 @@ export function Chips({ items, label }: { items: string[]; label: string }) {
   );
 }
 
-export function ProjectCard({ study, locale, shown }: { study: CaseStudy; locale: Locale; shown?: boolean }) {
+export function ProjectCard({ study, locale }: { study: CaseStudy; locale: Locale }) {
   const t = CLASSIC_COPY[locale];
   return (
     <article
       aria-labelledby={`proj-${study.id}`}
-      data-shown={shown ? 'true' : undefined}
-      className="classic-card reveal flex flex-col p-5 sm:p-6"
+      className="classic-card flex min-w-0 flex-col p-5 sm:p-6"
     >
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-[var(--text-secondary)]">
         <span className="text-[var(--accent-primary)]">{study.kind[locale]}</span>

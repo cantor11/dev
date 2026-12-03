@@ -635,6 +635,18 @@
 }
 
 /* Project domain filter pills */
+.classic-project-list {
+  max-block-size: clamp(17rem, 65svh, 36rem);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--border-control) var(--bg-muted);
+  scroll-padding-block: 1rem;
+  padding: clamp(0.5rem, 1.5vw, 1rem);
+  border: 1px solid var(--border-control);
+  border-radius: 8px;
+  background: var(--bg-muted);
+}
+
 .classic-filter {
   display: inline-flex;
   align-items: center;

@@ -92,8 +92,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'projects',
     question: { es: '¿Qué proyectos ha construido?', en: 'What projects has he built?' },
     answer: {
-      es: 'En datos hay dos casos con código público: AdventureWorks, un ETL incremental entre SQL Server y PostgreSQL, y PredictivePlayer, modelos de churn y engagement para Colombia Games. Puedes probar Nail Studio, el CV bilingüe con exportación PDF y DOCX, los sitios MF Travel y Viajes Viajaja, y el recorrido ambiental 3D SkyShield.',
-      en: 'The two data projects are AdventureWorks, an incremental ETL from SQL Server to PostgreSQL, and PredictivePlayer, churn and engagement models for Colombia Games. Live demos include Nail Studio, the bilingual resume with PDF and DOCX exports, MF Travel, Viajes Viajaja and the SkyShield 3D environmental tour.',
+      es: 'En Proyectos están AI-Triage, PredictivePlayer y el ETL de AdventureWorks. Puedes probar Nailsoft, el CV bilingüe, MF Travel, Viajes Viajaja y el recorrido ambiental 3D SKYSHIELD.',
+      en: 'Projects include AI-Triage, PredictivePlayer and the AdventureWorks ETL. Live demos include Nailsoft, the bilingual resume, MF Travel, Viajes Viajaja and the SKYSHIELD 3D environmental tour.',
     },
     actions: [{ kind: 'station', station: 'proyectos' }, { kind: 'github' }],
   },

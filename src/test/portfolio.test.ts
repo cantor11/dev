@@ -1,3 +1,4 @@
+import { PROJECT_CASES } from '@/data/projectCases';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
@@ -86,8 +87,8 @@ describe('Portfolio spatial configuration & state machine', () => {
   });
 
   it('tells every project as a complete bilingual case study with public links', () => {
-    const cases = NODE_DETAILS['projects-data'].cases ?? [];
-    expect(cases).toHaveLength(7);
+    const cases = PROJECT_CASES;
+    expect(cases).toHaveLength(8);
     expect(cases.filter((study) => study.demoUrl)).toHaveLength(5);
     const ids = new Set<string>();
     for (const study of cases) {
@@ -100,7 +101,7 @@ describe('Portfolio spatial configuration & state machine', () => {
       }
       expect(study.year).toMatch(/^20\d{2}$/);
       expect(study.stack.length).toBeGreaterThan(2);
-      expect(study.repoUrl).toMatch(/^https:\/\/github\.com\/cantor11\/[\w.-]+$/);
+      expect(study.repoUrl).toMatch(/^https:\/\/github\.com\/(cantor11|kevinJ1910)\/[\w.-]+$/);
       if (study.demoUrl) expect(study.demoUrl).toMatch(/^https:\/\//);
     }
   });
@@ -137,7 +138,7 @@ describe('Portfolio spatial configuration & state machine', () => {
     expect(NODE_DETAILS['uplanner-rack'].highlights.es.join(' ')).toContain('Airflow');
     expect(NODE_DETAILS['gss-mobile'].highlights.es.join(' ')).toContain('REST');
 
-    const serializedData = JSON.stringify({ PROFILE, STATIONS, NODE_DETAILS });
+    const serializedData = JSON.stringify({ PROFILE, STATIONS, NODE_DETAILS, PROJECT_CASES });
     expect(serializedData).not.toContain('\u2014');
     // Phone numbers belong in downloadable PDF CV rather than scraped JSON metadata
     expect(serializedData).not.toMatch(/\+57\s*3\d{2}/);

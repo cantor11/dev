@@ -1,6 +1,7 @@
+import { PROJECT_CASES } from '@/data/projectCases';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { NODE_DETAILS, SKILL_GROUPS } from '@/data/portfolioData';
+import { SKILL_GROUPS } from '@/data/portfolioData';
 import { ClassicPage } from '@/pages/classic/ClassicPage';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -26,7 +27,7 @@ describe('Classic portfolio page (no 3D)', () => {
 
   it('shows every project with its result and public code, plus the skills by domain', () => {
     render(<ClassicPage />);
-    const cases = NODE_DETAILS['projects-data'].cases ?? [];
+    const cases = PROJECT_CASES;
     for (const study of cases) {
       const card = screen.getByRole('article', { name: study.title.es });
       expect(within(card).getByText(study.outcome.es)).toBeInTheDocument();
@@ -84,7 +85,7 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(within(log).getByText('Comandos disponibles:')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'proyectos' }));
-    const firstCase = NODE_DETAILS['projects-data'].cases?.[0];
+    const firstCase = PROJECT_CASES[0];
     expect(within(log).getByText(new RegExp(firstCase?.title.es ?? ''))).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: 'rm -rf' } });
@@ -168,11 +169,14 @@ describe('Classic portfolio page (no 3D)', () => {
     const dataBtn = within(group).getByRole('button', { name: /Datos e IA/ });
     fireEvent.click(dataBtn);
     expect(dataBtn).toHaveAttribute('aria-pressed', 'true');
+    const list = screen.getByRole('region', { name: 'Casos de estudio' });
+    expect(list).toHaveAttribute('tabindex', '0');
+    expect(within(list).getByRole('article', { name: /AI-Triage/ })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: /Data mart de ventas/ })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: /Nail Studio/ })).toBeNull();
 
-    fireEvent.click(within(group).getByRole('button', { name: /Desarrollo web/ }));
-    for (const study of NODE_DETAILS['projects-data'].cases ?? []) {
+    fireEvent.click(within(group).getByRole('button', { name: /Software/ }));
+    for (const study of PROJECT_CASES) {
       if (!study.demoUrl) continue;
       const card = screen.getByRole('article', { name: study.title.es });
       expect(within(card).getByRole('link', { name: /Demo/ })).toHaveAttribute('href', study.demoUrl);

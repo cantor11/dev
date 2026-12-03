@@ -108,6 +108,12 @@ test.describe('Classic view', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page, '.classic');
+    const cases = page.getByRole('region', { name: 'Casos de estudio' });
+    await expect.poll(() => cases.evaluate((list) => list.scrollHeight - list.clientHeight)).toBeGreaterThan(0);
+    await cases.press('PageDown');
+    await expect.poll(() => cases.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: /Datos e IA/ }).click();
+    await expect.poll(() => cases.evaluate((list) => list.scrollTop)).toBe(0);
 
     await page.getByRole('button', { name: /volver a la portada/ }).click();
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
@@ -199,10 +205,26 @@ test.describe('3D view', () => {
       expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 1);
       expect(sizes.wide).toBeLessThanOrEqual(0);
 
-      // Contact modal: Email (+ copy button) and LinkedIn links stay vertically centered on their rows
+      // The projects tab shows one case at a time and keeps focus on the pager.
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
       await page.setViewportSize({ width: 1280, height: 800 });
+      await page.keyboard.press('4');
+      await page.getByRole('button', { name: 'Proyectos seleccionados', exact: true }).click();
+      const cases = dialog.getByRole('region', { name: 'Casos de estudio' });
+      await expect(cases.getByRole('article')).toHaveCount(1);
+      await expect(cases.getByRole('heading', { name: /AI-Triage/ })).toBeVisible();
+      const next = cases.getByRole('button', { name: 'Siguiente' });
+      await next.press('Enter');
+      await expect(next).toBeFocused();
+      await expect(cases.getByRole('status')).toContainText('Caso 2 de 8');
+      await expect(cases.getByRole('heading', { name: /PredictivePlayer/ })).toBeVisible();
+      await cases.getByRole('button', { name: 'Anterior' }).click();
+      await expect(cases.getByRole('status')).toContainText('Caso 1 de 8');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+
+      // Contact links stay vertically centered on their rows.
       await page.keyboard.press('5');
       const contactBtn = page.getByRole('button', { name: 'Canales y correo' });
       await expect(contactBtn).toBeVisible({ timeout: 10_000 });

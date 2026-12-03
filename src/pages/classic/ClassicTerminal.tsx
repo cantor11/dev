@@ -1,3 +1,4 @@
+import { PROJECT_CASES } from '@/data/projectCases';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { type Locale, NODE_DETAILS, PROFILE, SKILL_GROUPS } from '@/data/portfolioData';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
@@ -155,7 +156,7 @@ export function ClassicTerminal({ locale, canTry3d }: ClassicTerminalProps) {
         ];
       case 'projects':
         return [
-          ...(NODE_DETAILS['projects-data'].cases ?? []).map((study) => `${study.year}  ${study.title[locale]}`),
+          ...PROJECT_CASES.map((study) => `${study.year}  ${study.title[locale]}`),
           t.goTo(locale === 'es' ? 'Proyectos' : 'Projects'),
         ];
       case 'stack':

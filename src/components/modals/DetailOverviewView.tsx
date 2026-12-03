@@ -1,4 +1,6 @@
-import { Download, ExternalLink as ExternalLinkIcon, FlaskConical, Gamepad2, Mail, MessageSquare } from 'lucide-react';
+import { type CaseStudy, PROJECT_CASES } from '@/data/projectCases';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, ExternalLink as ExternalLinkIcon, FlaskConical, Gamepad2, Mail, MessageSquare } from 'lucide-react';
 import { CaseStudyCard } from '@/components/cases/CaseStudyCard';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { ExternalLink } from '@/components/ui/ExternalLink';
@@ -20,16 +22,63 @@ const ACTION_ICONS: Record<ActionKind, typeof Mail> = {
   'compose-email': Mail,
 };
 
+function ProjectCasePager({ studies, locale }: { studies: CaseStudy[]; locale: Locale }) {
+  const [page, setPage] = useState(0);
+  const study = studies[page];
+  const isSpanish = locale === 'es';
+  const buttonClass = 'studio-control inline-flex min-h-11 items-center gap-1 rounded-[6px] px-2.5 text-xs font-medium aria-disabled:cursor-default aria-disabled:opacity-55';
+
+  return (
+    <section aria-label={isSpanish ? 'Casos de estudio' : 'Case studies'} className="min-w-0 space-y-3 p-5 sm:p-6">
+      <div
+        role="group"
+        aria-label={isSpanish ? 'Navegar entre proyectos' : 'Browse projects'}
+        className="flex flex-wrap items-center justify-between gap-2"
+      >
+        <button
+          type="button"
+          aria-disabled={page === 0}
+          onClick={() => setPage((current) => Math.max(0, current - 1))}
+          className={buttonClass}
+        >
+          <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+          {isSpanish ? 'Anterior' : 'Previous'}
+        </button>
+        <output className="font-mono text-xs text-[var(--text-secondary)]">
+          {isSpanish ? `Caso ${page + 1} de ${studies.length}` : `Case ${page + 1} of ${studies.length}`}
+          <span className="sr-only"> · {study.title[locale]}</span>
+        </output>
+        <button
+          type="button"
+          aria-disabled={page === studies.length - 1}
+          onClick={() => setPage((current) => Math.min(studies.length - 1, current + 1))}
+          className={buttonClass}
+        >
+          {isSpanish ? 'Siguiente' : 'Next'}
+          <ChevronRight className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      <CaseStudyCard key={study.id} study={study} locale={locale} />
+    </section>
+  );
+}
+
 export function DetailOverviewView({ detail, locale, onAction }: DetailOverviewViewProps) {
   const defaultHighlightsHeading = locale === 'es' ? 'Aportes y responsabilidades' : 'Work & responsibilities';
   const highlightsHeading = detail.highlightsTitle?.[locale] ?? defaultHighlightsHeading;
+  const studies = detail.id === 'projects-data' ? PROJECT_CASES : undefined;
 
   return (
     <div
       key={`${detail.id}-overview-view`}
-      className="studio-content-swap grid grid-cols-1 overflow-y-auto overscroll-contain md:grid-cols-[1.02fr_1.42fr]"
+      className={`studio-content-swap grid grid-cols-1 overflow-y-auto overscroll-contain ${
+        studies ? 'md:grid-cols-[1.42fr_1.02fr]' : 'md:grid-cols-[1.02fr_1.42fr]'
+      }`}
     >
-      <div className="space-y-5 border-b border-[var(--border-subtle)] p-5 sm:p-6 md:border-r md:border-b-0">
+      {studies && <ProjectCasePager key={detail.id} studies={studies} locale={locale} />}
+      <div className={`space-y-5 border-[var(--border-subtle)] p-5 sm:p-6 ${
+        studies ? 'border-t md:border-t-0 md:border-l' : 'border-b md:border-r md:border-b-0'
+      }`}>
         <p className="max-w-[58ch] text-sm leading-relaxed text-[var(--text-primary)]">{detail.summary[locale]}</p>
 
         <dl className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
@@ -114,60 +163,49 @@ export function DetailOverviewView({ detail, locale, onAction }: DetailOverviewV
         </div>
       </div>
 
-      <div className="space-y-6 p-5 sm:p-6">
-        {detail.highlights[locale].length > 0 && (
-          <div>
-            <h3 className="text-xs font-semibold text-[var(--text-secondary)]">{highlightsHeading}</h3>
-            <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[var(--text-primary)]">
-              {detail.highlights[locale].map((item, idx) => (
-                <li key={item} className="flex items-start gap-3">
-                  <span aria-hidden="true" className="mt-0.5 shrink-0 font-mono text-xs text-[var(--accent-primary)]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+      {!studies && (
+        <div className="space-y-6 p-5 sm:p-6">
+          {detail.highlights[locale].length > 0 && (
+            <div>
+              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">{highlightsHeading}</h3>
+              <ul className="mt-3 space-y-2.5 text-sm leading-relaxed text-[var(--text-primary)]">
+                {detail.highlights[locale].map((item, idx) => (
+                  <li key={item} className="flex items-start gap-3">
+                    <span aria-hidden="true" className="mt-0.5 shrink-0 font-mono text-xs text-[var(--accent-primary)]">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
 
-            {detail.highlightsFooterNote && (
-              <p className="mt-4 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-                {detail.highlightsFooterNote[locale]}
-              </p>
-            )}
-          </div>
-        )}
-
-        {detail.cases && detail.cases.length > 0 && (
-          <section aria-labelledby="detail-cases-heading">
-            <h3 id="detail-cases-heading" className="text-xs font-semibold text-[var(--text-secondary)]">
-              {highlightsHeading}
-            </h3>
-            <ol className="mt-3 space-y-3">
-              {detail.cases.map((study, idx) => (
-                <CaseStudyCard key={study.id} study={study} index={idx} locale={locale} />
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {detail.id !== 'contact-terminal' && (
-          <div>
-            <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-              {locale === 'es' ? 'Tecnologías aplicadas' : 'Technologies used'}
-            </h3>
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              {detail.stack.map((tech) => (
-                <span
-                  key={stackLabel(tech, 'en')}
-                  className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)]"
-                >
-                  {stackLabel(tech, locale)}
-                </span>
-              ))}
+              {detail.highlightsFooterNote && (
+                <p className="mt-4 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {detail.highlightsFooterNote[locale]}
+                </p>
+              )}
             </div>
-          </div>
-        )}
-      </div>
+          )}
+
+          {detail.id !== 'contact-terminal' && (
+            <div>
+              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
+                {locale === 'es' ? 'Tecnologías aplicadas' : 'Technologies used'}
+              </h3>
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {detail.stack.map((tech) => (
+                  <span
+                    key={stackLabel(tech, 'en')}
+                    className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)]"
+                  >
+                    {stackLabel(tech, locale)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

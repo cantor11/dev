@@ -59,21 +59,6 @@ export interface DetailFact {
   copyable?: boolean;
 }
 
-/** A project told as a short case study: context, role, what was built and the result. */
-export interface CaseStudy {
-  id: string;
-  title: LocalizedText;
-  kind: LocalizedText;
-  year: string;
-  context: LocalizedText;
-  role: LocalizedText;
-  approach: LocalizedText;
-  outcome: LocalizedText;
-  stack: string[];
-  repoUrl: string;
-  demoUrl?: string;
-}
-
 export interface NodeDetail {
   id: InteractiveNodeId;
   stationId: StationId;
@@ -89,8 +74,6 @@ export interface NodeDetail {
   stack: StackItem[];
   sceneContext: LocalizedText;
   facts: DetailFact[];
-  /** Case studies listed in the card (projects station). */
-  cases?: CaseStudy[];
   focusCameraPosition: [number, number, number];
   focusCameraTarget: [number, number, number];
   links?: NodeLink[];
@@ -190,6 +173,7 @@ export const PROFILE = {
   },
   githubUrl: 'https://github.com/cantor11',
   repoUrl: 'https://github.com/cantor11/dev',
+  portfolioUrl: 'https://cantor11.github.io/dev/',
   linkedinUrl: 'https://www.linkedin.com/in/jr-cantor/',
   cvUrls: {
     es: 'https://drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2/view?usp=sharing',
@@ -538,8 +522,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     period: { es: 'Sprints 1 a 4 · 2026', en: 'Sprints 1 to 4 · 2026' },
     summary: {
-      es: 'Aplicación 3D interactiva ejecutada sobre WebGL2 con gestión cromática ACESFilmic, cámara orbital restringida, transiciones GSAP, raycasting por capas y optimización de geometría y texturas en build.',
-      en: 'Interactive 3D application running on WebGL2 with ACESFilmic tone mapping, constrained orbital camera, GSAP waypoint flights, layer-filtered raycasting, and automated build-time asset compression.',
+      es: 'Portafolio interactivo en React, TypeScript estricto y React Three Fiber, con una versión HTML equivalente sin WebGL.',
+      en: 'Interactive portfolio built with React, strict TypeScript and React Three Fiber, with an equivalent HTML version that runs without WebGL.',
     },
     highlights: {
       es: [
@@ -547,7 +531,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Raycasting aislado en la capa interactiva (Layer 1) para minimizar intersecciones por cuadro.',
         'Shaders GLSL propios (.vert y .frag), cubemap de estudio de 6 caras y texturas PBR de piedra y metal.',
         'Compresión automatizada con @gltf-transform (malla DRACO y texturas WebP) más perfiles de calidad gráfica.',
-        'Topología achaflanada low-poly, desplegado UV2 propio y oclusión ambiental horneada por modelo en el pipeline de build.',
+        'Cada cambio pasa por ESLint, pruebas unitarias con umbral de cobertura, Playwright con axe y un presupuesto de tamaño.',
         'Extensión GLSL de los materiales PBR: revelado de construcción, escaneo al pasar el cursor y LEDs con ritmo propio.',
         'Laboratorio WebGPU con los shaders portados a TSL, con respaldo automático a WebGL2.',
         'Física con Rapier cargada bajo demanda, un juego propio en canvas sobre el monitor y un asistente con respuestas predefinidas.',
@@ -557,7 +541,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         'Layer-isolated raycasting (Layer 1) to keep per-frame intersections to a minimum.',
         'Custom GLSL shaders (.vert and .frag), 6-face studio cubemap, and stone/metal PBR textures.',
         'Automated @gltf-transform optimization applying DRACO mesh compression, WebP textures, and GPU quality tiers.',
-        'Chamfered low-poly topology, custom UV2 unwrapping and per-model baked ambient occlusion in the build pipeline.',
+        'CI runs ESLint, unit tests with coverage thresholds, Playwright with axe, and bundle-size checks.',
         'GLSL extension of the PBR materials: construction reveal, hover scan band and LEDs with their own rhythm.',
         'WebGPU lab with the shaders ported to TSL and an automatic WebGL2 fallback.',
         'Rapier physics loaded on demand, an original canvas game on the monitor and an assistant with predefined answers.',
@@ -597,13 +581,18 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         href: '#proyectos',
         action: 'open-tsl-lab',
       },
+      {
+        label: { es: 'Ver en GitHub Pages', en: 'View on GitHub Pages' },
+        href: PROFILE.portfolioUrl,
+        external: true,
+      },
     ],
   },
   'projects-data': {
     id: 'projects-data',
     stationId: 'proyectos',
     category: { es: 'Casos de estudio', en: 'Case studies' },
-    actionLabel: { es: 'Proyectos seleccionados (7)', en: 'Selected projects (7)' },
+    actionLabel: { es: 'Proyectos seleccionados', en: 'Selected projects' },
     title: {
       es: 'Proyectos de datos, IA y software',
       en: 'Data, AI and software projects',
@@ -614,8 +603,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     period: { es: '2024 a 2026', en: '2024 to 2026' },
     summary: {
-      es: 'Dos casos de datos e IA y cinco demos web: gestión de salones, un CV bilingüe, dos sitios de viajes y una experiencia educativa en 3D.',
-      en: 'Two data and AI case studies and five web demos: salon management, a bilingual resume, two travel sites and a 3D learning experience.',
+      es: 'Casos de IA, ingeniería de datos y desarrollo web, con código público y enlaces a los sitios disponibles.',
+      en: 'AI, data engineering and web development case studies with public source code and links to live sites.',
     },
     highlightsTitle: { es: 'Casos de estudio', en: 'Case studies' },
     highlights: { es: [], en: [] },
@@ -636,190 +625,6 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       {
         label: { es: 'Código', en: 'Code' },
         value: { es: 'Público en GitHub', en: 'Public on GitHub' },
-      },
-    ],
-    cases: [
-      {
-        id: 'adventure-works-etl',
-        title: {
-          es: 'Data mart de ventas con ETL incremental',
-          en: 'Sales data mart with incremental ETL',
-        },
-        kind: { es: 'Ingeniería de datos', en: 'Data engineering' },
-        year: '2025',
-        context: {
-          es: 'La base transaccional AdventureWorks, en SQL Server, no está pensada para analizar ventas.',
-          en: 'The AdventureWorks transactional database, on SQL Server, is not built for sales analysis.',
-        },
-        role: {
-          es: 'Diseñé el modelo dimensional y desarrollé el pipeline en Python.',
-          en: 'I designed the dimensional model and built the pipeline in Python.',
-        },
-        approach: {
-          es: 'Extracción desde SQL Server, limpieza de nulos y tipos, carga con COPY a tablas de staging en PostgreSQL, UPSERT de dimensiones y carga de hechos con su granularidad final.',
-          en: 'Extraction from SQL Server, null and type cleanup, COPY into PostgreSQL staging tables, dimension UPSERTs and fact loads at their final grain.',
-        },
-        outcome: {
-          es: 'Cargas incrementales controladas por la marca de tiempo de la última ejecución, con cada corrida registrada en un log.',
-          en: 'Incremental loads driven by the last run timestamp, with every run recorded in a log.',
-        },
-        stack: ['Python', 'SQL Server', 'PostgreSQL', 'pyodbc', 'psycopg2', 'SQL'],
-        repoUrl: 'https://github.com/cantor11/adventure_works_etl_datamart',
-      },
-      {
-        id: 'predictive-player',
-        title: {
-          es: 'PredictivePlayer: churn y engagement de jugadores',
-          en: 'PredictivePlayer: player churn and engagement',
-        },
-        kind: { es: 'Inteligencia artificial · Samsung Innovation Campus', en: 'Artificial intelligence · Samsung Innovation Campus' },
-        year: '2026',
-        context: {
-          es: 'Colombia Games SAS necesitaba anticipar qué jugadores abandonan su plataforma y cuáles tienen perfil de compra.',
-          en: 'Colombia Games SAS needed to anticipate which players leave its platform and which ones are likely to buy.',
-        },
-        role: {
-          es: 'Lideré un equipo de cinco personas en el proyecto final del curso de IA.',
-          en: 'I led a five-person team in the AI course capstone.',
-        },
-        approach: {
-          es: 'Análisis exploratorio, clasificación de engagement con una red neuronal en Keras, churn con XGBoost y SMOTE, segmentación con K-Means, y modelos servidos por una API en FastAPI con un tablero en Streamlit.',
-          en: 'Exploratory analysis, engagement classification with a Keras neural network, churn with XGBoost and SMOTE, K-Means segmentation, and models served through a FastAPI API with a Streamlit dashboard.',
-        },
-        outcome: {
-          es: 'Prototipo validado en un entorno relevante (TRL 6), con ROC-AUC de 0,95 en churn y pruebas automatizadas de la API, los modelos y la interfaz.',
-          en: 'Prototype validated in a relevant environment (TRL 6), with a 0.95 ROC-AUC on churn and automated tests for the API, models and interface.',
-        },
-        stack: ['Python', 'Keras', 'XGBoost', 'K-Means', 'FastAPI', 'Streamlit'],
-        repoUrl: 'https://github.com/cantor11/colombiaGames-SIC-project',
-      },
-      {
-        id: 'nail-studio',
-        title: {
-          es: 'Nail Studio: gestión para salones de uñas',
-          en: 'Nail Studio: management app for nail salons',
-        },
-        kind: { es: 'Gestión de salones · PWA', en: 'Salon management · PWA' },
-        year: '2026',
-        context: {
-          es: 'Salones y manicuristas independientes llevan clientes, citas, insumos y finanzas en herramientas separadas.',
-          en: 'Nail salons and independent technicians keep clients, bookings, supplies and finances in separate tools.',
-        },
-        role: {
-          es: 'Diseñé y desarrollé la aplicación.',
-          en: 'I designed and built the app.',
-        },
-        approach: {
-          es: 'PWA en React y TypeScript con calendario de citas, historial de clientes, catálogo de servicios, inventario y reportes financieros con gráficos.',
-          en: 'React and TypeScript PWA with a booking calendar, client history, service catalog, inventory and financial reports with charts.',
-        },
-        outcome: {
-          es: 'Aplicación responsiva con modo claro y oscuro, publicada en Vercel.',
-          en: 'Responsive app with light and dark modes, live on Vercel.',
-        },
-        stack: ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'Recharts', 'Framer Motion'],
-        repoUrl: 'https://github.com/cantor11/nailsoft',
-        demoUrl: 'https://nailsoft.vercel.app',
-      },
-      {
-        id: 'resume-ats',
-        title: { es: 'CV bilingüe con exportación ATS', en: 'Bilingual resume with ATS exports' },
-        kind: { es: 'Aplicación web', en: 'Web application' },
-        year: '2026',
-        context: {
-          es: 'Una misma hoja de vida debe poder leerse en español e inglés y conservar el orden de lectura al exportarla.',
-          en: 'The same resume needs to read well in Spanish and English and retain its reading order when exported.',
-        },
-        role: {
-          es: 'Desarrollé la aplicación para publicar mi hoja de vida.',
-          en: 'I built the application to publish my resume.',
-        },
-        approach: {
-          es: 'El navegador imprime un PDF con texto seleccionable. La biblioteca docx genera el documento de Word en una columna.',
-          en: 'The browser prints a PDF with selectable text. The docx library generates a single-column Word document.',
-        },
-        outcome: {
-          es: 'El lector elige idioma y formato. Las pruebas comprueban el texto del PDF y el orden de las secciones en el DOCX.',
-          en: 'Readers choose a language and format. Tests check PDF text and the section order in the DOCX file.',
-        },
-        stack: ['TypeScript', 'docx', 'Playwright'],
-        repoUrl: 'https://github.com/cantor11/resume-ats',
-        demoUrl: PROFILE.atsResumeUrl,
-      },
-      {
-        id: 'mf_travel_landing_page',
-        title: { es: 'MF Travel: servicios de la agencia', en: 'MF Travel: agency services' },
-        kind: { es: 'Desarrollo web para turismo', en: 'Travel website' },
-        year: '2025',
-        context: {
-          es: 'MF Travel necesitaba presentar sus servicios y dar a los viajeros una vía de contacto.',
-          en: 'MF Travel needed a place to introduce its services and give travelers a way to get in touch.',
-        },
-        role: {
-          es: 'Diseñé e implementé el sitio para la agencia.',
-          en: 'I designed and implemented the site for the agency.',
-        },
-        approach: {
-          es: 'Organicé las categorías de viaje, los testimonios y el contacto en una página adaptable a móvil y escritorio.',
-          en: 'I organized travel categories, testimonials and contact information on a responsive page.',
-        },
-        outcome: {
-          es: 'Los viajeros pueden consultar los servicios y encontrar cómo contactar con MF Travel desde la misma página.',
-          en: 'Travelers can browse services and find how to contact MF Travel on the same page.',
-        },
-        stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
-        repoUrl: 'https://github.com/cantor11/mf_travel_landing_page',
-        demoUrl: 'https://mf-travel-landing-page.vercel.app',
-      },
-      {
-        id: 'viajes_viajaja_landing_page',
-        title: { es: 'Viajes Viajaja: viajes y trámites', en: 'Viajes Viajaja: trips and travel paperwork' },
-        kind: { es: 'Desarrollo web para turismo', en: 'Travel website' },
-        year: '2025',
-        context: {
-          es: 'La agencia ofrece viajes y asesoría en trámites especiales y necesitaba explicar ambos servicios.',
-          en: 'The agency offers trips and help with travel paperwork and needed to explain both services.',
-        },
-        role: {
-          es: 'Diseñé y desarrollé la página para Viajes Viajaja.',
-          en: 'I designed and built the page for Viajes Viajaja.',
-        },
-        approach: {
-          es: 'Dediqué una sección a los trámites especiales junto al catálogo de viajes y los canales de contacto.',
-          en: 'I gave travel paperwork its own section alongside trip categories and contact details.',
-        },
-        outcome: {
-          es: 'Quien prepara un viaje puede consultar las opciones y pedir información a la agencia desde el móvil.',
-          en: 'Travelers can review their options and find how to reach the agency on their phones.',
-        },
-        stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
-        repoUrl: 'https://github.com/cantor11/viajes_viajaja_landing_page',
-        demoUrl: 'https://viajes-viajaja.vercel.app',
-      },
-      {
-        id: 'skyshield-project',
-        title: { es: 'SkyShield: la atmósfera en 3D', en: 'SkyShield: exploring the atmosphere in 3D' },
-        kind: { es: 'Educación ambiental en 3D', en: '3D environmental education' },
-        year: '2024',
-        context: {
-          es: '¿Cómo explicar el esmog, el efecto invernadero y el deterioro de la capa de ozono mediante escenas interactivas?',
-          en: 'How can interactive scenes explain smog, the greenhouse effect and ozone depletion?',
-        },
-        role: {
-          es: 'Participé en el equipo de tres autores del proyecto.',
-          en: 'I worked on the project as part of a three-person team.',
-        },
-        approach: {
-          es: 'El equipo combinó escenas en React Three Fiber con preguntas sobre los fenómenos y retroalimentación inmediata.',
-          en: 'The team paired React Three Fiber scenes with questions about each phenomenon and immediate feedback.',
-        },
-        outcome: {
-          es: 'El recorrido permite explorar causas y soluciones y poner a prueba lo aprendido en un cuestionario 3D.',
-          en: 'Visitors explore causes and solutions and check what they learned in a 3D quiz.',
-        },
-        stack: ['React Three Fiber', 'Three.js', 'Firebase'],
-        repoUrl: 'https://github.com/cantor11/skyshield-project',
-        demoUrl: 'https://skyshield-project-jec11.vercel.app',
       },
     ],
     focusCameraPosition: [10.5, 2.55, -8.8],
