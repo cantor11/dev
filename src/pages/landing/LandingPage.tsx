@@ -319,11 +319,6 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                   GitHub
                 </ExternalLink>
               </li>
-              <li className="inline-flex items-center">
-                <ExternalLink href={PROFILE.atsResumeUrl} locale={locale} className="landing-text-link inline-flex items-center">
-                  {locale === 'es' ? 'Hoja de vida ATS' : 'ATS Resume'}
-                </ExternalLink>
-              </li>
             </ul>
 
             {/* Signal rule: a copper line draws across, then settles into the divider */}

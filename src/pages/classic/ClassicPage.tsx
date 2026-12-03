@@ -647,13 +647,6 @@ export function ClassicPage() {
                   <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
                   {t.resume} (PDF)
                 </button>
-                <ExternalLink
-                  href={PROFILE.atsResumeUrl}
-                  locale={locale}
-                  className="landing-text-link inline-flex items-center text-xs font-medium text-[var(--text-primary)]"
-                >
-                  {t.atsResume}
-                </ExternalLink>
               </div>
             </div>
 

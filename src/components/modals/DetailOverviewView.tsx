@@ -2,7 +2,7 @@ import { Download, ExternalLink as ExternalLinkIcon, FlaskConical, Gamepad2, Mai
 import { CaseStudyCard } from '@/components/cases/CaseStudyCard';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { ExternalLink } from '@/components/ui/ExternalLink';
-import { type Locale, type NodeDetail, type NodeLink, PROFILE, stackLabel } from '@/data/portfolioData';
+import { type Locale, type NodeDetail, type NodeLink, stackLabel } from '@/data/portfolioData';
 
 type ActionKind = NonNullable<NodeLink['action']>;
 
@@ -104,20 +104,6 @@ export function DetailOverviewView({ detail, locale, onAction }: DetailOverviewV
               );
             })}
           </div>
-        )}
-
-        {detail.links?.some((l) => l.action === 'open-resume') && (
-          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-            {locale === 'es' ? '¿Buscas versión ATS? ' : 'Need an ATS version? '}
-            <ExternalLink
-              href={PROFILE.atsResumeUrl}
-              locale={locale}
-              className="landing-text-link inline-flex items-center gap-1 font-medium text-[var(--text-primary)]"
-            >
-              <span>{locale === 'es' ? 'Ver hoja de vida ATS' : 'View ATS resume'}</span>
-              <ExternalLinkIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-            </ExternalLink>
-          </p>
         )}
 
         <div className="border-t border-[var(--border-subtle)] pt-3">

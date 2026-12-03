@@ -3,7 +3,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 const CONTROL =
-  'icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] px-2.5 py-1.5 text-xs font-medium';
+  'icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] h-9 px-2.5 text-xs font-medium';
 
 /** Light/dark switch shared by the cover and the classic view. */
 export function ThemeToggle() {
