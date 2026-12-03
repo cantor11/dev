@@ -29,8 +29,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'current-role',
     question: { es: '¿En qué está ahora?', en: 'What is he doing now?' },
     answer: {
-      es: 'Es estudiante de noveno semestre aprobado de Ingeniería de Sistemas en la Universidad del Valle y practicante de Investigación y Desarrollo en Uplanner (mayo a noviembre de 2026). Se enfoca en desarrollo de software, ingeniería de datos e integración de agentes de IA.',
-      en: 'He is a ninth-semester Systems Engineering student at Universidad del Valle and a Research & Development intern at Uplanner (May to November 2026). He focuses on software development, data engineering, and AI agent integration.',
+      es: 'Es estudiante de último semestre de Ingeniería de Sistemas en la Universidad del Valle y practicante de Investigación y Desarrollo en Uplanner (mayo a noviembre de 2026). Se enfoca en desarrollo de software, ingeniería de datos e integración de agentes de IA.',
+      en: 'He is a final-semester Systems Engineering student at Universidad del Valle and a Research & Development intern at Uplanner (May to November 2026). He focuses on software development, data engineering, and AI agent integration.',
     },
     actions: [{ kind: 'compose' }, { kind: 'cv' }],
   },
@@ -65,8 +65,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'education',
     question: { es: '¿Qué estudia?', en: 'What is he studying?' },
     answer: {
-      es: 'Ingeniería de Sistemas en la Universidad del Valle, en Cali, con noveno semestre aprobado (2026).',
-      en: 'Systems Engineering at Universidad del Valle in Cali, with the ninth semester completed (2026).',
+      es: 'Ingeniería de Sistemas en la Universidad del Valle, en Cali, con el último semestre en proceso (2026).',
+      en: 'Systems Engineering at Universidad del Valle in Cali, final semester in progress (2026).',
     },
     actions: [{ kind: 'cv' }],
   },
@@ -92,8 +92,8 @@ export const ASSISTANT_ENTRIES: AssistantEntry[] = [
     id: 'projects',
     question: { es: '¿Qué proyectos ha construido?', en: 'What projects has he built?' },
     answer: {
-      es: 'Además de este portafolio, cinco proyectos con código público: un ETL incremental de SQL Server a un data mart en PostgreSQL, PredictivePlayer (modelos de churn y engagement servidos con FastAPI para Colombia Games, como líder del equipo), Nail Studio (una PWA de gestión en React), un control por voz para Google TV con Alexa y MQTT, y un modelo de optimización en MiniZinc.',
-      en: 'Besides this portfolio, five projects with public code: an incremental ETL from SQL Server into a PostgreSQL data mart, PredictivePlayer (churn and engagement models served with FastAPI for Colombia Games, as team lead), Nail Studio (a React management PWA), a Google TV voice remote with Alexa and MQTT, and a MiniZinc optimization model.',
+      es: 'En datos hay dos casos con código público: AdventureWorks, un ETL incremental entre SQL Server y PostgreSQL, y PredictivePlayer, modelos de churn y engagement para Colombia Games. Puedes probar Nail Studio, el CV bilingüe con exportación PDF y DOCX, los sitios MF Travel y Viajes Viajaja, y el recorrido ambiental 3D SkyShield.',
+      en: 'The two data projects are AdventureWorks, an incremental ETL from SQL Server to PostgreSQL, and PredictivePlayer, churn and engagement models for Colombia Games. Live demos include Nail Studio, the bilingual resume with PDF and DOCX exports, MF Travel, Viajes Viajaja and the SkyShield 3D environmental tour.',
     },
     actions: [{ kind: 'station', station: 'proyectos' }, { kind: 'github' }],
   },

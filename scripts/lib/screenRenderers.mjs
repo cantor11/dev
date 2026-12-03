@@ -148,7 +148,7 @@ function renderContactCvSvg() {
     <line x1="58" y1="444" x2="582" y2="444" stroke="#D5CEBF" stroke-width="2"/>
 
     <text x="58" y="492" fill="#B84A14" font-family="monospace" font-size="14" font-weight="600">FORMACIÓN Y COMPETENCIAS</text>
-    <text x="58" y="528" fill="#161513" font-family="sans-serif" font-size="18">Universidad del Valle (9.º semestre aprobado)</text>
+    <text x="58" y="528" fill="#161513" font-family="sans-serif" font-size="18">Universidad del Valle (último semestre en proceso)</text>
     <text x="58" y="560" fill="#57524A" font-family="sans-serif" font-size="17">Python · TypeScript · React · Three.js · Docker · AWS · GCP</text>
     <text x="58" y="594" fill="#57524A" font-family="sans-serif" font-size="17">10 formaciones y certificaciones (2021 a 2026)</text>
     <line x1="58" y1="636" x2="582" y2="636" stroke="#D5CEBF" stroke-width="2"/>

@@ -87,7 +87,8 @@ describe('Portfolio spatial configuration & state machine', () => {
 
   it('tells every project as a complete bilingual case study with public links', () => {
     const cases = NODE_DETAILS['projects-data'].cases ?? [];
-    expect(cases.length).toBeGreaterThanOrEqual(3);
+    expect(cases).toHaveLength(7);
+    expect(cases.filter((study) => study.demoUrl)).toHaveLength(5);
     const ids = new Set<string>();
     for (const study of cases) {
       expect(ids.has(study.id)).toBe(false);

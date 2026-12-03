@@ -149,8 +149,8 @@ export const STATIONS: StationConfig[] = [
     label: { es: 'Proyectos', en: 'Projects' },
     shortLabel: { es: 'Proyectos', en: 'Projects' },
     subtitle: {
-      es: 'Este portafolio Web 3D y cinco casos de datos, IA y software.',
-      en: 'This Web 3D portfolio and five data, AI and software case studies.',
+      es: 'Este portafolio Web 3D y siete casos de datos, IA y software.',
+      en: 'This Web 3D portfolio and seven data, AI and software case studies.',
     },
     position: [10.5, 0, -14.5],
     cameraPosition: [10.5, 2.95, -6.8],
@@ -197,8 +197,8 @@ export const PROFILE = {
   },
   atsResumeUrl: 'https://resume-ats-jcantor.vercel.app/',
   summary: {
-    es: 'Estudiante de noveno semestre de Ingeniería de Sistemas en la Universidad del Valle, enfocado en el desarrollo de software, la ingeniería de datos y la integración de agentes de IA. Experiencia en soluciones full-stack, optimización de pipelines de datos y automatización de procesos bajo metodologías ágiles y estándares de calidad.',
-    en: 'Ninth-semester Systems Engineering student at Universidad del Valle focused on software development, data engineering, and AI agent integration. Experienced in full-stack solutions, data pipeline optimization, and process automation under agile methodologies and quality standards.',
+    es: 'Estudiante de último semestre de Ingeniería de Sistemas en la Universidad del Valle, enfocado en el desarrollo de software, la ingeniería de datos y la integración de agentes de IA. Experiencia en soluciones full-stack, optimización de pipelines de datos y automatización de procesos bajo metodologías ágiles y estándares de calidad.',
+    en: 'Final-semester Systems Engineering student at Universidad del Valle focused on software development, data engineering, and AI agent integration. Experienced in full-stack solutions, data pipeline optimization, and process automation under agile methodologies and quality standards.',
   },
 };
 
@@ -220,8 +220,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       en: 'Junior Orlando Cantor Arévalo',
     },
     organization: {
-      es: 'Universidad del Valle (noveno semestre aprobado)',
-      en: 'Universidad del Valle (9th semester completed)',
+      es: 'Universidad del Valle (último semestre en proceso)',
+      en: 'Universidad del Valle (Final semester in progress)',
     },
     period: { es: 'Cali, Colombia', en: 'Cali, Colombia' },
     summary: PROFILE.summary,
@@ -248,7 +248,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     facts: [
       {
         label: { es: 'Nivel académico', en: 'Academic status' },
-        value: { es: 'Noveno semestre aprobado', en: '9th semester completed' },
+        value: { es: 'Último semestre en proceso', en: 'Final semester in progress' },
       },
       {
         label: { es: 'Idiomas', en: 'Languages' },
@@ -477,7 +477,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     highlights: {
       es: [
-        '2026 · Ingeniería de Sistemas (Noveno semestre aprobado) en Universidad del Valle.',
+        '2026 · Ingeniería de Sistemas (Último semestre en proceso) en Universidad del Valle.',
         '2026 · Inteligencia Artificial - Samsung Innovation Campus en Universidad del Rosario.',
         '2026 · Bootcamp en Análisis de Datos en MinTIC (TalentoTech).',
         '2026 · Track Qversity: 20+ Cursos en DataCamp.',
@@ -489,7 +489,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         '2021 · Fundamentos de Programación en Universidad Tecnológica de Pereira.',
       ],
       en: [
-        '2026 · Systems Engineering (9th semester completed) at Universidad del Valle.',
+        '2026 · Systems Engineering (Final semester in progress) at Universidad del Valle.',
         '2026 · Artificial Intelligence - Samsung Innovation Campus at Universidad del Rosario.',
         '2026 · Data Analytics Bootcamp at MinTIC (TalentoTech).',
         '2026 · Track Qversity: 20+ Courses on DataCamp.',
@@ -603,7 +603,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     id: 'projects-data',
     stationId: 'proyectos',
     category: { es: 'Casos de estudio', en: 'Case studies' },
-    actionLabel: { es: 'Proyectos seleccionados (5)', en: 'Selected projects (5)' },
+    actionLabel: { es: 'Proyectos seleccionados (7)', en: 'Selected projects (7)' },
     title: {
       es: 'Proyectos de datos, IA y software',
       en: 'Data, AI and software projects',
@@ -612,14 +612,14 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       es: 'Repositorios públicos en GitHub',
       en: 'Public repositories on GitHub',
     },
-    period: { es: '2025 a 2026', en: '2025 to 2026' },
+    period: { es: '2024 a 2026', en: '2024 to 2026' },
     summary: {
-      es: 'Cinco proyectos con código abierto: un ETL hacia un data mart, una plataforma de IA para una empresa real, un producto full-stack, un sistema IoT por voz y un modelo de optimización. Cada uno cuenta el problema, mi rol, lo que construí y el resultado.',
-      en: 'Five open-source projects: an ETL into a data mart, an AI platform for a real company, a full-stack product, a voice IoT system and an optimization model. Each one covers the problem, my role, what I built and the result.',
+      es: 'Dos casos de datos e IA y cinco demos web: gestión de salones, un CV bilingüe, dos sitios de viajes y una experiencia educativa en 3D.',
+      en: 'Two data and AI case studies and five web demos: salon management, a bilingual resume, two travel sites and a 3D learning experience.',
     },
     highlightsTitle: { es: 'Casos de estudio', en: 'Case studies' },
     highlights: { es: [], en: [] },
-    stack: ['Python', 'SQL', 'PostgreSQL', 'Keras', 'XGBoost', 'FastAPI', 'React', 'TypeScript', 'Kotlin', 'MQTT', 'MiniZinc'],
+    stack: ['Python', 'SQL', 'PostgreSQL', 'Keras', 'XGBoost', 'FastAPI', 'React', 'TypeScript', 'Three.js', 'Firebase'],
     sceneContext: {
       es: 'Ensamblaje modular de tres etapas unidas por tuberías de cobre: ingesta, transformación y entrega, el recorrido que comparten estos proyectos.',
       en: 'Three-stage modular assembly joined by copper pipes: ingestion, transformation and delivery, the path these projects share.',
@@ -631,7 +631,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
       },
       {
         label: { es: 'Producto', en: 'Product' },
-        value: { es: 'Full-stack e IoT', en: 'Full-stack and IoT' },
+        value: { es: 'Aplicaciones y sitios web', en: 'Web apps and sites' },
       },
       {
         label: { es: 'Código', en: 'Code' },
@@ -699,7 +699,7 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
           es: 'Nail Studio: gestión para salones de uñas',
           en: 'Nail Studio: management app for nail salons',
         },
-        kind: { es: 'Producto full-stack · PWA', en: 'Full-stack product · PWA' },
+        kind: { es: 'Gestión de salones · PWA', en: 'Salon management · PWA' },
         year: '2026',
         context: {
           es: 'Salones y manicuristas independientes llevan clientes, citas, insumos y finanzas en herramientas separadas.',
@@ -722,58 +722,104 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         demoUrl: 'https://nailsoft.vercel.app',
       },
       {
-        id: 'alexa-tv-remote',
-        title: {
-          es: 'Control por voz para Google TV con Alexa y MQTT',
-          en: 'Voice remote for Google TV with Alexa and MQTT',
-        },
-        kind: { es: 'IoT y sistemas distribuidos', en: 'IoT and distributed systems' },
+        id: 'resume-ats',
+        title: { es: 'CV bilingüe con exportación ATS', en: 'Bilingual resume with ATS exports' },
+        kind: { es: 'Aplicación web', en: 'Web application' },
         year: '2026',
         context: {
-          es: 'Manejar un televisor Google TV desde Alexa sin servidor local y sin costo de infraestructura.',
-          en: 'Control a Google TV from Alexa with no local server and no infrastructure cost.',
+          es: 'Una misma hoja de vida debe poder leerse en español e inglés y conservar el orden de lectura al exportarla.',
+          en: 'The same resume needs to read well in Spanish and English and retain its reading order when exported.',
         },
         role: {
-          es: 'Diseñé la arquitectura y desarrollé la skill y la app del televisor.',
-          en: 'I designed the architecture and built both the skill and the TV app.',
+          es: 'Desarrollé la aplicación para publicar mi hoja de vida.',
+          en: 'I built the application to publish my resume.',
         },
         approach: {
-          es: 'Skill de Alexa en Python que publica comandos por MQTT sobre TLS en un broker EMQX serverless, y una app nativa en Kotlin para Android TV que los ejecuta.',
-          en: 'A Python Alexa skill that publishes commands over MQTT with TLS to a serverless EMQX broker, and a native Kotlin Android TV app that runs them.',
+          es: 'El navegador imprime un PDF con texto seleccionable. La biblioteca docx genera el documento de Word en una columna.',
+          en: 'The browser prints a PDF with selectable text. The docx library generates a single-column Word document.',
         },
         outcome: {
-          es: '19 comandos bilingües con protección anti-replay, deduplicación y reconexión exponencial, más pruebas con pytest.',
-          en: '19 bilingual commands with anti-replay protection, deduplication and exponential reconnection, plus pytest tests.',
+          es: 'El lector elige idioma y formato. Las pruebas comprueban el texto del PDF y el orden de las secciones en el DOCX.',
+          en: 'Readers choose a language and format. Tests check PDF text and the section order in the DOCX file.',
         },
-        stack: ['Python', 'Kotlin', 'MQTT', 'EMQX', 'Alexa Skills Kit', 'Android TV'],
-        repoUrl: 'https://github.com/cantor11/alexa-googletv-remote',
+        stack: ['TypeScript', 'docx', 'Playwright'],
+        repoUrl: 'https://github.com/cantor11/resume-ats',
+        demoUrl: PROFILE.atsResumeUrl,
       },
       {
-        id: 'telenovela-cop',
-        title: {
-          es: 'Planificación de ensayos con programación por restricciones',
-          en: 'Rehearsal scheduling with constraint programming',
-        },
-        kind: { es: 'Optimización · Universidad del Valle', en: 'Optimization · Universidad del Valle' },
-        year: '2026',
+        id: 'mf_travel_landing_page',
+        title: { es: 'MF Travel: servicios de la agencia', en: 'MF Travel: agency services' },
+        kind: { es: 'Desarrollo web para turismo', en: 'Travel website' },
+        year: '2025',
         context: {
-          es: 'Ordenar los ensayos de una telenovela para pagar lo menos posible por el tiempo que los actores esperan en el estudio.',
-          en: 'Order the rehearsals of a soap opera so the least is paid for the time actors wait in the studio.',
+          es: 'MF Travel necesitaba presentar sus servicios y dar a los viajeros una vía de contacto.',
+          en: 'MF Travel needed a place to introduce its services and give travelers a way to get in touch.',
         },
         role: {
-          es: 'Integrante de un equipo de tres en el curso de Programación por Restricciones.',
-          en: 'Member of a three-person team in the Constraint Programming course.',
+          es: 'Diseñé e implementé el sitio para la agencia.',
+          en: 'I designed and implemented the site for the agency.',
         },
         approach: {
-          es: 'Modelos en MiniZinc con ruptura de simetrías y restricciones redundantes, resueltos con Gecode y Chuffed, más una interfaz en Python que valida soluciones y dibuja el diagrama de Gantt.',
-          en: 'MiniZinc models with symmetry breaking and redundant constraints, solved with Gecode and Chuffed, plus a Python interface that checks solutions and draws the Gantt chart.',
+          es: 'Organicé las categorías de viaje, los testimonios y el contacto en una página adaptable a móvil y escritorio.',
+          en: 'I organized travel categories, testimonials and contact information on a responsive page.',
         },
         outcome: {
-          es: 'Soluciones verificadas contra un oráculo exacto independiente (Held-Karp y Branch-and-Bound) en 13 instancias.',
-          en: 'Solutions checked against an independent exact oracle (Held-Karp and Branch-and-Bound) on 13 instances.',
+          es: 'Los viajeros pueden consultar los servicios y encontrar cómo contactar con MF Travel desde la misma página.',
+          en: 'Travelers can browse services and find how to contact MF Travel on the same page.',
         },
-        stack: ['MiniZinc', 'Gecode', 'Chuffed', 'Python', 'Tkinter', 'LaTeX'],
-        repoUrl: 'https://github.com/cantor11/proyecto-novelas',
+        stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
+        repoUrl: 'https://github.com/cantor11/mf_travel_landing_page',
+        demoUrl: 'https://mf-travel-landing-page.vercel.app',
+      },
+      {
+        id: 'viajes_viajaja_landing_page',
+        title: { es: 'Viajes Viajaja: viajes y trámites', en: 'Viajes Viajaja: trips and travel paperwork' },
+        kind: { es: 'Desarrollo web para turismo', en: 'Travel website' },
+        year: '2025',
+        context: {
+          es: 'La agencia ofrece viajes y asesoría en trámites especiales y necesitaba explicar ambos servicios.',
+          en: 'The agency offers trips and help with travel paperwork and needed to explain both services.',
+        },
+        role: {
+          es: 'Diseñé y desarrollé la página para Viajes Viajaja.',
+          en: 'I designed and built the page for Viajes Viajaja.',
+        },
+        approach: {
+          es: 'Dediqué una sección a los trámites especiales junto al catálogo de viajes y los canales de contacto.',
+          en: 'I gave travel paperwork its own section alongside trip categories and contact details.',
+        },
+        outcome: {
+          es: 'Quien prepara un viaje puede consultar las opciones y pedir información a la agencia desde el móvil.',
+          en: 'Travelers can review their options and find how to reach the agency on their phones.',
+        },
+        stack: ['React', 'TypeScript', 'Tailwind CSS', 'Vite'],
+        repoUrl: 'https://github.com/cantor11/viajes_viajaja_landing_page',
+        demoUrl: 'https://viajes-viajaja.vercel.app',
+      },
+      {
+        id: 'skyshield-project',
+        title: { es: 'SkyShield: la atmósfera en 3D', en: 'SkyShield: exploring the atmosphere in 3D' },
+        kind: { es: 'Educación ambiental en 3D', en: '3D environmental education' },
+        year: '2024',
+        context: {
+          es: '¿Cómo explicar el esmog, el efecto invernadero y el deterioro de la capa de ozono mediante escenas interactivas?',
+          en: 'How can interactive scenes explain smog, the greenhouse effect and ozone depletion?',
+        },
+        role: {
+          es: 'Participé en el equipo de tres autores del proyecto.',
+          en: 'I worked on the project as part of a three-person team.',
+        },
+        approach: {
+          es: 'El equipo combinó escenas en React Three Fiber con preguntas sobre los fenómenos y retroalimentación inmediata.',
+          en: 'The team paired React Three Fiber scenes with questions about each phenomenon and immediate feedback.',
+        },
+        outcome: {
+          es: 'El recorrido permite explorar causas y soluciones y poner a prueba lo aprendido en un cuestionario 3D.',
+          en: 'Visitors explore causes and solutions and check what they learned in a 3D quiz.',
+        },
+        stack: ['React Three Fiber', 'Three.js', 'Firebase'],
+        repoUrl: 'https://github.com/cantor11/skyshield-project',
+        demoUrl: 'https://skyshield-project-jec11.vercel.app',
       },
     ],
     focusCameraPosition: [10.5, 2.55, -8.8],

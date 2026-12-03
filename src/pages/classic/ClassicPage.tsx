@@ -48,17 +48,19 @@ import { ClassicTerminal } from '@/pages/classic/ClassicTerminal';
 import { ContactForm } from '@/pages/classic/ContactForm';
 import { WorkTogether } from '@/pages/classic/WorkTogether';
 
-type ProjectDomain = 'all' | 'data' | 'software' | 'optimization';
+type ProjectDomain = 'all' | 'data' | 'software';
 
 const PROJECT_DOMAIN: Record<string, Exclude<ProjectDomain, 'all'>> = {
   'adventure-works-etl': 'data',
   'predictive-player': 'data',
   'nail-studio': 'software',
-  'alexa-tv-remote': 'software',
-  'telenovela-cop': 'optimization',
+  'resume-ats': 'software',
+  'mf_travel_landing_page': 'software',
+  'viajes_viajaja_landing_page': 'software',
+  'skyshield-project': 'software',
 };
 
-const DOMAIN_ORDER: readonly ProjectDomain[] = ['all', 'data', 'software', 'optimization'];
+const DOMAIN_ORDER: readonly ProjectDomain[] = ['all', 'data', 'software'];
 
 /** One-page HTML portfolio backed by the same data modules as the 3D scene. */
 export function ClassicPage() {

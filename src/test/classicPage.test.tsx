@@ -165,6 +165,13 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(screen.getByRole('article', { name: /Data mart de ventas/ })).toBeInTheDocument();
     expect(screen.queryByRole('article', { name: /Nail Studio/ })).toBeNull();
 
+    fireEvent.click(within(group).getByRole('button', { name: /Desarrollo web/ }));
+    for (const study of NODE_DETAILS['projects-data'].cases ?? []) {
+      if (!study.demoUrl) continue;
+      const card = screen.getByRole('article', { name: study.title.es });
+      expect(within(card).getByRole('link', { name: /Demo/ })).toHaveAttribute('href', study.demoUrl);
+    }
+
     const allBtn = within(group).getByRole('button', { name: /Todos/ });
     fireEvent.click(allBtn);
     expect(allBtn).toHaveAttribute('aria-pressed', 'true');
