@@ -24,7 +24,8 @@ Thumbs.db
 # Temporary raw assets & caches
 .cache/
 .ruff_cache/
-.agents/
+.agents
+.claude
 coverage/
 playwright-report/
 test-results/
