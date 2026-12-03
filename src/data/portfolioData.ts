@@ -195,6 +195,7 @@ export const PROFILE = {
     es: 'https://drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2/view?usp=sharing',
     en: 'https://drive.google.com/file/d/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2/view?usp=sharing',
   },
+  atsResumeUrl: 'https://resume-ats-jcantor.vercel.app/',
   summary: {
     es: 'Estudiante de noveno semestre de Ingeniería de Sistemas en la Universidad del Valle, enfocado en el desarrollo de software, la ingeniería de datos y la integración de agentes de IA. Experiencia en soluciones full-stack, optimización de pipelines de datos y automatización de procesos bajo metodologías ágiles y estándares de calidad.',
     en: 'Ninth-semester Systems Engineering student at Universidad del Valle focused on software development, data engineering, and AI agent integration. Experienced in full-stack solutions, data pipeline optimization, and process automation under agile methodologies and quality standards.',

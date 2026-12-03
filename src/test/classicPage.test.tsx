@@ -58,6 +58,10 @@ describe('Classic portfolio page (no 3D)', () => {
     fireEvent.click(within(contact).getByRole('button', { name: /Hoja de vida/ }));
     expect(usePortfolioStore.getState().resumeModalOpen).toBe(true);
     usePortfolioStore.setState({ resumeModalOpen: false });
+    expect(within(contact).getByRole('link', { name: /Ver hoja de vida ATS/ })).toHaveAttribute(
+      'href',
+      'https://resume-ats-jcantor.vercel.app/',
+    );
     expect(within(contact).getByText('Eric Blandon')).toBeInTheDocument();
     expect(within(contact).getByText('Anderson Alban')).toBeInTheDocument();
 

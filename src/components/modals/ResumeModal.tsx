@@ -14,6 +14,8 @@ const COPY = {
     primaryTag: 'Principal',
     secondaryTag: 'Otra versión',
     close: 'Cerrar selector de hoja de vida',
+    atsLead: '¿Necesitas versión compatible con filtros ATS?',
+    atsLink: 'Ver hoja de vida ATS (ES/EN · PDF y DOCX)',
     options: {
       es: {
         title: 'Hoja de vida en español',
@@ -34,6 +36,8 @@ const COPY = {
     primaryTag: 'Primary',
     secondaryTag: 'Other version',
     close: 'Close resume selector',
+    atsLead: 'Need an ATS-compatible version?',
+    atsLink: 'View ATS resume (EN/ES · PDF & DOCX)',
     options: {
       en: {
         title: 'Resume in English',
@@ -184,6 +188,19 @@ export function ResumeModal() {
             );
           })}
         </div>
+
+        <p className="mt-4 border-t border-[var(--border-subtle)] pt-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+          {t.atsLead}{' '}
+          <ExternalLink
+            href={PROFILE.atsResumeUrl}
+            locale={locale}
+            onClick={dismiss}
+            className="landing-text-link inline-flex items-center gap-1 font-medium text-[var(--text-primary)]"
+          >
+            <span>{t.atsLink}</span>
+            <ExternalLinkIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+          </ExternalLink>
+        </p>
       </div>
     </dialog>
   );

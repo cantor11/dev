@@ -637,15 +637,24 @@ export function ClassicPage() {
                   </div>
                 ))}
               </dl>
-              <button
-                type="button"
-                onClick={openResumeModal}
-                aria-haspopup="dialog"
-                className="studio-control studio-press mt-auto inline-flex items-center gap-2 self-start rounded-[6px] px-4 py-2 text-sm font-medium"
-              >
-                <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-                {t.resume} (PDF)
-              </button>
+              <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button
+                  type="button"
+                  onClick={openResumeModal}
+                  aria-haspopup="dialog"
+                  className="studio-control studio-press inline-flex items-center gap-2 rounded-[6px] px-4 py-2 text-sm font-medium"
+                >
+                  <Download className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                  {t.resume} (PDF)
+                </button>
+                <ExternalLink
+                  href={PROFILE.atsResumeUrl}
+                  locale={locale}
+                  className="landing-text-link inline-flex items-center text-xs font-medium text-[var(--text-primary)]"
+                >
+                  {t.atsResume}
+                </ExternalLink>
+              </div>
             </div>
 
             <div className="classic-card reveal flex flex-col p-5 sm:p-6">

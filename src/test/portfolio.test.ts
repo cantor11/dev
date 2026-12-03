@@ -125,6 +125,7 @@ describe('Portfolio spatial configuration & state machine', () => {
     expect(PROFILE.email).toBe('jcantor.dev@gmail.com');
     expect(PROFILE.cvUrls.es).toContain('drive.google.com/file/d/1xbumK_A7wqwKgiIdwSgWw9e-ICj71aN2');
     expect(PROFILE.cvUrls.en).toContain('drive.google.com/file/d/1qwXJQRNaBYUEKvIf6gfeUgGkk5M3-5L2');
+    expect(PROFILE.atsResumeUrl).toBe('https://resume-ats-jcantor.vercel.app/');
     expect(PROFILE.linkedinUrl).toBe('https://www.linkedin.com/in/jr-cantor/');
     expect(
       NODE_DETAILS['contact-terminal'].links?.some(

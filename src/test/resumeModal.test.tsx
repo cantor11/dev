@@ -15,7 +15,7 @@ describe('ResumeModal (bilingual Google Drive CV picker)', () => {
 
     const dialog = screen.getByRole('dialog');
     const links = within(dialog).getAllByRole('link');
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
 
     expect(links[0]).toHaveAttribute('href', PROFILE.cvUrls.es);
     expect(links[0]).toHaveAttribute('target', '_blank');
@@ -24,6 +24,10 @@ describe('ResumeModal (bilingual Google Drive CV picker)', () => {
     expect(links[1]).toHaveAttribute('href', PROFILE.cvUrls.en);
     expect(links[1]).toHaveAttribute('target', '_blank');
     expect(links[1].className).toContain('studio-control');
+
+    expect(links[2]).toHaveAttribute('href', PROFILE.atsResumeUrl);
+    expect(links[2]).toHaveAttribute('target', '_blank');
+    expect(links[2].className).toContain('landing-text-link');
   });
 
   it('promotes English Resume to primary and Spanish CV to secondary when locale is en', () => {
@@ -33,14 +37,16 @@ describe('ResumeModal (bilingual Google Drive CV picker)', () => {
 
     const dialog = screen.getByRole('dialog');
     const links = within(dialog).getAllByRole('link');
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
 
     expect(links[0]).toHaveAttribute('href', PROFILE.cvUrls.en);
     expect(links[0].className).toContain('studio-cta');
     expect(links[1]).toHaveAttribute('href', PROFILE.cvUrls.es);
     expect(links[1].className).toContain('studio-control');
+    expect(links[2]).toHaveAttribute('href', PROFILE.atsResumeUrl);
+    expect(links[2].className).toContain('landing-text-link');
 
-    fireEvent.click(links[0]);
+    fireEvent.click(links[2]);
     expect(usePortfolioStore.getState().resumeModalOpen).toBe(false);
   });
 });
