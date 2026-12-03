@@ -114,11 +114,21 @@ describe('Classic portfolio page (no 3D)', () => {
     fireEvent.change(screen.getByLabelText('Tu correo'), { target: { value: 'ana@empresa.co' } });
     fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Hola Junior, conversemos sobre una vacante.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Datos y ETL' }));
+    expect(screen.getByLabelText('Asunto')).toHaveValue('Datos y ETL');
+    fireEvent.change(screen.getByLabelText('Asunto'), { target: { value: '' } });
+    fireEvent.submit(form);
+    expect(screen.getByLabelText('Asunto')).toHaveFocus();
+    expect(screen.getByText('Escribe un asunto de al menos 3 caracteres.')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Asunto'), { target: { value: 'Consulta sobre un flujo de datos' } });
+    setLocale();
+    expect(screen.getByLabelText('Subject')).toHaveValue('Consulta sobre un flujo de datos');
+    setLocale();
     fireEvent.submit(form);
     expect(await screen.findByText('¡Mensaje enviado!')).toBeInTheDocument();
     expect(document.querySelector('.mail-dispatch')).not.toBeNull();
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
-    expect(body).toMatchObject({ name: 'Ana Gómez', topic: 'Datos y ETL', company: '', locale: 'es' });
+    expect(body).toMatchObject({ name: 'Ana Gómez', topic: 'Consulta sobre un flujo de datos', company: '', locale: 'es' });
     fetchMock.mockRestore();
   });
 

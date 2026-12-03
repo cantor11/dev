@@ -1,5 +1,7 @@
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const MIN_CONTACT_NAME_LENGTH = 2;
+export const MIN_CONTACT_SUBJECT_LENGTH = 3;
+export const MAX_CONTACT_SUBJECT_LENGTH = 80;
 export const MIN_CONTACT_MESSAGE_LENGTH = 10;
 
 export function isValidEmail(value: string): boolean {

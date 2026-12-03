@@ -11,11 +11,14 @@ import { submitContactMessage } from '@/utils/contactTransport';
 import {
   buildMailtoDraft,
   isValidEmail,
+  MAX_CONTACT_SUBJECT_LENGTH,
   MIN_CONTACT_MESSAGE_LENGTH,
   MIN_CONTACT_NAME_LENGTH,
+  MIN_CONTACT_SUBJECT_LENGTH,
 } from '@/utils/contactValidation';
 
-type Field = 'name' | 'email' | 'message';
+const FIELDS = ['name', 'email', 'subject', 'message'] as const;
+type Field = (typeof FIELDS)[number];
 type DeliveryError = 'errorRate' | 'errorCaptcha' | 'errorDelivery';
 type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
 
@@ -25,7 +28,8 @@ const COPY = {
     note: 'Todos los campos son obligatorios. Te respondo al correo que escribas.',
     name: 'Nombre o empresa',
     email: 'Tu correo',
-    topic: 'Tema',
+    subject: 'Asunto',
+    suggestions: 'Temas sugeridos',
     topics: ['Oportunidad laboral', 'Datos y ETL', 'Proyecto web o 3D', 'Otro'],
     message: 'Mensaje',
     placeholderMessage: 'Cuéntame del equipo, el reto o la vacante…',
@@ -35,6 +39,7 @@ const COPY = {
     errors: {
       name: 'Escribe tu nombre o el de tu empresa.',
       email: 'Escribe un correo válido, por ejemplo nombre@empresa.com.',
+      subject: 'Escribe un asunto de al menos 3 caracteres.',
       message: 'Escribe un mensaje de al menos 10 caracteres.',
     },
     sentTitle: '¡Mensaje enviado!',
@@ -56,7 +61,8 @@ const COPY = {
     note: 'All fields are required. I will reply to the email you enter.',
     name: 'Name or company',
     email: 'Your email',
-    topic: 'Topic',
+    subject: 'Subject',
+    suggestions: 'Suggested topics',
     topics: ['Job opportunity', 'Data and ETL', 'Web or 3D project', 'Other'],
     message: 'Message',
     placeholderMessage: 'Tell me about the team, the challenge or the role…',
@@ -66,6 +72,7 @@ const COPY = {
     errors: {
       name: 'Enter your name or your company.',
       email: 'Enter a valid email, for example name@company.com.',
+      subject: 'Write a subject of at least 3 characters.',
       message: 'Write a message of at least 10 characters.',
     },
     sentTitle: 'Message sent!',
@@ -96,7 +103,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const theme = usePortfolioStore((s) => s.theme);
   const turnstile = useTurnstile(locale, theme);
   const [values, setValues] = useState({ name: '', email: '', message: '' });
-  const [topic, setTopic] = useState(0);
+  const [topic, setTopic] = useState<number | string>(0);
   const [errors, setErrors] = useState<Partial<Record<Field, true>>>({});
   const [status, setStatus] = useState<Status>('idle');
   const [deliveryError, setDeliveryError] = useState<DeliveryError>('errorDelivery');
@@ -105,6 +112,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const honeypotRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const mountedRef = useRef(true);
+  const subject = typeof topic === 'number' ? t.topics[topic] : topic;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -125,6 +133,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     const next: Partial<Record<Field, true>> = {};
     if (values.name.trim().length < MIN_CONTACT_NAME_LENGTH) next.name = true;
     if (!isValidEmail(values.email)) next.email = true;
+    if (subject.trim().length < MIN_CONTACT_SUBJECT_LENGTH) next.subject = true;
     if (values.message.trim().length < MIN_CONTACT_MESSAGE_LENGTH) next.message = true;
     return next;
   };
@@ -132,7 +141,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const compose = () => {
     const { mailtoHref, plainText } = buildMailtoDraft({
       to: PROFILE.email,
-      subject: `${t.topics[topic]} · ${values.name.trim()}`,
+      subject: `${subject.trim()} · ${values.name.trim()}`,
       body: `${values.message.trim()}\n\n${t.from}: ${values.name.trim()} <${values.email.trim()}>`,
     });
     return { text: plainText, mailto: mailtoHref };
@@ -163,7 +172,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
         {
           name: values.name.trim(),
           email: values.email.trim(),
-          topic: t.topics[topic],
+          topic: subject.trim(),
           message: values.message.trim(),
           company: honeypotRef.current?.value ?? '',
           elapsedMs: Date.now() - startedAt.current,
@@ -184,8 +193,11 @@ export function ContactForm({ locale }: { locale: Locale }) {
         openMailApp();
         return;
       }
-      if (outcome.kind === 'invalid' && outcome.field && outcome.field in t.errors) {
-        const invalidField = outcome.field as Field;
+      const rejectedField = outcome.kind === 'invalid'
+        ? outcome.field === 'topic' ? 'subject' : outcome.field
+        : undefined;
+      const invalidField = FIELDS.find((name) => name === rejectedField);
+      if (invalidField) {
         setErrors({ [invalidField]: true });
         setStatus('idle');
         focusField(invalidField);
@@ -204,7 +216,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     if (status === 'sending') return;
     const next = validate();
     setErrors(next);
-    const first = (['name', 'email', 'message'] as Field[]).find((field) => next[field]);
+    const first = FIELDS.find((field) => next[field]);
     if (first) {
       focusField(first);
       return;
@@ -215,6 +227,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const reset = () => {
     setStatus('idle');
     setValues({ name: '', email: '', message: '' });
+    setTopic(0);
     setErrors({});
     startedAt.current = Date.now();
   };
@@ -222,11 +235,13 @@ export function ContactForm({ locale }: { locale: Locale }) {
   const field = (name: Field) => ({
     id: `cf-${name}`,
     name,
-    value: values[name],
+    value: name === 'subject' ? subject : values[name],
     onChange: (event: { target: { value: string } }) => {
-      setValues((current) => ({ ...current, [name]: event.target.value }));
+      if (name === 'subject') setTopic(event.target.value);
+      else setValues((current) => ({ ...current, [name]: event.target.value }));
       if (errors[name]) setErrors((current) => ({ ...current, [name]: undefined }));
     },
+    'data-contact-clipboard': '',
     required: true,
     disabled: status === 'sending',
     'aria-invalid': Boolean(errors[name]),
@@ -303,22 +318,35 @@ export function ContactForm({ locale }: { locale: Locale }) {
           {fieldError('email')}
         </div>
       </div>
-      <fieldset disabled={status === 'sending'}>
-        <legend className="text-xs font-medium">{t.topic}</legend>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+      <div>
+        <label htmlFor="cf-subject" className="block text-xs font-medium">
+          {t.subject}
+        </label>
+        <div role="group" aria-label={t.suggestions} className="mt-1.5 flex flex-wrap gap-1.5">
           {t.topics.map((label, index) => (
             <button
               key={label}
               type="button"
-              aria-pressed={topic === index}
-              onClick={() => setTopic(index)}
+              aria-pressed={subject === label}
+              disabled={status === 'sending'}
+              onClick={() => {
+                setTopic(index);
+                if (errors.subject) setErrors((current) => ({ ...current, subject: undefined }));
+              }}
               className="classic-topic studio-press rounded-full px-3 py-1 text-xs"
             >
               {label}
             </button>
           ))}
         </div>
-      </fieldset>
+        <input
+          {...field('subject')}
+          type="text"
+          maxLength={MAX_CONTACT_SUBJECT_LENGTH}
+          className="studio-input mt-1.5 w-full px-3 py-2 text-sm"
+        />
+        {fieldError('subject')}
+      </div>
       <div>
         <label htmlFor="cf-message" className="block text-xs font-medium">
           {t.message}

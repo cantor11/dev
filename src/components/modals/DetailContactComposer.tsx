@@ -9,8 +9,10 @@ import { submitContactMessage } from '@/utils/contactTransport';
 import {
   buildMailtoDraft,
   isValidEmail,
+  MAX_CONTACT_SUBJECT_LENGTH,
   MIN_CONTACT_MESSAGE_LENGTH,
   MIN_CONTACT_NAME_LENGTH,
+  MIN_CONTACT_SUBJECT_LENGTH,
 } from '@/utils/contactValidation';
 
 interface ComposerValues {
@@ -104,7 +106,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
           ? 'Ingresa un correo electrónico válido (ejemplo: nombre@empresa.com).'
           : 'Enter a valid email address (example: name@company.com).';
       }
-      if (field === 'subject' && val.length < 3) {
+      if (field === 'subject' && val.length < MIN_CONTACT_SUBJECT_LENGTH) {
         return locale === 'es'
           ? 'Indica un asunto breve (mínimo 3 caracteres).'
           : 'Provide a short subject (at least 3 characters).';
@@ -402,6 +404,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
               <input
                 ref={nameInputRef}
                 id="contact-name"
+                data-contact-clipboard
                 name="name"
                 type="text"
                 autoComplete="name"
@@ -427,6 +430,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
               <input
                 ref={emailInputRef}
                 id="contact-email"
+                data-contact-clipboard
                 name="email"
                 type="email"
                 inputMode="email"
@@ -468,8 +472,10 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
             <input
               ref={subjectInputRef}
               id="contact-subject"
+              data-contact-clipboard
               name="subject"
               type="text"
+              maxLength={MAX_CONTACT_SUBJECT_LENGTH}
               value={values.subject}
               onChange={(e) => handleFieldChange('subject', e.target.value)}
               onBlur={() => handleFieldBlur('subject')}
@@ -492,6 +498,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
             <textarea
               ref={messageInputRef}
               id="contact-message"
+              data-contact-clipboard
               name="message"
               rows={4}
               value={values.message}

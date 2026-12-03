@@ -4,12 +4,22 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
 
-async function expectMessagePaste(page: Page, field: Locator) {
+async function expectMessageClipboard(page: Page, field: Locator) {
   const message = 'Primera línea del mensaje.\nSegunda línea pegada.';
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.evaluate((text) => navigator.clipboard.writeText(text), message);
   await field.press('ControlOrMeta+V');
   await expect(field).toHaveValue(message);
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await field.press('ControlOrMeta+A');
+  await field.press('ControlOrMeta+C');
+  await expect.poll(() => page.evaluate(async () =>
+    (await navigator.clipboard.readText()).replace(/\r\n/g, '\n'),
+  )).toBe(message);
+  const copyOutsideForm = await page.locator('main').evaluate((element) =>
+    element.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true })),
+  );
+  expect(copyOutsideForm).toBe(false);
 }
 
 async function expectNoAxeViolations(page: Page) {
@@ -127,7 +137,9 @@ test.describe('Classic view', () => {
     await expect.poll(() => cases.evaluate((list) => list.scrollTop)).toBeGreaterThan(0);
     await page.getByRole('button', { name: /Datos e IA/ }).click();
     await expect.poll(() => cases.evaluate((list) => list.scrollTop)).toBe(0);
-    await expectMessagePaste(page, page.locator('#cf-message'));
+    await expectMessageClipboard(page, page.locator('#cf-message'));
+    await page.getByLabel('Asunto').fill('Asunto personalizado');
+    await expect(page.getByLabel('Asunto')).toHaveValue('Asunto personalizado');
 
     await page.getByRole('button', { name: /volver a la portada/ }).click();
     await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
@@ -307,7 +319,7 @@ test.describe('3D view', () => {
       });
       expect(contactMisaligned).toEqual([]);
       await dialog.getByRole('button', { name: 'Escribir correo' }).click();
-      await expectMessagePaste(page, dialog.locator('#contact-message'));
+      await expectMessageClipboard(page, dialog.locator('#contact-message'));
 
       // Escape closes the card first; a second Escape goes back to the cover
       await page.keyboard.press('Escape');
