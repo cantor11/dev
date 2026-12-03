@@ -16,19 +16,19 @@ export function lockDocumentScroll(): void {
 
 /**
  * Scrolls `target` into view inside `container` only (never its ancestors),
- * honouring the container's scroll-padding, then moves focus to it so keyboard
+ * honouring the container's scroll-padding, then moves focus to the target or its requested control so keyboard
  * and screen reader users land where the eye does.
  */
-export function scrollWithin(container: HTMLElement, target: HTMLElement, smooth: boolean): void {
+export function scrollWithin(container: HTMLElement, target: HTMLElement, smooth: boolean, focusTarget = target): void {
   const padding = parseFloat(getComputedStyle(container).scrollPaddingBlockStart) || 0;
   const top =
     target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - padding;
   const nextTop = Math.max(0, top);
   if (typeof container.scrollTo === 'function') {
-    container.scrollTo({ top: nextTop, behavior: smooth ? 'smooth' : 'auto' });
+    container.scrollTo({ top: nextTop, behavior: smooth ? 'smooth' : 'instant' });
   } else {
     container.scrollTop = nextTop;
   }
-  if (!target.matches('a, button, input, textarea, select, [tabindex]')) target.setAttribute('tabindex', '-1');
-  target.focus({ preventScroll: true });
+  if (!focusTarget.matches('a, button, input, textarea, select, [tabindex]')) focusTarget.setAttribute('tabindex', '-1');
+  focusTarget.focus({ preventScroll: true });
 }

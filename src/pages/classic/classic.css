@@ -278,6 +278,12 @@
   font: inherit;
 }
 
+@media (pointer: coarse) {
+  .classic-terminal__prompt input {
+    font-size: 1rem;
+  }
+}
+
 .classic-terminal__prompt input::placeholder {
   color: var(--text-secondary);
 }
@@ -593,6 +599,25 @@
   border-top: 1px solid var(--border-subtle);
   padding: 10px 4px 4px 0;
   margin: 0;
+}
+
+@media (max-height: 520px) {
+  .classic-chat {
+    inset-block: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-bottom));
+    block-size: auto;
+  }
+
+  .classic-chat__body [role='log'] {
+    min-block-size: 70px;
+  }
+
+  .classic-chat-launcher[aria-expanded='true'] {
+    visibility: hidden;
+  }
+}
+
+.classic-chat__body > section > :last-child {
+  flex-shrink: 0;
 }
 
 /* Interactive Hero KPI jump links */

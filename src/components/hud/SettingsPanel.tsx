@@ -182,7 +182,7 @@ export const SettingsPanel = forwardRef<HTMLElement, SettingsPanelProps>(functio
       const panel = localRef.current;
       if (!panel) return;
       const top = panel.getBoundingClientRect().top;
-      panel.style.maxHeight = `${Math.max(160, Math.floor(window.innerHeight - top - 12))}px`;
+      panel.style.maxHeight = `${Math.max(0, Math.floor(window.innerHeight - top - 12))}px`;
     };
     fit();
     window.addEventListener('resize', fit, { passive: true });

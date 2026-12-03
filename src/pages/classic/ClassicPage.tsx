@@ -116,21 +116,24 @@ export function ClassicPage() {
     headingRef.current?.focus({ preventScroll: true });
   }, [classicBootActive]);
 
-  // Keep fixed corner controls (assistant) clear of the scroller's vertical scrollbar
+  // Match section jumps and the sticky scene to the actual header height.
   useEffect(() => {
     const root = scrollerRef.current;
     if (!root) return;
-    const syncScrollbarWidth = () => {
+    const header = root.querySelector('.classic-header');
+    const syncLayout = () => {
       const sbw = Math.max(0, root.offsetWidth - root.clientWidth);
       root.style.setProperty('--classic-sbw', `${sbw}px`);
+      if (header) root.style.setProperty('--classic-header', `${header.getBoundingClientRect().height}px`);
     };
-    syncScrollbarWidth();
+    syncLayout();
     if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', syncScrollbarWidth, { passive: true });
-      return () => window.removeEventListener('resize', syncScrollbarWidth);
+      window.addEventListener('resize', syncLayout, { passive: true });
+      return () => window.removeEventListener('resize', syncLayout);
     }
-    const ro = new ResizeObserver(syncScrollbarWidth);
+    const ro = new ResizeObserver(syncLayout);
     ro.observe(root);
+    if (header) ro.observe(header);
     return () => ro.disconnect();
   }, []);
 
@@ -236,7 +239,7 @@ export function ClassicPage() {
       </a>
 
       <header className="classic-header sticky top-0 z-20 border-b border-[var(--border-subtle)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 max-[359px]:gap-2 max-[359px]:px-2 sm:px-8">
           <button
             type="button"
             onClick={returnToLanding}
@@ -259,7 +262,7 @@ export function ClassicPage() {
             <ul className="flex items-center gap-1">{navLinks('classic-nav-link rounded-[4px] px-2.5 py-1.5 text-sm')}</ul>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 max-[359px]:gap-1 sm:gap-2">
             {canTry3d && notice !== 'software' && notice !== 'scene-error' && (
               <button
                 type="button"

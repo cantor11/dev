@@ -168,6 +168,12 @@ li {
   transition: border-color 180ms ease, background-color 180ms ease;
 }
 
+@media (pointer: coarse) {
+  .studio-input {
+    font-size: 1rem;
+  }
+}
+
 .studio-input:hover {
   border-color: var(--accent-primary);
 }

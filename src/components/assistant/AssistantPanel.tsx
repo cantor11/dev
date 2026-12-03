@@ -199,6 +199,8 @@ export function AssistantPanel({ locale, onCompose, onStation }: AssistantPanelP
   return (
     <section aria-label={t.label} className="flex flex-col gap-4">
       <div
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the scrollable conversation needs a keyboard focus target.
+        tabIndex={0}
         ref={logRef}
         role="log"
         aria-label={t.log}

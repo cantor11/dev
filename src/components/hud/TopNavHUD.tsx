@@ -116,9 +116,9 @@ export function TopNavHUD() {
     >
       <div className="pointer-events-auto relative mx-auto max-w-7xl">
         <div className="relative overflow-hidden rounded-[6px] studio-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 lg:flex-nowrap">
+          <div className="hud-top-row flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 min-[1100px]:flex-nowrap">
             {/* Way out (top-left corner) and brand */}
-            <div className="order-1 flex shrink-0 items-center gap-3">
+            <div className="order-1 flex shrink-0 items-center gap-3 max-[379px]:gap-2">
               <button
                 type="button"
                 onClick={returnToLanding}
@@ -131,16 +131,17 @@ export function TopNavHUD() {
               </button>
               <div className="min-w-0">
                 <p className="whitespace-nowrap font-display text-base font-medium tracking-tight text-[var(--text-primary)] sm:text-lg">
-                  {PROFILE.shortName}
+                  <span className="min-[380px]:hidden" aria-hidden="true">JC</span>
+                  <span className="max-[379px]:sr-only">{PROFILE.shortName}</span>
                 </p>
-                <p className="hidden whitespace-nowrap text-xs text-[var(--text-secondary)] sm:block">
+                <p className="hud-brand-role hidden whitespace-nowrap text-xs text-[var(--text-secondary)] sm:block">
                   {PROFILE.role[locale]}
                 </p>
               </div>
             </div>
 
             {/* Mobile drawer trigger (<768px) */}
-            <div className="order-3 w-full border-t border-[var(--border-subtle)] pt-1.5 md:hidden">
+            <div className="hud-nav-trigger order-3 w-full border-t border-[var(--border-subtle)] pt-1.5 md:hidden">
               <button
                 ref={mobileToggleRef}
                 type="button"
@@ -153,7 +154,7 @@ export function TopNavHUD() {
                 aria-label={es ? 'Abrir navegación de secciones' : 'Open sections navigation'}
                 className="flex w-full items-center justify-between gap-2 rounded-[4px] px-1 py-1 text-left text-xs font-medium text-[var(--text-primary)]"
               >
-                <span className="flex min-w-0 items-baseline gap-2">
+                <span className="hud-nav-current flex min-w-0 items-baseline gap-2">
                   <span className="font-mono text-[11px] tabular-nums text-[var(--accent-primary)]">
                     0{activeStation.index} / 05
                   </span>
@@ -174,13 +175,13 @@ export function TopNavHUD() {
               id="portfolio-station-nav"
               aria-label={es ? 'Estaciones del portafolio' : 'Portfolio stations'}
               data-open={mobileMenuOpen ? 'true' : 'false'}
-              className="hud-drawer order-4 w-full md:border-t md:border-[var(--border-subtle)] md:pt-1.5 lg:order-2 lg:w-auto lg:border-t-0 lg:pt-0"
+              className="hud-drawer order-4 w-full md:border-t md:border-[var(--border-subtle)] md:pt-1.5 min-[1100px]:order-2 min-[1100px]:w-auto min-[1100px]:border-t-0 min-[1100px]:pt-0"
               {...inertWhen(isMobileNav && !mobileMenuOpen)}
             >
               <div className="hud-drawer__inner">
                 <ul
                   onPointerLeave={hideHoverPill}
-                  className="relative grid grid-cols-1 gap-1 border-t border-[var(--border-subtle)] pt-2 md:flex md:items-center md:justify-between md:border-t-0 md:pt-0 lg:justify-center lg:gap-1 xl:gap-2"
+                  className="relative grid grid-cols-1 gap-1 border-t min-[500px]:grid-cols-2 border-[var(--border-subtle)] pt-2 md:flex md:items-center md:justify-between md:border-t-0 md:pt-0 min-[1100px]:justify-center min-[1100px]:gap-1 xl:gap-2"
                 >
                   <li
                     ref={hoverPillRef}
@@ -223,7 +224,7 @@ export function TopNavHUD() {
                   })}
                   <li
                     aria-hidden="true"
-                    className="nav-indicator pointer-events-none absolute left-0 hidden h-[2px] bg-[var(--accent-primary)] md:block md:-bottom-[6px] lg:-bottom-[9px]"
+                    className="nav-indicator pointer-events-none absolute left-0 hidden h-[2px] bg-[var(--accent-primary)] md:block md:-bottom-[6px] min-[1100px]:-bottom-[9px]"
                     data-ready={indicator.ready ? 'true' : 'false'}
                     style={{ width: indicator.width, transform: `translateX(${indicator.x}px)` }}
                   />
@@ -232,7 +233,7 @@ export function TopNavHUD() {
             </nav>
 
             {/* Actions: master mute, settings gear and resume */}
-            <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-3">
+            <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 min-[1100px]:order-3">
               <SoundToggle />
               <button
                 ref={settingsToggleRef}

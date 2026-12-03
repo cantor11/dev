@@ -5,6 +5,7 @@ import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { type Locale, PROFILE } from '@/data/portfolioData';
 import { useTurnstile } from '@/hooks/useTurnstile';
+import { scrollWithin } from '@/utils/documentScroll';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { submitContactMessage } from '@/utils/contactTransport';
 import {
@@ -113,6 +114,13 @@ export function ContactForm({ locale }: { locale: Locale }) {
     };
   }, []);
 
+  const focusField = (name: Field) => {
+    const field = document.getElementById(`cf-${name}`);
+    const scroller = field?.closest<HTMLElement>('.classic');
+    if (scroller && field) scrollWithin(scroller, field.parentElement ?? field, false, field);
+    else field?.focus();
+  };
+
   const validate = () => {
     const next: Partial<Record<Field, true>> = {};
     if (values.name.trim().length < MIN_CONTACT_NAME_LENGTH) next.name = true;
@@ -180,7 +188,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
         const invalidField = outcome.field as Field;
         setErrors({ [invalidField]: true });
         setStatus('idle');
-        document.getElementById(`cf-${invalidField}`)?.focus();
+        focusField(invalidField);
         return;
       }
       turnstile.reset();
@@ -198,7 +206,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     setErrors(next);
     const first = (['name', 'email', 'message'] as Field[]).find((field) => next[field]);
     if (first) {
-      document.getElementById(`cf-${first}`)?.focus();
+      focusField(first);
       return;
     }
     void send();

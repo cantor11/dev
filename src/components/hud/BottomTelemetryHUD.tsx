@@ -44,7 +44,7 @@ export function BottomTelemetryHUD() {
           ? `Estación ${activeStation.index} de 5: ${activeStation.label.es}`
           : `Station ${activeStation.index} of 5: ${activeStation.label.en}`}
       </p>
-      <div className="pointer-events-auto mx-auto flex max-w-7xl flex-col gap-2.5 rounded-[6px] px-3.5 py-2.5 studio-surface sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="hud-telemetry-panel pointer-events-auto mx-auto flex max-w-7xl flex-col gap-2.5 rounded-[6px] px-3.5 py-2.5 studio-surface sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex shrink-0 items-center gap-1">
             <button
@@ -80,13 +80,13 @@ export function BottomTelemetryHUD() {
               </span>
               <ScrambleText text={station.shortLabel[locale]} animateOnMount />
             </h2>
-            <p className="truncate text-xs text-[var(--text-secondary)]">
+            <p className="hud-telemetry-summary truncate text-xs text-[var(--text-secondary)]">
               {station.subtitle[locale]}
             </p>
           </div>
         </div>
 
-        <div key={`actions-${station.id}`} className="swap-actions flex flex-wrap items-center gap-2">
+        <div key={`actions-${station.id}`} className="hud-telemetry-actions swap-actions flex flex-wrap items-center gap-2">
           {stationNodes.map((node, index) => {
             const isNodeHovered = hoveredNodeId === node.id || focusedNodeId === node.id;
             const isPrimaryAction = index === 0;
