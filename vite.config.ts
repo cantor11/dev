@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
@@ -15,6 +16,8 @@ const BUILD_DATE = new Date().toISOString().slice(0, 10);
  * Content Security Policy for the deployed site. GitHub Pages cannot send
  * headers, so it goes in a meta tag, and only in production (the dev server
  * injects inline scripts for HMR). Every source is the site itself:
+ * - The theme bootstrap is inlined so it can run before paint without a request;
+ *   its exact source is authorized by a hash in this policy and in Vercel's header.
  * - 'wasm-unsafe-eval': Rapier and the DRACO decoder compile WebAssembly;
  * - blob: workers and scripts: the DRACO decoder and troika (3D text) run in
  *   workers built from blob URLs, and troika's worker importScripts() its
@@ -36,36 +39,49 @@ function contactEndpointOrigin(): string {
 
 const CONTACT_ORIGIN = contactEndpointOrigin();
 
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval' blob: https://challenges.cloudflare.com",
-  "worker-src 'self' blob:",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  `connect-src 'self' blob: data: https://challenges.cloudflare.com${CONTACT_ORIGIN ? ` ${CONTACT_ORIGIN}` : ''}`,
-  'frame-src https://challenges.cloudflare.com',
-  "media-src 'self' blob:",
-  "manifest-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
+function contentSecurityPolicy(themeScriptHash: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' '${themeScriptHash}' 'wasm-unsafe-eval' blob: https://challenges.cloudflare.com`,
+    "worker-src 'self' blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self' blob: data: https://challenges.cloudflare.com${CONTACT_ORIGIN ? ` ${CONTACT_ORIGIN}` : ''}`,
+    'frame-src https://challenges.cloudflare.com',
+    "media-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
 
 function productionHead(): Plugin {
   let outDir = 'dist';
+  let themeHash: string;
   return {
     name: 'production-head',
     apply: 'build',
     configResolved(config) {
       outDir = path.resolve(config.root, config.build.outDir);
+      const entry = fs.readFileSync(path.join(config.root, 'index.html'), 'utf8');
+      const themeSource = entry.match(/<script data-theme-init>([\s\S]*?)<\/script>/)?.[1];
+      if (themeSource === undefined) throw new Error('Missing inline theme bootstrap');
+      themeHash = `sha256-${createHash('sha256')
+        .update(themeSource.replace(/\r\n?/g, '\n'))
+        .digest('base64')}`;
+      const vercelHeaders = fs.readFileSync(path.join(__dirname, 'vercel.json'), 'utf8');
+      if (!vercelHeaders.includes(`'${themeHash}'`)) {
+        throw new Error(`Update the theme bootstrap hash in vercel.json to '${themeHash}'`);
+      }
     },
     transformIndexHtml(html) {
       return html
         .replace(
           '<meta charset="UTF-8" />',
           `<meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}" />
+    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(themeHash)}" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />`,
         )
         .replace(/"dateModified": "\d{4}-\d{2}-\d{2}"/, `"dateModified": "${BUILD_DATE}"`);

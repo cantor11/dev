@@ -4,8 +4,18 @@
 @import "./styles/landing.css";
 @import "./styles/effects.css";
 
+/* The italic face is only used for the two-letter monogram. */
+@font-face {
+  font-family: "Newsreader Monogram";
+  src: url("/fonts/newsreader-monogram.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 @theme inline {
   --font-display: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --font-monogram: "Newsreader Monogram", "Newsreader Variable", Georgia, "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

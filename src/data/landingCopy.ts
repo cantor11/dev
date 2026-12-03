@@ -27,7 +27,6 @@ export const LANDING_COPY = {
     es: 'Dentro del portafolio: teclas 1 a 5 y flechas',
     en: 'Inside the portfolio: keys 1 to 5 and arrows',
   },
-  enterStation: { es: 'Entrar en', en: 'Enter at' },
   facts: [
     {
       label: { es: 'Base', en: 'Based in' },

@@ -46,7 +46,7 @@ describe('2D landing cover', () => {
     fireEvent.click(screen.getByRole('button', { name: /Descargar hoja de vida/ }));
     expect(usePortfolioStore.getState().resumeModalOpen).toBe(true);
     usePortfolioStore.setState({ resumeModalOpen: false });
-    expect(screen.getAllByRole('button', { name: /^Entrar en / })).toHaveLength(5);
+    expect(screen.getAllByRole('button', { name: /^0[1-5] / })).toHaveLength(5);
     expect(document.body.textContent).not.toContain(String.fromCharCode(0x2014));
 
     fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma a inglés/ }));
@@ -66,7 +66,7 @@ describe('2D landing cover', () => {
     const onEnterIntent = vi.fn();
     render(<LandingPage onPrefetch={vi.fn()} onEnterIntent={onEnterIntent} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar en Proyectos' }));
+    fireEvent.click(screen.getByRole('button', { name: '04 Proyectos' }));
 
     const state = usePortfolioStore.getState();
     expect(onEnterIntent).toHaveBeenCalledTimes(1);

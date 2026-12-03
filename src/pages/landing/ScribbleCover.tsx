@@ -26,7 +26,7 @@ interface ScribbleCoverProps {
 
 /**
  * First-entrance cover for the landing: a wide ribbon following the
- * scribble path unwinds (stroke-dashoffset 0 to -length) while its width
+ * scribble path unwinds (stroke-dashoffset 0 to -1) while its width
  * shrinks, revealing the editorial composition underneath. The same player
  * winds it back when the visitor enters the 3D portfolio.
  */
@@ -41,7 +41,6 @@ export function ScribbleCover({
   const ribbonRef = useRef<SVGPathElement>(null);
   const lineRef = useRef<SVGPathElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
-  const lengthRef = useRef(1);
   const stateRef = useRef<ScribbleState>(
     initialProgress === 1
       ? { progress: 1, holdLeftMs: 0, markOpacity: 0 }
@@ -55,7 +54,7 @@ export function ScribbleCover({
 
   const paint = useCallback((state: ScribbleState) => {
     const frame = scribbleFrameAt(state.progress, state.markOpacity);
-    const offset = `${frame.dashOffsetRatio * lengthRef.current}`;
+    const offset = String(frame.dashOffsetRatio);
     ribbonRef.current?.setAttribute('stroke-dashoffset', offset);
     ribbonRef.current?.setAttribute('stroke-width', `${frame.strokeWidth}`);
     lineRef.current?.setAttribute('stroke-dashoffset', offset);
@@ -65,14 +64,8 @@ export function ScribbleCover({
     if (rootRef.current) rootRef.current.style.visibility = state.progress >= 1 ? 'hidden' : 'visible';
   }, []);
 
-  // Measure the path once mounted; its length drives dasharray and dashoffset
+  // Both strokes use SVG's normalized pathLength so the first paint needs no layout read.
   useLayoutEffect(() => {
-    const ribbon = ribbonRef.current;
-    const length =
-      ribbon && typeof ribbon.getTotalLength === 'function' ? ribbon.getTotalLength() : 40000;
-    lengthRef.current = length;
-    ribbon?.setAttribute('stroke-dasharray', `${length}`);
-    lineRef.current?.setAttribute('stroke-dasharray', `${length}`);
     paint(stateRef.current);
   }, [paint]);
 
@@ -181,6 +174,8 @@ export function ScribbleCover({
         <path
           ref={ribbonRef}
           d={SCRIBBLE_PATH}
+          pathLength={1}
+          strokeDasharray={1}
           stroke="var(--bg-muted)"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -188,6 +183,8 @@ export function ScribbleCover({
         <path
           ref={lineRef}
           d={SCRIBBLE_PATH}
+          pathLength={1}
+          strokeDasharray={1}
           stroke="var(--accent-primary)"
           strokeWidth={4}
           strokeLinecap="round"
@@ -197,7 +194,7 @@ export function ScribbleCover({
 
       <div ref={markRef} className="absolute inset-0 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <span className="font-display text-5xl font-medium italic tracking-tight text-[var(--accent-primary)] sm:text-6xl">
+          <span className="font-monogram text-5xl font-medium italic tracking-tight text-[var(--accent-primary)] sm:text-6xl">
             JC
           </span>
           <span className="h-px w-10 bg-[var(--accent-primary)]" />

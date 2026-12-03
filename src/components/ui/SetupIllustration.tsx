@@ -15,6 +15,7 @@ export const SetupIllustration = forwardRef<HTMLImageElement, SetupIllustrationP
   { alt, sizes, className, defaultSize = 800, loading, decoding = 'async', fetchPriority },
   ref,
 ) {
+  const src680 = withBase('images/landing/estudio-setup-680.webp');
   const src800 = withBase('images/landing/estudio-setup-800.webp');
   const src1600 = withBase('images/landing/estudio-setup-1600.webp');
   const priorityAttr = fetchPriority ? ({ fetchpriority: fetchPriority } as Record<string, string>) : {};
@@ -23,7 +24,7 @@ export const SetupIllustration = forwardRef<HTMLImageElement, SetupIllustrationP
       draggable={false}
       ref={ref}
       src={defaultSize === 1600 ? src1600 : src800}
-      srcSet={`${src800} 800w, ${src1600} 1600w`}
+      srcSet={`${src680} 680w, ${src800} 800w, ${src1600} 1600w`}
       sizes={sizes}
       width={1600}
       height={1184}

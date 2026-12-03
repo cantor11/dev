@@ -239,7 +239,7 @@ export function ClassicPage() {
             <span
               aria-hidden="true"
               translate="no"
-              className="shrink-0 font-display text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
+              className="shrink-0 font-monogram text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
             >
               JC
             </span>

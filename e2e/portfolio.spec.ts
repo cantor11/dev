@@ -61,8 +61,13 @@ test.describe('Theme on animated entry and classic console', () => {
 
   for (const theme of ['light', 'dark'] as const) {
     test(`renders the curtain and terminal in ${theme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme === 'light' ? 'dark' : 'light' });
       await page.addInitScript((value) => localStorage.setItem('jc-portfolio-theme', value), theme);
+      await page.route('**/assets/index-*.js', (route) => route.abort());
       await page.goto('./');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.unroute('**/assets/index-*.js');
+      await page.reload();
       await expect(page.locator('[data-scribble-cover] path').first()).toHaveCSS(
         'stroke',
         theme === 'light' ? 'rgb(230, 224, 212)' : 'rgb(36, 34, 30)',

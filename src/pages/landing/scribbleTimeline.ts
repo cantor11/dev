@@ -33,7 +33,7 @@ const WIDTH_START = 0.31 * SCRIBBLE_DIAGONAL;
 const WIDTH_END = 0.08 * SCRIBBLE_DIAGONAL;
 
 export interface ScribbleFrame {
-  /** Multiplier of the measured path length (0 = fully drawn, -1 = fully unwound). */
+  /** Normalized path offset (0 = fully drawn, -1 = fully unwound). */
   dashOffsetRatio: number;
   strokeWidth: number;
   groundOpacity: number;

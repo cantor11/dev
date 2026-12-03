@@ -189,7 +189,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             <span
               aria-hidden="true"
               translate="no"
-              className="shrink-0 font-display text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
+              className="shrink-0 font-monogram text-[1.375rem] italic leading-none text-[var(--accent-primary)]"
             >
               JC
             </span>
@@ -320,7 +320,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             <SetupIllustration
               ref={plateRef}
               defaultSize={1600}
-              sizes="(min-width: 1280px) 50vw, (min-width: 1024px) 46vw, 100vw"
+              sizes="(min-width: 1280px) min(48rem, calc(min(100vw, 1440px) * 7 / 12 - 4.75rem)), (min-width: 1024px) calc(50vw - 4.5rem), (min-width: 640px) min(48rem, 100vw - 4rem), calc(100vw - 2rem)"
               alt={LANDING_COPY.plateAlt[locale]}
               fetchPriority="high"
               className="landing-plate__image h-auto w-full"
@@ -340,7 +340,6 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                     <button
                       type="button"
                       onClick={() => enter(station.id)}
-                      aria-label={`${LANDING_COPY.enterStation[locale]} ${station.label[locale]}`}
                       className="landing-index roll-host studio-press inline-flex items-baseline gap-2 rounded-[4px] px-2.5 py-1.5 text-sm text-[var(--text-secondary)]"
                     >
                       <span className="font-mono text-[11px] text-[var(--accent-primary)]">0{station.index}</span>
