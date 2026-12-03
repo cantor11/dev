@@ -169,7 +169,7 @@ export function ClassicPage() {
       setActive(current);
       setShowTop(root.scrollTop > 560);
       const max = root.scrollHeight - root.clientHeight;
-      if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? root.scrollTop / max : 0})`;
+      progressRef.current?.style.setProperty('--reading-progress', String(max > 0 ? root.scrollTop / max : 0));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -229,7 +229,7 @@ export function ClassicPage() {
       </a>
 
       <header className="classic-header sticky top-0 z-20 border-b border-[var(--border-subtle)]">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 max-[359px]:gap-2 max-[359px]:px-2 sm:px-8">
+        <div className="classic-header__bar mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 max-[359px]:gap-2 max-[359px]:px-2 sm:px-8">
           <button
             type="button"
             onClick={returnToLanding}
@@ -277,10 +277,10 @@ export function ClassicPage() {
             {navLinks('classic-nav-link flex items-center rounded-[4px] px-2.5 py-1.5 text-sm')}
           </ul>
         </nav>
-        <div aria-hidden="true" className="classic-progress">
-          <span ref={progressRef} />
-        </div>
       </header>
+      <div aria-hidden="true" className="classic-progress">
+        <span ref={progressRef} />
+      </div>
 
       {noticeInfo && (
         <div role="status" className="mx-auto mt-6 max-w-6xl px-4 sm:px-8">
@@ -301,25 +301,21 @@ export function ClassicPage() {
       )}
 
       <main id="clasica-contenido" tabIndex={-1} className="mx-auto max-w-6xl px-4 outline-none sm:px-8">
-        <section aria-labelledby="clasica-titulo" className="grid items-center gap-10 pt-12 pb-12 sm:pt-16 lg:grid-cols-12 lg:pb-16">
-          <div className="lg:col-span-7">
-            <p className="inline-flex items-center gap-2 rounded-full border border-[var(--border-control)] px-3 py-1 text-xs text-[var(--text-secondary)]">
-              <span aria-hidden="true" className="classic-status-dot" />
-              {t.status}
-            </p>
-            <p className="mt-6 font-mono text-sm text-[var(--accent-primary)]">{t.hello}</p>
+        <section aria-labelledby="clasica-titulo" className="classic-hero">
+          <div className="classic-hero__intro mx-auto max-w-4xl text-center">
+            <p className="classic-hero__eyebrow font-mono text-xs text-[var(--accent-primary)]">{t.heroLabel}</p>
             <h1
               id="clasica-titulo"
               ref={headingRef}
               tabIndex={-1}
-              className="mt-2 font-display text-[clamp(3rem,8vw,5.75rem)] leading-[0.95] font-medium tracking-[-0.02em] outline-none"
+              className="mt-4 font-display text-[clamp(2.875rem,9vw,7.5rem)] leading-[0.95] font-medium tracking-[-0.02em] text-balance outline-none"
             >
               {PROFILE.shortName}
             </h1>
-            <p className="mt-5 text-lg sm:text-xl">{PROFILE.role[locale]}</p>
-            <p className="mt-3 max-w-[60ch] leading-relaxed text-[var(--text-secondary)]">{PROFILE.summary[locale]}</p>
+            <p className="mt-5 text-lg text-balance sm:text-xl">{PROFILE.role[locale]}</p>
+            <p className="mx-auto mt-3 max-w-[60ch] leading-relaxed text-pretty text-[var(--text-secondary)]">{PROFILE.summary[locale]}</p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <a
                 href={`#${sectionDomId('proyectos')}`}
                 className="studio-cta studio-press inline-flex items-center gap-2 rounded-[6px] px-5 py-2.5 text-sm font-semibold"
@@ -355,23 +351,24 @@ export function ClassicPage() {
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <ClassicTerminal locale={locale} canTry3d={canTry3d} />
+          <div className="classic-hero__details grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
+            <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-4 lg:grid-cols-2 lg:grid-rows-2">
+              {stats.map((stat) => (
+                <li key={stat.label} className="flex">
+                  <a
+                    href={`#${sectionDomId(stat.target)}`}
+                    className="classic-stat-link w-full justify-center px-4 py-3 sm:px-5 sm:py-4"
+                  >
+                    <span className="mt-1 text-xs text-[var(--text-secondary)]">{stat.label}</span>
+                    <span className="font-display text-3xl font-medium tabular-nums sm:text-4xl">{stat.value}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="min-w-0">
+              <ClassicTerminal locale={locale} canTry3d={canTry3d} />
+            </div>
           </div>
-
-          <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-[8px] border border-[var(--border-subtle)] bg-[var(--border-subtle)] sm:grid-cols-4 lg:col-span-12">
-            {stats.map((stat) => (
-              <li key={stat.label} className="flex">
-                <a
-                  href={`#${sectionDomId(stat.target)}`}
-                  className="classic-stat-link w-full px-5 py-4"
-                >
-                  <span className="mt-1 text-xs text-[var(--text-secondary)]">{stat.label}</span>
-                  <span className="font-display text-3xl font-medium tabular-nums sm:text-4xl">{stat.value}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
         </section>
 
         <section id={sectionDomId('sobre-mi')} aria-labelledby="clasica-sobre-mi-title" className="classic-section">

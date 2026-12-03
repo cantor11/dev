@@ -130,6 +130,47 @@
   padding-top: env(safe-area-inset-top);
 }
 
+.classic-header__bar {
+  padding-block: 0.875rem;
+}
+
+@media (min-width: 64rem) {
+  .classic-header__bar {
+    padding-block: 1rem;
+  }
+}
+
+@media (max-height: 26.25rem) {
+  .classic-header__bar {
+    padding-block: 0.625rem;
+  }
+}
+
+.classic-hero {
+  position: relative;
+  padding-block: clamp(2.75rem, 7.2svh, 5.5rem) clamp(2.75rem, 6svh, 4.75rem);
+}
+
+.classic-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.classic-hero__eyebrow::before,
+.classic-hero__eyebrow::after {
+  content: '';
+  inline-size: clamp(1rem, 4vw, 2.75rem);
+  block-size: 1px;
+  background: var(--border-control);
+}
+
+.classic-hero__details {
+  margin-block-start: clamp(2.5rem, 6svh, 4.5rem);
+}
+
 .classic-bullet {
   position: relative;
   padding-inline-start: 18px;
@@ -156,20 +197,58 @@
   }
 }
 
-/* Reading progress under the sticky header */
+/* The same reading indicator moves to the margin when the layout has room. */
 .classic-progress {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -1px;
+  position: fixed;
+  z-index: 21;
+  inset-inline: 0 var(--classic-sbw, 0px);
+  inset-block-start: calc(var(--classic-header) - 1px);
   block-size: 2px;
+  pointer-events: none;
 }
 
 .classic-progress span {
   display: block;
   block-size: 100%;
   background: var(--accent-primary);
-  transform: scaleX(0);
+  transform: scaleX(var(--reading-progress, 0));
   transform-origin: left center;
+}
+
+@media (min-width: 90rem) and (min-height: 34rem) {
+  .classic-progress {
+    inset-inline-start: calc((100% - 72rem) / 4);
+    inset-inline-end: auto;
+    inset-block-start: 50%;
+    inline-size: 13px;
+    block-size: clamp(8rem, 24svh, 16rem);
+    transform: translateY(-50%);
+    background:
+      linear-gradient(var(--border-control), var(--border-control)) center / 1px 100% no-repeat,
+      repeating-linear-gradient(to bottom, var(--border-subtle) 0 1px, transparent 1px 12px);
+  }
+
+  .classic-progress span {
+    inline-size: 3px;
+    margin-inline: auto;
+    transform: scaleY(var(--reading-progress, 0));
+    transform-origin: center top;
+  }
+
+  .classic-hero::after {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(100% + 2rem);
+    inset-block-start: clamp(5rem, 12svh, 9rem);
+    inline-size: min(8vw, 12rem, calc((100vw - 72rem) / 2 - 3rem));
+    block-size: clamp(14rem, 32svh, 24rem);
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+    background-size: 24px 24px;
+    mask-image: linear-gradient(to right, #000, transparent);
+  }
 }
 
 .classic-terminal {
@@ -221,6 +300,10 @@
   line-height: 1.6;
   scrollbar-width: thin;
   scrollbar-color: var(--border-control) transparent;
+}
+
+.classic-hero__details .classic-terminal__log {
+  block-size: clamp(9rem, 15svh, 12rem);
 }
 
 .classic-terminal__line {

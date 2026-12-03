@@ -25,8 +25,7 @@ export const CLASSIC_COPY = {
     home: 'Portada',
     open3d: 'Ver en 3D',
     resume: 'Hoja de vida',
-    status: 'Último semestre en proceso · Software, datos y agentes de IA',
-    hello: 'Hola, soy',
+    heroLabel: 'Portafolio',
     viewProjects: 'Ver proyectos',
     downloadCv: 'Descargar hoja de vida',
     stats: {
@@ -78,8 +77,7 @@ export const CLASSIC_COPY = {
     home: 'Cover',
     open3d: 'View in 3D',
     resume: 'Resume',
-    status: 'Final semester in progress · Software, data and AI agents',
-    hello: "Hi, I'm",
+    heroLabel: 'Portfolio',
     viewProjects: 'View projects',
     downloadCv: 'Download resume',
     stats: {
