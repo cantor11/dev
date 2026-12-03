@@ -39,7 +39,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const LIMITS = { name: 100, email: 200, topic: 80, message: 5000, token: 2048 } as const;
 const MAX_BODY_BYTES = 16_384;
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-/** Faster than this, a human did not type the message. */
+/** Minimum fill time for deployments without Turnstile. */
 export const MIN_FILL_MS = 2500;
 
 /** Collapses whitespace and strips control characters (no header tricks in the subject). */
@@ -64,10 +64,11 @@ export function validateContact(input: unknown): ValidationResult {
 }
 
 /** True when the request looks automated (honeypot filled or sent too fast). */
-export function looksLikeBot(input: unknown): boolean {
+export function looksLikeBot(input: unknown, checkFillTime = true): boolean {
   if (!input || typeof input !== 'object') return true;
   const raw = input as Record<string, unknown>;
   if (typeof raw.company === 'string' && raw.company.trim() !== '') return true;
+  if (!checkFillTime) return false;
   const elapsed = Number(raw.elapsedMs);
   return !Number.isFinite(elapsed) || elapsed < MIN_FILL_MS;
 }
@@ -210,13 +211,13 @@ export async function POST(request: Request): Promise<Response> {
     return json(400, { ok: false, error: 'body' }, origin);
   }
 
-  // Bots get a normal-looking answer and nothing is sent
-  if (looksLikeBot(body)) return json(200, { ok: true }, origin);
+  const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY ?? '').trim();
+  // A valid challenge is stronger evidence than typing time, which is unreliable with pasted text.
+  if (looksLikeBot(body, !turnstileSecret)) return json(200, { ok: true }, origin);
 
   const result = validateContact(body);
   if (!result.ok) return json(400, { ok: false, error: 'invalid', field: result.field }, origin);
 
-  const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY ?? '').trim();
   if (turnstileSecret) {
     const token = (body as Record<string, unknown>).turnstileToken;
     const verified = await verifyTurnstile(token, turnstileSecret, ip);

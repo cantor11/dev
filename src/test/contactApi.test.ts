@@ -134,7 +134,7 @@ describe('Contact function (Vercel + Resend)', () => {
 
     // Missing token -> 403 captcha without calling Resend
     const missingFetch = vi.spyOn(globalThis, 'fetch');
-    const missing = await POST(request(valid));
+    const missing = await POST(request({ ...valid, elapsedMs: 200 }));
     expect(missing.status).toBe(403);
     expect(await missing.json()).toEqual({ ok: false, error: 'captcha' });
     expect(missingFetch).not.toHaveBeenCalled();
@@ -149,7 +149,7 @@ describe('Contact function (Vercel + Resend)', () => {
     missingFetch
       .mockResolvedValueOnce(new Response('{"success":true}', { status: 200 }))
       .mockResolvedValueOnce(new Response('{"id":"email_123"}', { status: 200 }));
-    const ok = await POST(request({ ...valid, turnstileToken: 'good-token' }));
+    const ok = await POST(request({ ...valid, elapsedMs: 200, turnstileToken: 'good-token' }));
     expect(ok.status).toBe(200);
     expect(missingFetch).toHaveBeenCalledTimes(3);
     expect(missingFetch.mock.calls[1][0]).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');

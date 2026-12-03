@@ -5,8 +5,11 @@ export function installContentProtection() {
     document.addEventListener(type, prevent);
   }
   document.addEventListener('paste', (event) => {
-    const target = event.target;
-    if (target instanceof HTMLElement && (target.matches('input, textarea') || target.isContentEditable)) return;
-    event.preventDefault();
+    const isEditable = (node: EventTarget | null) =>
+      node instanceof HTMLElement && (node.matches('input, textarea') || node.isContentEditable);
+    // Some clipboard events are retargeted to the document while the field retains focus.
+    if (!event.composedPath().some(isEditable) && !isEditable(document.activeElement)) {
+      event.preventDefault();
+    }
   });
 }
