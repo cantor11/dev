@@ -194,7 +194,7 @@ export function ClassicBootOverlay({ chunkReady, onComplete }: ClassicBootOverla
       data-phase={phase}
       data-percent={percent}
       data-profile={profile}
-      className="theme-graphite classic-boot fixed inset-0 z-50 flex items-center justify-center px-3 py-4 sm:px-6 sm:py-6 text-[var(--text-primary)]"
+      className="classic-boot fixed inset-0 z-50 flex items-center justify-center px-3 py-4 sm:px-6 sm:py-6 text-[var(--text-primary)]"
     >
       <p role="status" className="sr-only">
         {phase === 'leaving'

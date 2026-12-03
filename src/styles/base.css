@@ -46,6 +46,14 @@
   --shadow-dialog: 0 24px 60px rgba(22, 21, 19, 0.18);
 }
 
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg-stage: #eae5da;
+    --text-primary: #161513;
+  }
+}
+
 @media (pointer: coarse), (max-width: 767px) {
   :root,
   :root[data-theme='dark'],
@@ -275,7 +283,7 @@ dialog.studio-dialog::backdrop {
   }
 }
 
-/* Graphite surface regardless of the active theme (cover and loader share it) */
+/* Graphite surface for the lab telemetry label */
 .theme-graphite {
   color-scheme: dark;
   --bg-stage: #11100e;

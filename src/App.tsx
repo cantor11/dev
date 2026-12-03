@@ -84,7 +84,7 @@ export function App() {
           </Suspense>
         </div>
         {classicBootActive && (
-          <Suspense fallback={<div className="theme-graphite fixed inset-0 z-50 bg-[var(--bg-stage)]" />}>
+          <Suspense fallback={<div className="fixed inset-0 z-50 bg-[var(--bg-stage)]" />}>
             <ClassicBootOverlay chunkReady={classicChunkReady} onComplete={finishClassicBoot} />
           </Suspense>
         )}

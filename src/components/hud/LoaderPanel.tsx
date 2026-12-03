@@ -26,8 +26,7 @@ function ringProgress(value: number, from: number, to: number): number {
  * Loading screen shared by the lazy 3D chunk (Suspense fallback) and the
  * asset loader inside the scene: concentric drafting rings that draw in with
  * the progress (copper on the outer ring only). When the scene is ready the
- * graphite surface opens as six staggered blinds; with reduced motion it
- * simply fades. It keeps the cover's graphite so the handoff has no jump.
+ * surface opens as six staggered blinds or fades with reduced motion.
  */
 export function LoaderPanel({ progress, detail, leaving = false }: LoaderPanelProps) {
   const locale = usePortfolioStore((s) => s.locale);
@@ -37,7 +36,7 @@ export function LoaderPanel({ progress, detail, leaving = false }: LoaderPanelPr
   return (
     <div
       data-state={leaving ? 'leaving' : 'visible'}
-      className="theme-graphite loader-overlay fixed inset-0 z-50 flex items-center justify-center px-6 text-[var(--text-primary)]"
+      className="loader-overlay fixed inset-0 z-50 flex items-center justify-center px-6 text-[var(--text-primary)]"
     >
       {/* Only the start and the end are announced, not every asset */}
       <p role="status" className="sr-only">
