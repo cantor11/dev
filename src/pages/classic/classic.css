@@ -10,7 +10,7 @@
 
 @media (min-width: 90rem) {
   .classic {
-    --edge-tint: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+    --edge-tint: color-mix(in srgb, var(--accent-soft) 48%, transparent);
     --edge-width: min(8vw, 12rem);
     background-image: linear-gradient(
       90deg,
