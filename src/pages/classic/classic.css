@@ -8,6 +8,20 @@
   scrollbar-color: var(--border-control) transparent;
 }
 
+@media (min-width: 90rem) {
+  .classic {
+    --edge-tint: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+    --edge-width: min(8vw, 12rem);
+    background-image: linear-gradient(
+      90deg,
+      var(--edge-tint),
+      transparent var(--edge-width),
+      transparent calc(100% - var(--edge-width)),
+      var(--edge-tint)
+    );
+  }
+}
+
 .classic::-webkit-scrollbar,
 .classic-terminal__log::-webkit-scrollbar,
 .classic-chat [role='log']::-webkit-scrollbar,
@@ -128,33 +142,6 @@
   background: color-mix(in srgb, var(--bg-stage) 86%, transparent);
   backdrop-filter: blur(10px);
   padding-top: env(safe-area-inset-top);
-}
-
-@media (min-width: 90rem) {
-  .classic-hero {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .classic-hero::before,
-  .classic-hero::after {
-    content: '';
-    position: absolute;
-    inset-block: 0 3rem;
-    inline-size: min(30rem, calc((100vw - var(--container-6xl)) / 2));
-    z-index: -1;
-    background: radial-gradient(ellipse, var(--accent-soft), transparent 70%);
-    opacity: 0.68;
-    pointer-events: none;
-  }
-
-  .classic-hero::before {
-    inset-inline-end: calc(100% + 1rem);
-  }
-
-  .classic-hero::after {
-    inset-inline-start: calc(100% + 1rem);
-  }
 }
 
 .classic-bullet {
