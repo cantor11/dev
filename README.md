@@ -1,6 +1,6 @@
 # Portafolio Web 3D Interactivo · Junior Orlando Cantor Arévalo
 
-**En vivo:** https://cantor11.github.io/dev/ (GitHub Pages) · preparado para Vercel con funciones serverless (ver "Despliegue en Vercel").
+**En vivo:** [Vercel](https://jcantor.vercel.app/) · [GitHub Pages](https://cantor11.github.io/dev/).
 
 ![Portada del portafolio](public/og-cover.png)
 
@@ -94,7 +94,7 @@ Pasos:
 - **Sin scroll del documento**: cada vista hace scroll en su propio contenedor; los enlaces internos de la versión sin 3D no tocan la URL ni el documento (`src/utils/documentScroll.ts`).
 - **CSP** inyectada en el build (GitHub Pages no permite cabeceras): solo el propio sitio, `wasm-unsafe-eval` para Rapier y DRACO, y `blob:` para los workers de DRACO y troika. `Referrer-Policy: strict-origin-when-cross-origin`.
 - **Privacidad**: los teléfonos viven solo en el PDF de la hoja de vida; una prueba revisa todos los archivos de texto versionados.
-- **Fechas**: `dateModified` del JSON-LD y `lastmod` del sitemap se fijan al día del build.
+- **SEO**. La URL canónica es `https://jcantor.vercel.app/`. Las fechas `dateModified` y `lastmod` registran la última actualización significativa del contenido.
 
 ## Trazabilidad Jira (Sprints 1 y 2)
 

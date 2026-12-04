@@ -226,16 +226,10 @@ function readInitialQuality(): { preset: QualityPreset; auto: boolean } {
   return { preset: lowEnd ? 'performance' : 'balanced', auto: true };
 }
 
-const DOCUMENT_TITLE: Record<Locale, string> = {
-  es: 'Junior Cantor · Portafolio Web 3D, Sistemas y Datos',
-  en: 'Junior Cantor · Web 3D Portfolio, Systems and Data',
-};
-
-/** Keeps <html lang> and the tab title in the language the visitor picked. */
+/** Keeps the document language in sync with the visitor's choice. */
 function syncDocumentLocale(locale: Locale): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = locale;
-  document.title = DOCUMENT_TITLE[locale];
 }
 
 const THEME_COLOR: Record<ThemeMode, string> = {

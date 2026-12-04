@@ -9,9 +9,6 @@ import glsl from 'vite-plugin-glsl';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** Day of the build: feeds the JSON-LD `dateModified` and the sitemap `lastmod`. */
-const BUILD_DATE = new Date().toISOString().slice(0, 10);
-
 /**
  * Content Security Policy for the deployed site. GitHub Pages cannot send
  * headers, so it goes in a meta tag, and only in production (the dev server
@@ -58,13 +55,11 @@ function contentSecurityPolicy(themeScriptHash: string): string {
 }
 
 function productionHead(): Plugin {
-  let outDir = 'dist';
   let themeHash: string;
   return {
     name: 'production-head',
     apply: 'build',
     configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir);
       const entry = fs.readFileSync(path.join(config.root, 'index.html'), 'utf8');
       const themeSource = entry.match(/<script data-theme-init>([\s\S]*?)<\/script>/)?.[1];
       if (themeSource === undefined) throw new Error('Missing inline theme bootstrap');
@@ -77,20 +72,12 @@ function productionHead(): Plugin {
       }
     },
     transformIndexHtml(html) {
-      return html
-        .replace(
-          '<meta charset="UTF-8" />',
-          `<meta charset="UTF-8" />
+      return html.replace(
+        '<meta charset="UTF-8" />',
+        `<meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(themeHash)}" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />`,
-        )
-        .replace(/"dateModified": "\d{4}-\d{2}-\d{2}"/, `"dateModified": "${BUILD_DATE}"`);
-    },
-    closeBundle() {
-      const sitemap = path.join(outDir, 'sitemap.xml');
-      if (!fs.existsSync(sitemap)) return;
-      const xml = fs.readFileSync(sitemap, 'utf8').replace(/<lastmod>[^<]*<\/lastmod>/g, `<lastmod>${BUILD_DATE}</lastmod>`);
-      fs.writeFileSync(sitemap, xml);
+      );
     },
   };
 }
