@@ -278,20 +278,9 @@
   overscroll-behavior: contain;
 }
 
-/* The arcade surface takes focus from the keyboard: show where it is */
-.arcade-surface {
-  outline: none;
-}
-
-.arcade-surface:focus-visible {
-  outline: 2px solid var(--accent-primary);
-  outline-offset: -8px;
-  border-radius: 12px;
-}
-
 /* Headings and regions that only receive focus from script (tabindex="-1")
    move the screen reader cursor; they do not need a visible ring */
-[tabindex='-1']:not(.arcade-surface):focus {
+[tabindex='-1']:focus {
   outline: none;
 }
 

@@ -24,7 +24,7 @@ const IDLE_DRIFT_AMPLITUDE_RAD = THREE.MathUtils.degToRad(7);
 const IDLE_DRIFT_SPEED = 0.18;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const ORBIT_MIN_DISTANCE = 3.0;
-/** Lets the camera sit close to the monitor while Packet Runner is played. */
+/** Lets the camera sit close to the monitor while playing. */
 const ARCADE_MIN_DISTANCE = 0.3;
 
 function getResponsiveCameraCoords(
@@ -91,7 +91,23 @@ function getArcadePose(camera: THREE.Camera): [THREE.Vector3, THREE.Vector3] {
   const distance = Math.max(fitHeight, fitWidth);
   const target = new THREE.Vector3(...ARCADE_SCREEN.center);
   if (shortLandscape) target.y -= 0.105;
-  return [target.clone().add(new THREE.Vector3(0, 0.02, distance)), target];
+  return [target.clone().add(new THREE.Vector3(0, 0, distance)), target];
+}
+
+/** The monitor face is a rectangular plane at this square-on camera pose. */
+function publishArcadeBounds(camera: THREE.Camera): void {
+  camera.updateMatrixWorld();
+  const { center: [x, y, z], width, height } = ARCADE_SCREEN;
+  const topLeft = new THREE.Vector3(x - width / 2, y + height / 2, z).project(camera);
+  const bottomRight = new THREE.Vector3(x + width / 2, y - height / 2, z).project(camera);
+  const vw = window.innerWidth / 2;
+  const vh = window.innerHeight / 2;
+  usePortfolioStore.getState().setArcadeBounds({
+    left: (1 + topLeft.x) * vw,
+    top: (1 - topLeft.y) * vh,
+    width: (bottomRight.x - topLeft.x) * vw,
+    height: (topLeft.y - bottomRight.y) * vh,
+  });
 }
 
 export function CameraRig() {
@@ -319,11 +335,16 @@ export function CameraRig() {
         controls.update();
       },
       onComplete: () => {
-        if (!entering) {
+        if (entering) {
+          const [position, target] = getArcadePose(camera);
+          camera.position.copy(position);
+          controls.target.copy(target);
+        } else {
           controls.minDistance = ORBIT_MIN_DISTANCE;
           controls.enabled = true;
         }
         controls.update();
+        if (entering) publishArcadeBounds(camera);
       },
     });
     tweenRef.current = tween;
@@ -444,10 +465,12 @@ export function CameraRig() {
       const controls = controlsRef.current;
       if (!controls) return;
       const state = usePortfolioStore.getState();
+      if (state.arcadeActive && !state.arcadeBounds) return;
       const [cam, target] = state.arcadeActive ? getArcadePose(camera) : getRestingPose(state);
       camera.position.copy(cam);
       controls.target.copy(target);
       controls.update();
+      if (state.arcadeActive) publishArcadeBounds(camera);
     };
     const onResize = () => {
       window.clearTimeout(timer);
@@ -479,7 +502,7 @@ export function CameraRig() {
       minDistance={ORBIT_MIN_DISTANCE}
       maxDistance={22}
       minPolarAngle={MIN_POLAR_RAD}
-      maxPolarAngle={MAX_POLAR_RAD}
+      maxPolarAngle={arcadeActive ? Math.PI / 2 : MAX_POLAR_RAD}
       rotateSpeed={0.75}
       zoomSpeed={0.85}
     />

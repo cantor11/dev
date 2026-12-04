@@ -226,16 +226,23 @@ test.describe('3D view', () => {
       await arcadeLaunch.click();
       const arcade = page.getByRole('region', { name: 'Arcade del PC' });
       await expect(arcade.getByRole('button', { name: /Packet Runner/ })).toBeFocused();
-      await expect(arcade.getByRole('button', { name: /Cable Coil/ })).toBeVisible();
+      await expect(arcade.getByRole('button', { name: /Pulso de relés/ })).toBeVisible();
+      const exitGame = page.locator('.arcade-exit').getByRole('button');
+      await expect(exitGame).toHaveCount(1);
+      await expect(exitGame).toHaveText('Salir del juego');
       await arcade.getByRole('button', { name: /Buscaminas/ }).click();
-      await expect(page.getByRole('application', { name: 'Buscaminas' })).toBeFocused();
+      const mineBoard = arcade.getByRole('group', { name: 'Tablero 8 por 8' });
+      await expect(mineBoard.getByRole('button')).toHaveCount(64);
+      await expect(mineBoard.getByRole('button', { name: /Fila 1, columna 1/ })).toBeFocused();
       await page.keyboard.press('ArrowRight');
-      await expect(arcade.getByText(/Fila 1, columna 2/)).toBeVisible();
+      await expect(mineBoard.getByRole('button', { name: /Fila 1, columna 2/ })).toBeFocused();
       await page.keyboard.press('f');
-      await expect(arcade.getByText(/Banderas 1\/8/)).toBeVisible();
-      await page.keyboard.press('Escape');
-      await expect(arcade.getByRole('heading', { name: 'Elegir juego' })).toBeVisible();
-      await page.keyboard.press('Escape');
+      await expect(mineBoard.getByRole('button', { name: 'Fila 1, columna 2: marcada' })).toBeFocused();
+      await arcade.getByRole('button', { name: 'Reiniciar partida' }).click();
+      await expect(mineBoard.getByRole('button', { name: 'Fila 1, columna 2: oculta' })).toBeVisible();
+      await arcade.getByRole('button', { name: 'Juegos' }).click();
+      await expect(arcade.getByRole('heading', { name: 'Elige un juego' })).toBeVisible();
+      await exitGame.click();
       await expect(arcadeLaunch).toBeFocused();
 
       // On a phone the card scrolls inside its panel only: the dialog box never grows

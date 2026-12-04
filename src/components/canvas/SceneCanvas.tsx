@@ -120,17 +120,24 @@ function SceneReadyAndTelemetry() {
  * stop drawing a scene nobody sees (the backdrop keeps the last frame). Any
  * invalidate (controls, resize) still renders on demand.
  */
-function PauseUnderCards() {
+function PauseBackgroundRender() {
   const setFrameloop = useThree((s) => s.setFrameloop);
+  const invalidate = useThree((s) => s.invalidate);
   const covered = usePortfolioStore((s) => s.selectedNodeId !== null);
+  const playing = usePortfolioStore((s) => s.arcadeActive && s.arcadeBounds !== null);
   useEffect(() => {
+    if (playing) {
+      setFrameloop('demand');
+      invalidate();
+      return;
+    }
     if (!covered) {
       setFrameloop('always');
       return;
     }
     const id = window.setTimeout(() => setFrameloop('demand'), 1400);
     return () => window.clearTimeout(id);
-  }, [covered, setFrameloop]);
+  }, [covered, playing, invalidate, setFrameloop]);
   return null;
 }
 
@@ -285,7 +292,8 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           ms={500}
           iterations={6}
           onDecline={() => {
-            if (!usePortfolioStore.getState().autoQuality) return;
+            const { autoQuality, arcadeActive } = usePortfolioStore.getState();
+            if (!autoQuality || arcadeActive) return;
             const deviceDpr = Math.min(window.devicePixelRatio || 1, maxCap);
             if (dprFactorRef.current > 0.7 && deviceDpr * dprFactorRef.current > 1.05) {
               setDprFactor((factor) => Math.max(0.7, factor - 0.15));
@@ -294,7 +302,7 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
             stepDownQuality();
           }}
         />
-        <PauseUnderCards />
+        <PauseBackgroundRender />
         <Suspense fallback={null}>
           <Selection>{children}</Selection>
           <Preload all />

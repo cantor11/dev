@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { type ArcadeGameId } from '@/games/deskArcade/games';
 import { readPrefersReducedMotion, saveMotionChoice } from '@/hooks/usePrefersReducedMotion';
 import {
   type InteractiveNodeId,
@@ -29,18 +28,15 @@ export type ClassicNotice = 'none' | 'no-webgl' | 'software' | 'scene-error';
 /** Which view the detail dialog opens on (contact card: composer or assistant). */
 export type ModalView = 'overview' | 'composer' | 'assistant';
 
-export type ArcadePhase = 'ready' | 'running' | 'over' | 'paused' | 'win';
 
 /** Lazy Rapier chunk behind "Registrar pedido". */
 export type PhysicsStatus = 'idle' | 'loading' | 'failed';
 
-/** Mirror of the desk arcade for the DOM overlay (updated on changes only). */
-export interface ArcadeHud {
-  phase: ArcadePhase;
-  score: number;
-  best: number;
-  flags?: number;
-  cell?: string;
+export interface ArcadeBounds {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 export interface RenderTelemetryStats {
@@ -102,12 +98,10 @@ export interface PortfolioState {
   setPhysicsStatus: (status: PhysicsStatus) => void;
   /** The game menu or a game is visible on the desk monitor. */
   arcadeActive: boolean;
-  arcadeGame: ArcadeGameId | null;
-  arcadeHud: ArcadeHud;
+  arcadeBounds: ArcadeBounds | null;
   startArcade: () => void;
   exitArcade: () => void;
-  selectArcadeGame: (game: ArcadeGameId | null) => void;
-  setArcadeHud: (hud: Partial<ArcadeHud>) => void;
+  setArcadeBounds: (bounds: ArcadeBounds) => void;
   /** GSS physics demo: orders dropped into the tray during this visit. */
   ordersPlaced: number;
   placeOrder: () => void;
@@ -185,17 +179,6 @@ const LOCALE_KEY = LOCALE_STORAGE_KEY;
 /** Saved only when the visitor picks a profile by hand (automatic tuning stays off then). */
 const QUALITY_KEY = 'jc-portfolio-quality';
 const THEME_KEY = THEME_STORAGE_KEY;
-const ARCADE_BEST_KEYS: Partial<Record<ArcadeGameId, string>> = {
-  runner: 'jc-portfolio-packet-best',
-  coil: 'jc-portfolio-coil-best',
-};
-
-function readArcadeBest(game: ArcadeGameId | null): number {
-  const key = game && ARCADE_BEST_KEYS[game];
-  const value = key ? Number(readSavedPreference(key)) : 0;
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
-}
-
 function readOnOffPreference(key: string): boolean {
   return readSavedPreference(key) !== 'off';
 }
@@ -300,19 +283,17 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   sceneEpoch: 0,
   physicsStatus: 'idle',
   arcadeActive: false,
-  arcadeGame: null,
+  arcadeBounds: null,
   ordersPlaced: 0,
-  arcadeHud: { phase: 'ready', score: 0, best: 0 },
 
   startArcade: () => {
     set({
       arcadeActive: true,
-      arcadeGame: null,
+      arcadeBounds: null,
       selectedNodeId: null,
       focusedNodeId: null,
       hoveredNodeId: null,
       initialModalView: 'overview',
-      arcadeHud: { phase: 'ready', score: 0, best: 0 },
     });
   },
 
@@ -323,28 +304,10 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   exitArcade: () => {
-    if (get().arcadeActive) set({ arcadeActive: false, arcadeGame: null });
+    if (get().arcadeActive) set({ arcadeActive: false, arcadeBounds: null });
   },
 
-  selectArcadeGame: (game) => {
-    if (!get().arcadeActive || get().arcadeGame === game) return;
-    set({ arcadeGame: game, arcadeHud: { phase: 'ready', score: 0, best: readArcadeBest(game) } });
-  },
-
-  setArcadeHud: (hud) => {
-    const { arcadeGame, arcadeHud: current } = get();
-    const next = { ...current, ...hud };
-    const key = arcadeGame && ARCADE_BEST_KEYS[arcadeGame];
-    if (key && next.score > next.best) {
-      next.best = next.score;
-      persistValue(key, String(next.best));
-    }
-    if (
-      next.phase === current.phase && next.score === current.score && next.best === current.best &&
-      next.flags === current.flags && next.cell === current.cell
-    ) return;
-    set({ arcadeHud: next });
-  },
+  setArcadeBounds: (arcadeBounds) => { if (get().arcadeActive) set({ arcadeBounds }); },
 
   enterPortfolio: (section) => {
     const target = section ?? get().targetSection;
@@ -387,6 +350,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: null,
       hoveredNodeId: null,
       arcadeActive: false,
+      arcadeBounds: null,
       isTransitioning: false,
     });
   },
@@ -407,6 +371,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: null,
       hoveredNodeId: null,
       arcadeActive: false,
+      arcadeBounds: null,
       isTransitioning: false,
       isAssetReady: false,
       sceneError: false,
@@ -441,6 +406,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: null,
       initialModalView: 'overview',
       arcadeActive: false,
+      arcadeBounds: null,
     });
   },
 
@@ -576,6 +542,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       selectedNodeId: null,
       focusedNodeId: null,
       arcadeActive: false,
+      arcadeBounds: null,
     });
   },
 
@@ -585,7 +552,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     if (get().contextLost !== contextLost) set({ contextLost });
   },
 
-  remountScene: () => set({ sceneEpoch: get().sceneEpoch + 1, contextLost: false, sceneError: false }),
+  remountScene: () => set({ sceneEpoch: get().sceneEpoch + 1, contextLost: false, sceneError: false, arcadeBounds: null }),
 
   setPhysicsStatus: (physicsStatus) => {
     if (get().physicsStatus !== physicsStatus) set({ physicsStatus });

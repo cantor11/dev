@@ -1,3 +1,5 @@
+import { type ArcadeGameId } from './games';
+
 export const SCREEN_WIDTH = 384;
 export const SCREEN_HEIGHT = 192;
 
@@ -60,11 +62,6 @@ export function rect(ctx: CanvasRenderingContext2D, x: number, y: number, w: num
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }
 
-export function frame(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, edge: string, fill: string): void {
-  rect(ctx, x, y, w, h, edge);
-  rect(ctx, x + 1, y + 1, w - 2, h - 2, fill);
-}
-
 const COURIER = [
   '..111111.....',
   '.122222111...',
@@ -85,25 +82,25 @@ const RELAY = [
   '.21111112.',
   '..222222..',
 ];
-const CABLE = [
-  '.....2222...',
-  '.....2112...',
-  '.2222211242.',
-  '.2111111122.',
-  '.212222222..',
-  '.212........',
-  '.2111222222.',
-  '.2222222222.',
+const SIGNAL = [
+  '..12222221..',
+  '.1221111221.',
+  '12213..31221',
+  '12123..32121',
+  '12123..32121',
+  '12213..31221',
+  '.1221111221.',
+  '..12222221..',
 ];
 
 export function sprite(
-  ctx: CanvasRenderingContext2D, kind: 'runner' | 'mines' | 'coil', x: number, y: number, size: number,
+  ctx: CanvasRenderingContext2D, kind: ArcadeGameId, x: number, y: number, size: number,
   flap = false,
 ): void {
-  const rows = kind === 'runner' ? COURIER : kind === 'mines' ? RELAY : CABLE;
+  const rows = kind === 'runner' ? COURIER : kind === 'mines' ? RELAY : SIGNAL;
   const colors = kind === 'runner'
     ? ['', PIXEL.rust, PIXEL.copper, PIXEL.cream, PIXEL.ink]
-    : kind === 'mines' ? ['', PIXEL.pine, PIXEL.green, PIXEL.cream] : ['', PIXEL.pine, PIXEL.green, PIXEL.cream, PIXEL.ink];
+    : kind === 'mines' ? ['', PIXEL.pine, PIXEL.green, PIXEL.cream] : ['', PIXEL.pine, PIXEL.green, PIXEL.cream];
   const ox = Math.round(x - rows[0].length * size / 2);
   const oy = Math.round(y - rows.length * size / 2);
   rows.forEach((line, row) => {

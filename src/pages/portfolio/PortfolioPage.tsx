@@ -1,6 +1,5 @@
 import '@/styles/hud.css';
 import { SceneCanvas } from '@/components/canvas/SceneCanvas';
-import { ArcadeOverlay } from '@/components/hud/ArcadeOverlay';
 import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
 import { ContextLostNotice } from '@/components/hud/ContextLostNotice';
 import { LoadingOverlay } from '@/components/hud/LoadingOverlay';
@@ -14,12 +13,15 @@ import { PortfolioPostProcessing } from '@/pages/portfolio/postprocessing/Portfo
 import { PortfolioStaging } from '@/pages/portfolio/staging/PortfolioStaging';
 import { StudioTimeline } from '@/pages/portfolio/staging/StudioTimeline';
 import { StationsWorld } from '@/pages/portfolio/world/StationsWorld';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
+const ArcadeOverlay = lazy(() => import('@/components/hud/ArcadeOverlay').then((module) => ({ default: module.ArcadeOverlay })));
+
 export function PortfolioPage() {
   const locale = usePortfolioStore((s) => s.locale);
+  const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -29,7 +31,7 @@ export function PortfolioPage() {
   }, [prefersReducedMotion, setAmbientMotion]);
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-[var(--bg-stage)]">
+    <div data-arcade={arcadeActive || undefined} className="relative h-dvh w-screen overflow-hidden bg-[var(--bg-stage)]">
       {/* A button, not a #link: the hash is the station route */}
       <button
         type="button"
@@ -41,7 +43,7 @@ export function PortfolioPage() {
       <TopNavHUD />
 
       <main
-        className="h-full w-full select-none"
+        className={`h-full w-full select-none ${arcadeActive ? 'pointer-events-none' : ''}`}
         aria-label={
           locale === 'es'
             ? 'Escenario 3D interactivo del portafolio de Junior Cantor'
@@ -63,7 +65,7 @@ export function PortfolioPage() {
       </main>
 
       <BottomTelemetryHUD />
-      <ArcadeOverlay />
+      {arcadeActive && <Suspense fallback={null}><ArcadeOverlay /></Suspense>}
       <ReactiveCursor />
       <DetailDialog25D />
       <ContextLostNotice />

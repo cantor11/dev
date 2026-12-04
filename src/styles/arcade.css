@@ -1,104 +1,408 @@
-.desk-arcade {
-  border-radius: 6px;
-  padding: 0.55rem 0.75rem;
-  background: var(--bg-surface);
-  color: var(--text-primary);
+.arcade-display {
+  --arcade-ink: #12141a;
+  --arcade-panel: #24252d;
+  --arcade-border: #605052;
+  --arcade-text: #f5e2c5;
+  --arcade-muted: #c1b4ab;
+  --arcade-accent: #ea995e;
+  position: fixed;
+  z-index: 45;
+  inset-inline-start: var(--screen-left);
+  inset-block-start: var(--screen-top);
+  inline-size: var(--screen-width);
+  block-size: var(--screen-height);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #302927;
+  background: var(--arcade-ink);
+  color: var(--arcade-text);
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.75rem;
 }
 
-.desk-arcade h2 {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.88rem;
-  font-weight: 600;
+.arcade-display[data-game='mines'] {
+  --arcade-accent: #c5baf1;
 }
 
-.desk-arcade__top,
-.desk-arcade__controls,
-.desk-arcade__buttons {
+.arcade-display[data-game='relay'] {
+  --arcade-accent: #83d4b1;
+}
+
+.arcade-display::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, #08070c18 0 1px, transparent 1px 4px);
+  content: '';
+}
+
+.arcade-display[data-expanded='true'] {
+  inset: env(safe-area-inset-top) max(0.5rem, 3vw) max(3.5rem, calc(3rem + env(safe-area-inset-bottom)));
+  inline-size: auto;
+  block-size: min(36rem, calc(100dvh - 4.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  max-inline-size: 44rem;
+  margin: auto;
+  border: 3px solid #514447;
+  box-shadow: 0 0 0 2px #151215, 0 12px 25px #101013b0;
+}
+
+.arcade-exit {
+  position: fixed;
+  z-index: 46;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.arcade-exit button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding: 0 0.8rem;
+  border-radius: 5px;
+  pointer-events: auto;
+}
+
+.arcade-display button {
+  border: 1px solid var(--arcade-border);
+  border-radius: 0;
+  background: var(--arcade-panel);
+  color: inherit;
+  cursor: pointer;
+}
+
+.arcade-display button:disabled,
+.arcade-display button[aria-disabled='true'] {
+  cursor: default;
+}
+
+.arcade-display button:focus-visible {
+  position: relative;
+  z-index: 3;
+  outline: 2px solid var(--arcade-accent);
+  outline-offset: -2px;
+}
+
+.arcade-display button[aria-pressed='true'] {
+  border-color: var(--arcade-accent);
+  background: #46394a;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arcade-display button:not(:disabled):hover {
+    border-color: var(--arcade-accent);
+  }
+}
+
+.arcade-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.25rem 0.5rem;
+  padding: 0.35rem 0.55rem;
+  border-bottom: 1px solid var(--arcade-border);
 }
 
-.desk-arcade__readout,
-.desk-arcade__hint,
-.desk-arcade__menu small {
-  color: var(--text-secondary);
+.arcade-toolbar h2 {
+  font-size: clamp(0.75rem, 1.7vw, 1rem);
+  font-weight: 600;
 }
 
-.desk-arcade__readout {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.7rem;
+.arcade-readout,
+.arcade-mines-hint,
+.arcade-relay-hint {
+  color: var(--arcade-muted);
+  font-size: 0.66rem;
 }
 
-.desk-arcade__controls,
-.desk-arcade__menu {
-  margin-top: 0.38rem;
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 0.38rem;
+.arcade-buttons {
+  display: flex;
+  gap: 0.3rem;
 }
 
-.desk-arcade__hint {
-  flex: 1 1 14rem;
-}
-
-.desk-arcade button {
+.arcade-buttons button,
+.arcade-mine-controls button,
+.arcade-relay-message button {
   display: inline-flex;
-  min-height: 2.75rem;
   align-items: center;
-  gap: 0.42rem;
-  padding-inline: 0.58rem;
-  border-radius: 4px;
-}
-
-.desk-arcade button[aria-pressed='true'] {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-}
-
-.desk-arcade__icon {
-  min-width: 2.75rem;
   justify-content: center;
+  gap: 0.25rem;
+  min-block-size: 2rem;
+  min-inline-size: 2rem;
+  padding-inline: 0.45rem;
 }
 
-.desk-arcade__menu {
+.arcade-menu {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.65rem, 3vh, 1.6rem);
+  padding: clamp(0.55rem, 2vw, 1.4rem);
+  background:
+    linear-gradient(90deg, #3b3039 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(#3b3039 1px, transparent 1px) 0 0 / 28px 28px,
+    #191920;
+}
+
+.arcade-menu h2 {
+  color: var(--arcade-text);
+  text-align: center;
+  font-size: clamp(1rem, 3vw, 2rem);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.arcade-menu-games {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.38rem;
+  gap: clamp(0.35rem, 1vw, 0.8rem);
 }
 
-.desk-arcade__menu button {
-  min-width: 0;
-  text-align: start;
-  line-height: 1.2;
+.arcade-menu-games button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-block-size: 4rem;
+  padding: 0.6rem 0.3rem;
+  border-block-start: 3px solid var(--cartridge, var(--arcade-accent));
+  text-align: center;
 }
 
-.desk-arcade__menu small {
+.arcade-menu-games [data-cartridge='mines'] { --cartridge: #b9b5e5; }
+.arcade-menu-games [data-cartridge='relay'] { --cartridge: #79c7a7; }
+
+.arcade-menu-games canvas {
+  inline-size: min(70%, 5rem);
+  block-size: auto;
+  image-rendering: pixelated;
+}
+
+.arcade-menu-games small {
+  color: var(--arcade-muted);
+  line-height: 1.25;
+}
+
+.arcade-playfield {
+  position: relative;
+  container-type: size;
+  flex: 1;
+  min-block-size: 0;
+  margin: 0.3rem;
+}
+
+.arcade-runner {
+  display: grid;
+  place-items: center;
+}
+
+.arcade-flight {
+  position: relative;
   display: block;
-  margin-block-start: 0.16rem;
+  inline-size: min(100cqw, 200cqh);
+  aspect-ratio: 2;
+  overflow: hidden;
+}
+
+.arcade-flight canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  image-rendering: pixelated;
+}
+
+.arcade-flight-message {
+  position: absolute;
+  inset-inline: 20%;
+  inset-block-end: 0.45rem;
+  display: grid;
+  padding: 0.3rem;
+  border: 1px solid var(--arcade-border);
+  background: #141218ef;
+  color: var(--arcade-text);
+  text-transform: uppercase;
+}
+
+.arcade-mines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.5rem, 27%);
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.arcade-board {
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  justify-self: center;
+  inline-size: min(100cqh, 71cqw, 25rem);
+  aspect-ratio: 1;
+  border: 1px solid var(--arcade-border);
+  background: var(--arcade-ink);
+}
+
+.arcade-board button {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 0;
+  place-items: center;
+  background: #3b3039;
+  box-shadow: inset 2px 2px #51414b;
+  touch-action: manipulation;
+}
+
+.arcade-board button[data-mark='hidden'] span {
+  inline-size: 3px;
+  block-size: 3px;
+  background: #786371;
+}
+
+.arcade-board button[data-mark='open'] {
+  background: #211c25;
+  box-shadow: none;
+}
+
+.arcade-board button[data-mark='mine'] {
+  background: #683740;
+  color: #ff9d89;
+}
+
+.arcade-board button[data-mark='flag'] { color: #ffc579; }
+.arcade-board button[data-clue='1'] { color: #86d9b4; }
+.arcade-board button[data-clue='2'] { color: #c5baf1; }
+.arcade-board button[data-clue='3'] { color: #f0ae73; }
+
+.arcade-mine-controls {
+  display: grid;
+  align-content: center;
+  gap: 0.22rem;
   font-size: 0.68rem;
 }
 
-.desk-arcade__slot {
-  color: var(--accent-primary);
-  font-family: 'IBM Plex Mono', monospace;
+.arcade-mine-controls strong {
+  display: block;
+  color: var(--arcade-accent);
+  font-size: 0.95rem;
 }
 
-@media (max-width: 479px) {
-  .desk-arcade__slot,
-  .desk-arcade__menu small {
-    display: none;
-  }
+.arcade-relay {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.25rem;
+  padding: 0.25rem;
 }
 
-@media (max-height: 500px) and (min-width: 480px) {
-  .desk-arcade {
-    padding-block: 0.35rem;
+.arcade-relay-clock {
+  block-size: 5px;
+  background: #373039;
+}
+
+.arcade-relay-clock div {
+  block-size: 100%;
+  background: var(--arcade-accent);
+  transform-origin: left;
+  animation: relay-countdown linear forwards;
+}
+
+@keyframes relay-countdown {
+  to { transform: scaleX(0); }
+}
+
+.arcade-relay-grid {
+  display: grid;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+  justify-self: center;
+  inline-size: min(100%, 29rem);
+  gap: 0.35rem;
+}
+
+.arcade-relay-grid button {
+  display: grid;
+  place-items: center;
+  box-shadow: inset 2px 2px #4b4147, inset -2px -2px #1a171e;
+  touch-action: manipulation;
+}
+
+.arcade-relay-grid button span {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(0.85rem, 5cqh, 1.35rem);
+  aspect-ratio: 1;
+  background: #363640;
+  border: 2px solid #70606a;
+  box-shadow: 3px 0 #17171b, -3px 0 #17171b;
+}
+
+.arcade-relay-grid [data-target='signal'] { border-color: #69b692; background: #284d42; }
+.arcade-relay-grid [data-target='signal'] span { background: #a3ebc7; border-color: #65bb95; }
+.arcade-relay-grid [data-target='fault'] { border-color: #ae655c; background: #512e38; }
+.arcade-relay-grid [data-target='fault'] span { background: #682f37; border-color: #ab655b; color: #ffd2be; }
+
+.arcade-relay-message {
+  position: absolute;
+  inset: 0.8rem 0.5rem;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem;
+  background: #141219ed;
+  text-align: center;
+}
+
+.arcade-relay-message strong {
+  color: var(--arcade-accent);
+}
+
+.arcade-relay-hint {
+  text-align: center;
+}
+
+@media (max-width: 640px), (max-height: 490px) {
+  [data-arcade='true'] .hud-safe-top { visibility: hidden; }
+}
+
+@media (max-width: 540px) and (orientation: portrait) {
+  .arcade-toolbar,
+  .arcade-buttons {
+    flex-wrap: wrap;
   }
 
-  .desk-arcade__menu small {
-    display: none;
+  .arcade-menu h2 { font-size: 1.3rem; }
+  .arcade-menu-games { grid-template-columns: 1fr; }
+
+  .arcade-menu-games button {
+    grid-template-columns: 3rem minmax(0, 1fr);
+    column-gap: 0.55rem;
+    justify-items: start;
+    padding-inline: 0.5rem;
+    text-align: start;
+  }
+
+  .arcade-menu-games canvas { grid-row: span 2; inline-size: 100%; }
+
+  .arcade-mines {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+  }
+
+  .arcade-board { inline-size: min(98cqw, 79cqh, 25rem); }
+  .arcade-mine-controls { grid-template-columns: auto auto 1fr; align-items: center; }
+  .arcade-mines-hint { grid-column: 1 / -1; }
+}
+
+@media (pointer: coarse) and (min-height: 500px) {
+  .arcade-buttons button,
+  .arcade-mine-controls button,
+  .arcade-relay-message button {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
   }
 }

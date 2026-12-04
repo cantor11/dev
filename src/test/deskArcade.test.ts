@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { coilTickSeconds, COIL_COLS, createCoil, steerCoil, stepCoil } from '@/games/deskArcade/coil';
 import { createMines, MINE_COLS, MINE_COUNT, moveMineCursor, playMine, SAFE_TILES } from '@/games/deskArcade/mines';
+import { advanceRelay, createRelay, RELAY_COUNT, RELAY_LIVES, relayDuration } from '@/games/deskArcade/relay';
 
 describe('Minesweeper', () => {
   it('plants the same board for the same seed and clears around the first reveal', () => {
     const first = MINE_COLS + 1;
     const game = playMine(createMines(29), first, false);
+    expect(game.tiles).toHaveLength(64);
     expect(game).toEqual(playMine(createMines(29), first, false));
     expect(game.tiles.filter((tile) => tile.mine)).toHaveLength(MINE_COUNT);
     for (const index of [0, 1, 2, MINE_COLS, first, first + 1, MINE_COLS * 2, MINE_COLS * 2 + 1, MINE_COLS * 2 + 2]) {
@@ -29,23 +30,26 @@ describe('Minesweeper', () => {
   });
 });
 
-describe('Cable Coil', () => {
-  it('rejects a reverse turn and grows and speeds up when collecting a charge', () => {
-    const starting = createCoil(29);
-    expect(steerCoil(starting, 'left')).toBe(starting);
-    const game = steerCoil({ ...starting, charge: starting.body[0] + 1 }, 'right');
-    const advanced = stepCoil(game);
-    expect(advanced.body).toHaveLength(game.body.length + 1);
-    expect(advanced.body).not.toContain(advanced.charge);
-    expect(advanced.score).toBe(1);
-    expect(coilTickSeconds(advanced.score)).toBeLessThan(coilTickSeconds(game.score));
+describe('Relay Rush', () => {
+  it('changes slots after a hit and accelerates without placing a fault over the pulse', () => {
+    const start = createRelay(29);
+    const next = advanceRelay(start, start.signal);
+    expect(next.score).toBe(1);
+    expect(next.lives).toBe(RELAY_LIVES);
+    expect(next.signal).not.toBe(start.signal);
+    expect(next.signal).not.toBe(next.fault);
+    expect(next.signal).toBeGreaterThanOrEqual(0);
+    expect(next.signal).toBeLessThan(RELAY_COUNT);
+    expect(relayDuration(next.score)).toBeLessThan(relayDuration(start.score));
   });
 
-  it('ends at a boundary or on the cable, and permits moving into the tail as it vacates', () => {
-    const base = { ...createCoil(7), phase: 'running', turn: 'left' } as const;
-    expect(stepCoil({ ...base, body: [COIL_COLS, COIL_COLS + 1, COIL_COLS + 2] }).phase).toBe('over');
-    const coiled = { ...base, body: [23, 44, 43, 22, 21] };
-    expect(stepCoil(coiled).phase).toBe('over');
-    expect(stepCoil({ ...coiled, charge: 0, body: [23, 44, 43, 22] }).body[0]).toBe(22);
+  it('uses fuses on timeouts and clicks on a faulty relay', () => {
+    const start = createRelay(82);
+    const missed = advanceRelay(start, null);
+    const fault = advanceRelay(missed, missed.fault);
+    expect(fault).toMatchObject({ lives: 1, score: 0, round: 2 });
+    const over = advanceRelay(fault, null);
+    expect(over.lives).toBe(0);
+    expect(advanceRelay(over, over.signal)).toBe(over);
   });
 });

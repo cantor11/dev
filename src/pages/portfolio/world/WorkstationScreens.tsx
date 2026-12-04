@@ -52,9 +52,7 @@ interface WorkstationScreensProps {
  * - Side monitor (`uplanner-screen` scoped to `stationRef`): live 4-stage ETL
  *   dataflow DAG with traveling packets and throughput sparkline.
  *
- * Cooperates cleanly with `DeskArcade`: while the Packet Runner arcade owns the
- * main monitor (`arcadeActive === true`), the IDE texture pauses and yields
- * `workstation-screen`, restoring seamlessly when the game closes.
+ * Both animations pause while the arcade is open.
  */
 export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
@@ -159,6 +157,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
       attachMaterials();
     }
     const state = usePortfolioStore.getState();
+    if (state.arcadeActive) return;
     const dt = studioClock.delta;
 
     // When ambient motion is paused, render a single crisp static frame and stop uploading

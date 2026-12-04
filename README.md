@@ -36,7 +36,7 @@ Portafolio de Junior Orlando Cantor Arévalo (Ingeniería de Sistemas, Universid
 - `src/shaders/`: GLSL propio (`blueprintGrid`, `etlPulse`) y la extensión de materiales `studioSurface` (chunks `.glsl` más `studioSurface.ts`).
 - `src/audio/`: bus de audio compartido, motor lofi procedural (`lofiEngine.ts`), efectos sintetizados (`sfx.ts`) y pulso de la baliza (`speechPulse.ts`).
 - `src/pages/portfolio/backdrop/`: piezas de fondo instanciadas; lógica pura en `src/utils/rubik.ts` y `src/utils/robotArm.ts`.
-- `src/games/packetRunner/`: motor determinista, render en canvas y bus de entrada del juego; `world/DeskArcade.tsx` lo pinta en la pantalla del monitor.
+- `src/games/deskArcade/`: juegos y controles en la pantalla del PC. La escena 3D se renderiza bajo demanda después de encuadrar el monitor. Packet Runner conserva su motor determinista en `src/games/packetRunner/`.
 - `src/components/assistant/` y `src/data/assistantKnowledge.ts`: asistente con respuestas predefinidas tomadas de la hoja de vida.
 - `src/pages/portfolio/world/gss/`: física con `@react-three/rapier` (chunk `physics-rapier`, carga bajo demanda) y la notificación de pedidos.
 - `src/components/motion/` y `src/utils/aperture.ts`: rollover de letras, decodificado de rótulos y apertura de las fichas.

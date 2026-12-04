@@ -2,8 +2,8 @@ import { createLcg } from '@/utils/prng';
 import { type Direction } from './games';
 
 export const MINE_COLS = 8;
-export const MINE_ROWS = 5;
-export const MINE_COUNT = 8;
+export const MINE_ROWS = 8;
+export const MINE_COUNT = 10;
 export const SAFE_TILES = MINE_COLS * MINE_ROWS - MINE_COUNT;
 
 export interface MineTile {
