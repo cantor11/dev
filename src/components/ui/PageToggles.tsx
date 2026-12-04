@@ -1,4 +1,4 @@
-import { Globe, Moon, Sparkles, Sun } from 'lucide-react';
+import { Globe, Moon, Pause, Play, Sun } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -65,6 +65,7 @@ export function MotionToggle() {
   const reduced = usePrefersReducedMotion();
   const locale = usePortfolioStore((s) => s.locale);
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
+  const Icon = reduced ? Play : Pause;
   const es = locale === 'es';
   const label = reduced
     ? es
@@ -82,7 +83,7 @@ export function MotionToggle() {
       title={label}
       className="icon-tilt studio-control studio-press inline-flex h-9 w-9 items-center justify-center rounded-[6px]"
     >
-      <Sparkles
+      <Icon
         className={`h-4 w-4 ${reduced ? 'text-[var(--text-secondary)] opacity-60' : 'text-[var(--accent-primary)]'}`}
         aria-hidden="true"
       />
