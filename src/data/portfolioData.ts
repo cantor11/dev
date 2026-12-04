@@ -186,7 +186,7 @@ export const PROFILE = {
   },
 };
 
-/** Desk monitor that runs Packet Runner (world position of the screen plane, metres). */
+/** Arcade monitor (world position of the screen plane, metres). */
 export const ARCADE_SCREEN = {
   center: [-0.1, 1.4, -0.2565] as [number, number, number],
   width: 1.24,

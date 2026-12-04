@@ -84,11 +84,13 @@ function getArcadePose(camera: THREE.Camera): [THREE.Vector3, THREE.Vector3] {
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov / 2));
   const aspect =
     typeof window === 'undefined' ? 16 / 9 : window.innerWidth / Math.max(window.innerHeight, 1);
-  // Leave room for the top bar and the arcade controls at the bottom
-  const fitHeight = (ARCADE_SCREEN.height * 1.55) / (2 * tanHalf);
+  const shortLandscape = typeof window !== 'undefined' && window.innerHeight < 500 && aspect > 1;
+  // In landscape the game controls need more of the available screen height.
+  const fitHeight = (ARCADE_SCREEN.height * (shortLandscape ? 2.2 : 1.55)) / (2 * tanHalf);
   const fitWidth = (ARCADE_SCREEN.width * 1.08) / (2 * tanHalf * aspect);
   const distance = Math.max(fitHeight, fitWidth);
   const target = new THREE.Vector3(...ARCADE_SCREEN.center);
+  if (shortLandscape) target.y -= 0.105;
   return [target.clone().add(new THREE.Vector3(0, 0.02, distance)), target];
 }
 
@@ -280,7 +282,7 @@ export function CameraRig() {
     };
   }, [camera, targetSection, transitionRequestId, focusedNodeId, completeTransition]);
 
-  // Packet Runner: fly to the monitor and back. Declared after the station
+  // Arcade: fly to the monitor and back. Declared after the station
   // effect so that, when both fire in one commit, this tween wins.
   useEffect(() => {
     const controls = controlsRef.current;
@@ -435,6 +437,7 @@ export function CameraRig() {
     // Height-only changes are the mobile URL bar or the on-screen keyboard,
     // and snapping back would throw away the visitor's orbit.
     let lastWidth = window.innerWidth;
+    let lastHeight = window.innerHeight;
     let timer = 0;
     const reframe = () => {
       if (usePortfolioStore.getState().isTransitioning) return;
@@ -449,9 +452,11 @@ export function CameraRig() {
     const onResize = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (window.innerWidth === lastWidth) return;
+        const widthChanged = window.innerWidth !== lastWidth;
+        const heightChanged = window.innerHeight !== lastHeight;
         lastWidth = window.innerWidth;
-        reframe();
+        lastHeight = window.innerHeight;
+        if (widthChanged || (heightChanged && usePortfolioStore.getState().arcadeActive)) reframe();
       }, 160);
     };
 

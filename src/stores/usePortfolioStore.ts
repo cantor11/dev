@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { type ArcadeGameId } from '@/games/deskArcade/games';
 import { readPrefersReducedMotion, saveMotionChoice } from '@/hooks/usePrefersReducedMotion';
 import {
   type InteractiveNodeId,
@@ -28,7 +29,7 @@ export type ClassicNotice = 'none' | 'no-webgl' | 'software' | 'scene-error';
 /** Which view the detail dialog opens on (contact card: composer or assistant). */
 export type ModalView = 'overview' | 'composer' | 'assistant';
 
-export type ArcadePhase = 'ready' | 'running' | 'over' | 'paused';
+export type ArcadePhase = 'ready' | 'running' | 'over' | 'paused' | 'win';
 
 /** Lazy Rapier chunk behind "Registrar pedido". */
 export type PhysicsStatus = 'idle' | 'loading' | 'failed';
@@ -38,6 +39,8 @@ export interface ArcadeHud {
   phase: ArcadePhase;
   score: number;
   best: number;
+  flags?: number;
+  cell?: string;
 }
 
 export interface RenderTelemetryStats {
@@ -97,11 +100,13 @@ export interface PortfolioState {
   setContextLost: (lost: boolean) => void;
   remountScene: () => void;
   setPhysicsStatus: (status: PhysicsStatus) => void;
-  /** Packet Runner is being played on the desk monitor. */
+  /** The game menu or a game is visible on the desk monitor. */
   arcadeActive: boolean;
+  arcadeGame: ArcadeGameId | null;
   arcadeHud: ArcadeHud;
   startArcade: () => void;
   exitArcade: () => void;
+  selectArcadeGame: (game: ArcadeGameId | null) => void;
   setArcadeHud: (hud: Partial<ArcadeHud>) => void;
   /** GSS physics demo: orders dropped into the tray during this visit. */
   ordersPlaced: number;
@@ -180,10 +185,14 @@ const LOCALE_KEY = LOCALE_STORAGE_KEY;
 /** Saved only when the visitor picks a profile by hand (automatic tuning stays off then). */
 const QUALITY_KEY = 'jc-portfolio-quality';
 const THEME_KEY = THEME_STORAGE_KEY;
-const ARCADE_BEST_KEY = 'jc-portfolio-packet-best';
+const ARCADE_BEST_KEYS: Partial<Record<ArcadeGameId, string>> = {
+  runner: 'jc-portfolio-packet-best',
+  coil: 'jc-portfolio-coil-best',
+};
 
-function readArcadeBest(): number {
-  const value = Number(readSavedPreference(ARCADE_BEST_KEY));
+function readArcadeBest(game: ArcadeGameId | null): number {
+  const key = game && ARCADE_BEST_KEYS[game];
+  const value = key ? Number(readSavedPreference(key)) : 0;
   return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
 }
 
@@ -197,10 +206,6 @@ function persistValue(key: string, value: string): void {
   } catch {
     // Blocked storage: the choice lasts for this visit only
   }
-}
-
-function persistArcadeBest(best: number): void {
-  persistValue(ARCADE_BEST_KEY, String(best));
 }
 
 function persistOnOffPreference(key: string, enabled: boolean): void {
@@ -295,17 +300,19 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   sceneEpoch: 0,
   physicsStatus: 'idle',
   arcadeActive: false,
+  arcadeGame: null,
   ordersPlaced: 0,
-  arcadeHud: { phase: 'ready', score: 0, best: typeof window === 'undefined' ? 0 : readArcadeBest() },
+  arcadeHud: { phase: 'ready', score: 0, best: 0 },
 
   startArcade: () => {
     set({
       arcadeActive: true,
+      arcadeGame: null,
       selectedNodeId: null,
       focusedNodeId: null,
       hoveredNodeId: null,
       initialModalView: 'overview',
-      arcadeHud: { ...get().arcadeHud, phase: 'ready', score: 0 },
+      arcadeHud: { phase: 'ready', score: 0, best: 0 },
     });
   },
 
@@ -316,15 +323,26 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   exitArcade: () => {
-    if (get().arcadeActive) set({ arcadeActive: false });
+    if (get().arcadeActive) set({ arcadeActive: false, arcadeGame: null });
+  },
+
+  selectArcadeGame: (game) => {
+    if (!get().arcadeActive || get().arcadeGame === game) return;
+    set({ arcadeGame: game, arcadeHud: { phase: 'ready', score: 0, best: readArcadeBest(game) } });
   },
 
   setArcadeHud: (hud) => {
-    const current = get().arcadeHud;
+    const { arcadeGame, arcadeHud: current } = get();
     const next = { ...current, ...hud };
-    if (next.score > next.best) next.best = next.score;
-    if (next.best !== current.best) persistArcadeBest(next.best);
-    if (next.phase === current.phase && next.score === current.score && next.best === current.best) return;
+    const key = arcadeGame && ARCADE_BEST_KEYS[arcadeGame];
+    if (key && next.score > next.best) {
+      next.best = next.score;
+      persistValue(key, String(next.best));
+    }
+    if (
+      next.phase === current.phase && next.score === current.score && next.best === current.best &&
+      next.flags === current.flags && next.cell === current.cell
+    ) return;
     set({ arcadeHud: next });
   },
 

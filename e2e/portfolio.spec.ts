@@ -222,6 +222,22 @@ test.describe('3D view', () => {
       await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 75_000 });
       await expect(page.getByRole('region', { name: /Sobre Mí/ })).toBeVisible();
 
+      const arcadeLaunch = page.getByRole('button', { name: 'Jugar en el PC' });
+      await arcadeLaunch.click();
+      const arcade = page.getByRole('region', { name: 'Arcade del PC' });
+      await expect(arcade.getByRole('button', { name: /Packet Runner/ })).toBeFocused();
+      await expect(arcade.getByRole('button', { name: /Cable Coil/ })).toBeVisible();
+      await arcade.getByRole('button', { name: /Buscaminas/ }).click();
+      await expect(page.getByRole('application', { name: 'Buscaminas' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(arcade.getByText(/Fila 1, columna 2/)).toBeVisible();
+      await page.keyboard.press('f');
+      await expect(arcade.getByText(/Banderas 1\/8/)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(arcade.getByRole('heading', { name: 'Elegir juego' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(arcadeLaunch).toBeFocused();
+
       // On a phone the card scrolls inside its panel only: the dialog box never grows
       await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole('button', { name: 'Inspeccionar perfil' }).click();
