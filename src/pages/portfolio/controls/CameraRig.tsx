@@ -78,36 +78,44 @@ function getRestingPose(state: PortfolioState): [THREE.Vector3, THREE.Vector3] {
   return [new THREE.Vector3(...getResponsiveCameraCoords(cam, target)), new THREE.Vector3(...target)];
 }
 
-/** Square-on view of the desk monitor that fits the screen in any aspect ratio. */
-function getArcadePose(camera: THREE.Camera): [THREE.Vector3, THREE.Vector3] {
-  const fov = camera instanceof THREE.PerspectiveCamera ? camera.fov : 45;
-  const tanHalf = Math.tan(THREE.MathUtils.degToRad(fov / 2));
-  const aspect =
-    typeof window === 'undefined' ? 16 / 9 : window.innerWidth / Math.max(window.innerHeight, 1);
-  const shortLandscape = typeof window !== 'undefined' && window.innerHeight < 500 && aspect > 1;
-  // In landscape the game controls need more of the available screen height.
-  const fitHeight = (ARCADE_SCREEN.height * (shortLandscape ? 2.2 : 1.55)) / (2 * tanHalf);
-  const fitWidth = (ARCADE_SCREEN.width * 1.08) / (2 * tanHalf * aspect);
-  const distance = Math.max(fitHeight, fitWidth);
+/** Frame the monitor between the HUD bars and enlarge the controls only when needed. */
+function getArcadeView(camera: THREE.Camera) {
+  const width = window.innerWidth;
+  const height = Math.max(1, window.innerHeight);
+  const gap = height < 480 ? 8 : 14;
+  const header = document.getElementById('portfolio-header');
+  const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+  const hudPadding = header && getComputedStyle(header);
+  const left = Math.max(gap, Number.parseFloat(hudPadding?.paddingLeft ?? '0'));
+  const right = Math.max(gap, Number.parseFloat(hudPadding?.paddingRight ?? '0'));
+  const footerTop = document.getElementById('station-actions')?.getBoundingClientRect().top ?? height;
+  const top = headerBottom + gap;
+  const availableWidth = Math.max(1, width - left - right);
+  const availableHeight = Math.max(1, footerTop - gap - top);
+  const centerX = left + availableWidth / 2;
+  const centerY = top + availableHeight / 2;
+  const screenRatio = ARCADE_SCREEN.width / ARCADE_SCREEN.height;
+  const widthLimitedHeight = Math.min(availableWidth, width * 0.78) / screenRatio;
+  const screenHeight = Math.max(1, Math.min(availableHeight, height * 0.52, widthLimitedHeight, 480));
+  const fov = camera instanceof THREE.PerspectiveCamera ? camera.getEffectiveFOV() : 45;
+  const viewHeight = ARCADE_SCREEN.height * height / screenHeight;
+  const distance = viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
   const target = new THREE.Vector3(...ARCADE_SCREEN.center);
-  if (shortLandscape) target.y -= 0.105;
-  return [target.clone().add(new THREE.Vector3(0, 0, distance)), target];
-}
-
-/** The monitor face is a rectangular plane at this square-on camera pose. */
-function publishArcadeBounds(camera: THREE.Camera): void {
-  camera.updateMatrixWorld();
-  const { center: [x, y, z], width, height } = ARCADE_SCREEN;
-  const topLeft = new THREE.Vector3(x - width / 2, y + height / 2, z).project(camera);
-  const bottomRight = new THREE.Vector3(x + width / 2, y - height / 2, z).project(camera);
-  const vw = window.innerWidth / 2;
-  const vh = window.innerHeight / 2;
-  usePortfolioStore.getState().setArcadeBounds({
-    left: (1 + topLeft.x) * vw,
-    top: (1 - topLeft.y) * vh,
-    width: (bottomRight.x - topLeft.x) * vw,
-    height: (topLeft.y - bottomRight.y) * vh,
-  });
+  // Keep the plane perpendicular to the camera and shift its projection toward the free space.
+  target.x += (width / 2 - centerX) * ARCADE_SCREEN.height / screenHeight;
+  target.y += (centerY - height / 2) * ARCADE_SCREEN.height / screenHeight;
+  const position = target.clone().add(new THREE.Vector3(0, 0, distance));
+  const expanded = screenHeight < 245;
+  const panelWidth = expanded ? Math.min(availableWidth, 704) : screenHeight * screenRatio;
+  const panelHeight = expanded ? Math.min(availableHeight, 392) : screenHeight;
+  const bounds = {
+    left: centerX - panelWidth / 2,
+    top: centerY - panelHeight / 2,
+    width: panelWidth,
+    height: panelHeight,
+    expanded,
+  };
+  return { position, target, bounds };
 }
 
 export function CameraRig() {
@@ -120,7 +128,8 @@ export function CameraRig() {
   const driftRef = useRef({ phase: 0, applied: 0 });
   const driftOffset = useRef(new THREE.Vector3());
 
-  const { camera } = useThree();
+  const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
   const targetSection = usePortfolioStore((s) => s.targetSection);
   const transitionRequestId = usePortfolioStore((s) => s.transitionRequestId);
   const focusedNodeId = usePortfolioStore((s) => s.focusedNodeId);
@@ -316,7 +325,8 @@ export function CameraRig() {
       tweenRef.current = null;
     }
 
-    const [endCam, endTarget] = entering ? getArcadePose(camera) : getRestingPose(state);
+    const view = entering ? getArcadeView(camera) : null;
+    const [endCam, endTarget] = view ? [view.position, view.target] : getRestingPose(state);
     const startCam = camera.position.clone();
     const startTarget = controls.target.clone();
     if (entering) controls.minDistance = ARCADE_MIN_DISTANCE;
@@ -336,15 +346,16 @@ export function CameraRig() {
       },
       onComplete: () => {
         if (entering) {
-          const [position, target] = getArcadePose(camera);
+          const { position, target, bounds } = getArcadeView(camera);
           camera.position.copy(position);
           controls.target.copy(target);
+          controls.update();
+          usePortfolioStore.getState().setArcadeBounds(bounds);
         } else {
           controls.minDistance = ORBIT_MIN_DISTANCE;
           controls.enabled = true;
+          controls.update();
         }
-        controls.update();
-        if (entering) publishArcadeBounds(camera);
       },
     });
     tweenRef.current = tween;
@@ -352,6 +363,39 @@ export function CameraRig() {
       tween.kill();
     };
   }, [arcadeActive, camera]);
+
+  useEffect(() => {
+    if (!arcadeActive) return;
+    const reframe = () => {
+      const controls = controlsRef.current;
+      const state = usePortfolioStore.getState();
+      if (!controls || !state.arcadeActive || !state.arcadeBounds) return;
+      const { position, target, bounds } = getArcadeView(camera);
+      const previous = state.arcadeBounds;
+      const samePose = camera.position.distanceToSquared(position) < 1e-10
+        && controls.target.distanceToSquared(target) < 1e-10;
+      if (
+        samePose && bounds.expanded === previous.expanded
+        && bounds.left === previous.left && bounds.top === previous.top
+        && bounds.width === previous.width && bounds.height === previous.height
+      ) return;
+      camera.position.copy(position);
+      controls.target.copy(target);
+      controls.update();
+      state.setArcadeBounds(bounds);
+      invalidate();
+    };
+    const observer = new ResizeObserver(reframe);
+    for (const id of ['portfolio-header', 'station-actions']) {
+      const bar = document.getElementById(id);
+      if (bar) observer.observe(bar);
+    }
+    window.addEventListener('resize', reframe, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', reframe);
+    };
+  }, [arcadeActive, camera, invalidate]);
 
   // Any direct input cancels the idle drift and makes the current pose the new base
   useEffect(() => {
@@ -458,28 +502,24 @@ export function CameraRig() {
     // Height-only changes are the mobile URL bar or the on-screen keyboard,
     // and snapping back would throw away the visitor's orbit.
     let lastWidth = window.innerWidth;
-    let lastHeight = window.innerHeight;
     let timer = 0;
     const reframe = () => {
       if (usePortfolioStore.getState().isTransitioning) return;
       const controls = controlsRef.current;
       if (!controls) return;
       const state = usePortfolioStore.getState();
-      if (state.arcadeActive && !state.arcadeBounds) return;
-      const [cam, target] = state.arcadeActive ? getArcadePose(camera) : getRestingPose(state);
+      if (state.arcadeActive) return;
+      const [cam, target] = getRestingPose(state);
       camera.position.copy(cam);
       controls.target.copy(target);
       controls.update();
-      if (state.arcadeActive) publishArcadeBounds(camera);
     };
     const onResize = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const widthChanged = window.innerWidth !== lastWidth;
-        const heightChanged = window.innerHeight !== lastHeight;
         lastWidth = window.innerWidth;
-        lastHeight = window.innerHeight;
-        if (widthChanged || (heightChanged && usePortfolioStore.getState().arcadeActive)) reframe();
+        if (widthChanged) reframe();
       }, 160);
     };
 

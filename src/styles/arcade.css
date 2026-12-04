@@ -6,7 +6,7 @@
   --arcade-muted: #c1b4ab;
   --arcade-accent: #ea995e;
   position: fixed;
-  z-index: 45;
+  z-index: 25;
   inset-inline-start: var(--screen-left);
   inset-block-start: var(--screen-top);
   inline-size: var(--screen-width);
@@ -40,33 +40,8 @@
 }
 
 .arcade-display[data-expanded='true'] {
-  inset: env(safe-area-inset-top) max(0.5rem, 3vw) max(3.5rem, calc(3rem + env(safe-area-inset-bottom)));
-  inline-size: auto;
-  block-size: min(36rem, calc(100dvh - 4.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-  max-inline-size: 44rem;
-  margin: auto;
   border: 3px solid #514447;
   box-shadow: 0 0 0 2px #151215, 0 12px 25px #101013b0;
-}
-
-.arcade-exit {
-  position: fixed;
-  z-index: 46;
-  inset-inline: 0;
-  inset-block-end: 0;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.arcade-exit button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
-  padding: 0 0.8rem;
-  border-radius: 5px;
-  pointer-events: auto;
 }
 
 .arcade-display button {
@@ -325,6 +300,7 @@
 
 .arcade-relay-grid button {
   display: grid;
+  min-block-size: 0;
   place-items: center;
   box-shadow: inset 2px 2px #4b4147, inset -2px -2px #1a171e;
   touch-action: manipulation;
@@ -365,8 +341,38 @@
   text-align: center;
 }
 
-@media (max-width: 640px), (max-height: 490px) {
-  [data-arcade='true'] .hud-safe-top { visibility: hidden; }
+@media (orientation: landscape) and (max-height: 420px) {
+  .arcade-toolbar { padding-block: 0.2rem; }
+  .arcade-playfield { margin-block: 0.15rem; }
+
+  .arcade-display[data-game='mines'] {
+    display: grid;
+    grid-template-columns: minmax(6.4rem, 18%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .arcade-display[data-game='mines'] .arcade-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--arcade-border);
+  }
+
+  .arcade-display[data-game='mines'] .arcade-buttons {
+    flex-wrap: wrap;
+  }
+
+  .arcade-mines { grid-template-rows: minmax(0, 1fr); }
+  .arcade-board { inline-size: min(calc(100cqh - 0.25rem), 71cqw, 25rem); }
+}
+
+@media (orientation: landscape) and (max-height: 350px) {
+  .arcade-mines { grid-template-columns: minmax(0, 1fr) minmax(9rem, 35%); }
+  .arcade-mine-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .arcade-mine-controls button,
+  .arcade-mines-hint { grid-column: 1 / -1; }
 }
 
 @media (max-width: 540px) and (orientation: portrait) {
@@ -405,4 +411,17 @@
     min-block-size: 2.75rem;
     min-inline-size: 2.75rem;
   }
+}
+
+@media (max-width: 540px) and (max-height: 620px) and (orientation: portrait) {
+  .arcade-display[data-game='mines'] .arcade-toolbar { padding-block: 0.15rem; }
+
+  .arcade-display[data-game='mines'] .arcade-buttons button,
+  .arcade-mine-controls button {
+    min-block-size: 2rem;
+    min-inline-size: 2rem;
+  }
+
+  .arcade-mines { margin-block: 0.15rem; }
+  .arcade-board { inline-size: min(98cqw, calc(100cqh - 3.1rem), 25rem); }
 }

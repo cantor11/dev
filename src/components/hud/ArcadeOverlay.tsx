@@ -1,6 +1,5 @@
 import '@/styles/arcade.css';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
 import { MinesGame } from '@/games/deskArcade/MinesGame';
 import { RelayGame } from '@/games/deskArcade/RelayGame';
 import { RunnerGame } from '@/games/deskArcade/RunnerGame';
@@ -44,7 +43,7 @@ export function ArcadeOverlay() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.key !== 'Escape' ||
-        (event.target instanceof Element && event.target.closest('dialog'))) return;
+        document.querySelector('dialog[open], .settings-panel[data-open="true"], #portfolio-station-nav[data-open="true"]')) return;
       event.preventDefault();
       if (game) setGame(null);
       else exit();
@@ -53,40 +52,33 @@ export function ArcadeOverlay() {
     return () => window.removeEventListener('keydown', onKey);
   }, [exit, game]);
 
-  const monitorStyle = bounds ? {
+  if (!bounds) return null;
+
+  const monitorStyle = {
     '--screen-left': `${bounds.left}px`, '--screen-top': `${bounds.top}px`,
     '--screen-width': `${bounds.width}px`, '--screen-height': `${bounds.height}px`,
-  } as CSSProperties : undefined;
+  } as CSSProperties;
   const props = { locale, onMenu: () => setGame(null), onRestart: () => setAttempt((value) => value + 1) };
 
   return (
-    <>
-      {ready && (
-        <section aria-label={es ? 'Arcade del PC' : 'Desk Arcade'} className="arcade-display" data-game={game ?? 'menu'}
-          data-expanded={bounds.height < 275 ? 'true' : undefined} style={monitorStyle}>
-          {game === 'runner' ? <RunnerGame key={attempt} {...props} />
-            : game === 'mines' ? <MinesGame key={attempt} {...props} />
-              : game === 'relay' ? <RelayGame key={attempt} {...props} />
-                : <div className="arcade-menu">
-                  <h2>{es ? 'Elige un juego' : 'Choose a game'}</h2>
-                  <div className="arcade-menu-games">
-                    {GAME_IDS.map((id, index) => (
-                      <button key={id} type="button" data-cartridge={id} ref={index === 0 ? first : undefined}
-                        onClick={() => setGame(id)}>
-                        <ArcadeSprite game={id} />
-                        <strong>{GAME_COPY[locale][id].name}</strong>
-                        <small>{GAME_COPY[locale][id].detail}</small>
-                      </button>
-                    ))}
-                  </div>
-                </div>}
-        </section>
-      )}
-      <div className="arcade-exit hud-safe-bottom">
-        <button type="button" className="studio-control" onClick={exit}>
-          <X size={16} aria-hidden="true" /> {es ? 'Salir del juego' : 'Exit the game'}
-        </button>
-      </div>
-    </>
+    <section aria-label={es ? 'Arcade del PC' : 'Desk Arcade'} className="arcade-display" data-game={game ?? 'menu'}
+      data-expanded={bounds.expanded || undefined} style={monitorStyle}>
+      {game === 'runner' ? <RunnerGame key={attempt} {...props} />
+        : game === 'mines' ? <MinesGame key={attempt} {...props} />
+          : game === 'relay' ? <RelayGame key={attempt} {...props} />
+            : <div className="arcade-menu">
+              <h2>{es ? 'Elige un juego' : 'Choose a game'}</h2>
+              <div className="arcade-menu-games">
+                {GAME_IDS.map((id, index) => (
+                  <button key={id} type="button" data-cartridge={id} ref={index === 0 ? first : undefined}
+                    onClick={() => setGame(id)}>
+                    <ArcadeSprite game={id} />
+                    <strong>{GAME_COPY[locale][id].name}</strong>
+                    <small>{GAME_COPY[locale][id].detail}</small>
+                  </button>
+                ))}
+              </div>
+            </div>}
+    </section>
   );
 }

@@ -32,24 +32,27 @@ export function InteractiveNode({
 
   const isHovered = usePortfolioStore((s) => s.hoveredNodeId === nodeId);
   const isSelected = usePortfolioStore((s) => s.selectedNodeId === nodeId);
+  const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
   const setHoveredNode = usePortfolioStore((s) => s.setHoveredNode);
   const selectNode = usePortfolioStore((s) => s.selectNode);
   // Only the station in view is interactive: models of other stations that
   // show up in the background must not hover or open their card.
   const stationId = NODE_DETAILS[nodeId].stationId;
-  const isActiveStation = usePortfolioStore(
-    (s) => s.currentSection === stationId && !s.isTransitioning,
+  const canInteract = usePortfolioStore(
+    (s) => s.currentSection === stationId && !s.isTransitioning && !s.arcadeActive,
   );
+  const highlighted = !arcadeActive && (isHovered || isSelected);
 
   useEffect(() => {
-    if (!isActiveStation && usePortfolioStore.getState().hoveredNodeId === nodeId) {
-      setHoveredNode(null);
+    if (!canInteract) {
+      pointerDownPos.current = null;
+      if (usePortfolioStore.getState().hoveredNodeId === nodeId) setHoveredNode(null);
     }
-  }, [isActiveStation, nodeId, setHoveredNode]);
+  }, [canInteract, nodeId, setHoveredNode]);
 
   // Only the station in view takes part in raycasting: the others leave the
   // interactive layer, so a pointer move tests a handful of meshes, not all
-  useInteractiveLayer(groupRef, isActiveStation);
+  useInteractiveLayer(groupRef, canInteract);
 
   // Every node reads the shared hover state, so moving between nested nodes
   // (the skills hub and its crown) never leaves the cursor in the wrong state
@@ -65,10 +68,10 @@ export function InteractiveNode({
   useFrame((_, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    const active = isHovered || isSelected;
-    const targetScale = active ? SCALE_HOVER : SCALE_DEFAULT;
-    const targetY = active ? baseY + LIFT_HOVER : baseY;
-    if (Math.abs(group.scale.x - targetScale) < 1e-4 && Math.abs(group.position.y - targetY) < 1e-4) {
+    const targetScale = highlighted ? SCALE_HOVER : SCALE_DEFAULT;
+    const targetY = highlighted ? baseY + LIFT_HOVER : baseY;
+    // Restore the monitor plane before the arcade aligns to it and freezes the scene.
+    if (arcadeActive || (Math.abs(group.scale.x - targetScale) < 1e-4 && Math.abs(group.position.y - targetY) < 1e-4)) {
       if (group.scale.x !== targetScale) group.scale.setScalar(targetScale);
       if (group.position.y !== targetY) group.position.y = targetY;
       return;
@@ -82,14 +85,14 @@ export function InteractiveNode({
   // Inactive nodes let the event through (no stopPropagation) so an object of
   // the current station behind them can still receive it.
   const handlePointerEnter = (e: ThreeEvent<PointerEvent>) => {
-    if (!isActiveStation) return;
+    if (!canInteract) return;
     e.stopPropagation();
     if (usePortfolioStore.getState().hoveredNodeId !== nodeId) playSfx('tick');
     setHoveredNode(nodeId);
   };
 
   const handlePointerLeave = (e: ThreeEvent<PointerEvent>) => {
-    if (!isActiveStation) return;
+    if (!canInteract) return;
     e.stopPropagation();
     if (usePortfolioStore.getState().hoveredNodeId === nodeId) {
       setHoveredNode(null);
@@ -97,7 +100,7 @@ export function InteractiveNode({
   };
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!isActiveStation) return;
+    if (!canInteract) return;
     e.stopPropagation();
     pointerDownPos.current = { x: e.clientX, y: e.clientY };
   };
@@ -105,7 +108,7 @@ export function InteractiveNode({
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
     const down = pointerDownPos.current;
     pointerDownPos.current = null;
-    if (!isActiveStation || !down) return;
+    if (!canInteract || !down) return;
     e.stopPropagation();
     const dx = e.clientX - down.x;
     const dy = e.clientY - down.y;
@@ -117,7 +120,7 @@ export function InteractiveNode({
 
   return (
     <InteractiveNodeContext.Provider value={nodeId}>
-      <OutlineSelect enabled={isHovered || isSelected}>
+      <OutlineSelect enabled={highlighted}>
         <group
           ref={groupRef}
           name={`interactive-${nodeId}`}

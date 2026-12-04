@@ -227,9 +227,32 @@ test.describe('3D view', () => {
       const arcade = page.getByRole('region', { name: 'Arcade del PC' });
       await expect(arcade.getByRole('button', { name: /Packet Runner/ })).toBeFocused();
       await expect(arcade.getByRole('button', { name: /Pulso de relés/ })).toBeVisible();
-      const exitGame = page.locator('.arcade-exit').getByRole('button');
+      const footer = page.locator('#station-actions');
+      await expect(footer.locator('.hud-telemetry-panel')).toBeVisible();
+      await expect(stationHeading).toBeVisible();
+      const exitGame = footer.getByRole('button');
       await expect(exitGame).toHaveCount(1);
       await expect(exitGame).toHaveText('Salir del juego');
+      const expectArcadeToFit = async () => {
+        await expect(arcade).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('#portfolio-header')).toBeVisible();
+        await expect.poll(() => arcade.evaluate((screen) => {
+          const bounds = screen.getBoundingClientRect();
+          const header = document.getElementById('portfolio-header')!.getBoundingClientRect();
+          const footer = document.getElementById('station-actions')!.getBoundingClientRect();
+          return Math.min(bounds.top - header.bottom, footer.top - bounds.bottom);
+        })).toBeGreaterThanOrEqual(7);
+      };
+      await expectArcadeToFit();
+      const desktop = page.viewportSize()!;
+      expect((await arcade.boundingBox())!.height).toBeLessThanOrEqual(desktop.height * 0.53);
+      for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }]) {
+        await page.setViewportSize(viewport);
+        await expect(arcade).toHaveAttribute('data-expanded', 'true');
+        await expectArcadeToFit();
+      }
+      await page.setViewportSize(desktop);
+      await expect(arcade).not.toHaveAttribute('data-expanded', 'true');
       await arcade.getByRole('button', { name: /Buscaminas/ }).click();
       const mineBoard = arcade.getByRole('group', { name: 'Tablero 8 por 8' });
       await expect(mineBoard.getByRole('button')).toHaveCount(64);

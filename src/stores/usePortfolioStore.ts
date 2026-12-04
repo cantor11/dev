@@ -37,6 +37,7 @@ export interface ArcadeBounds {
   top: number;
   width: number;
   height: number;
+  expanded: boolean;
 }
 
 export interface RenderTelemetryStats {

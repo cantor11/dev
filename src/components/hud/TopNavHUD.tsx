@@ -110,6 +110,7 @@ export function TopNavHUD() {
 
   return (
     <header
+      id="portfolio-header"
       data-transitioning={isTransitioning ? 'true' : 'false'}
       className="hud-safe-top pointer-events-none fixed inset-x-0 top-0 z-40"
       onPointerDown={(e) => e.stopPropagation()}
