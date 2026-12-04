@@ -652,6 +652,7 @@
 .classic-project-list {
   max-block-size: clamp(17rem, 65svh, 36rem);
   overflow-y: auto;
+  overflow-anchor: none;
   scrollbar-gutter: stable;
   scrollbar-color: var(--border-control) var(--bg-muted);
   scroll-padding-block: 1rem;

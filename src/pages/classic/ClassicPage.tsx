@@ -1,5 +1,5 @@
 import { type CaseStudy, PROJECT_CASES } from '@/data/projectCases';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import '@/pages/classic/classic.css';
 import {
   ArrowRight,
@@ -69,6 +69,10 @@ export function ClassicPage() {
   const [domain, setDomain] = useState<ProjectDomain>('all');
   const [showTop, setShowTop] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (projectListRef.current) projectListRef.current.scrollTop = 0;
+  }, [domain]);
 
   useEffect(
     () => () => {
@@ -512,8 +516,8 @@ export function ClassicPage() {
                   type="button"
                   aria-pressed={domain === id}
                   onClick={() => {
+                    if (id === domain && projectListRef.current) projectListRef.current.scrollTop = 0;
                     setDomain(id);
-                    if (projectListRef.current) projectListRef.current.scrollTop = 0;
                   }}
                   className="classic-filter studio-press"
                 >
