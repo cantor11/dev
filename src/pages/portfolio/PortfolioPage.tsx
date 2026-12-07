@@ -13,7 +13,7 @@ import { PortfolioPostProcessing } from '@/pages/portfolio/postprocessing/Portfo
 import { PortfolioStaging } from '@/pages/portfolio/staging/PortfolioStaging';
 import { StudioTimeline } from '@/pages/portfolio/staging/StudioTimeline';
 import { StationsWorld } from '@/pages/portfolio/world/StationsWorld';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -22,6 +22,7 @@ const ArcadeOverlay = lazy(() => import('@/components/hud/ArcadeOverlay').then((
 export function PortfolioPage() {
   const locale = usePortfolioStore((s) => s.locale);
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
+  const stage = useRef<HTMLDivElement>(null);
   const sceneEntrance = usePortfolioStore((s) => s.sceneEntrance);
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
   const prefersReducedMotion = usePrefersReducedMotion();
@@ -43,31 +44,33 @@ export function PortfolioPage() {
       </button>
       <TopNavHUD />
 
-      <main
-        data-entrance={sceneEntrance}
-        className="h-full w-full select-none"
-        aria-label={
-          locale === 'es'
-            ? 'Escenario 3D interactivo del portafolio de Junior Cantor'
-            : 'Interactive 3D portfolio stage for Junior Cantor'
-        }
-      >
-        <h1 className="sr-only">
-          {locale === 'es' ? 'Junior Cantor, portafolio 3D' : 'Junior Cantor, 3D portfolio'}
-        </h1>
-        <SceneCanvas>
-          <StudioTimeline />
-          <PortfolioStaging />
-          <Backdrop />
-          <PortfolioLights />
-          <CameraRig />
-          <StationsWorld />
-          <PortfolioPostProcessing />
-        </SceneCanvas>
-      </main>
+      <div ref={stage} className="portfolio-stage absolute inset-0">
+        <main
+          data-entrance={sceneEntrance}
+          className="h-full w-full select-none"
+          aria-label={
+            locale === 'es'
+              ? 'Escenario 3D interactivo del portafolio de Junior Cantor'
+              : 'Interactive 3D portfolio stage for Junior Cantor'
+          }
+        >
+          <h1 className="sr-only">
+            {locale === 'es' ? 'Junior Cantor, portafolio 3D' : 'Junior Cantor, 3D portfolio'}
+          </h1>
+          <SceneCanvas>
+            <StudioTimeline />
+            <PortfolioStaging />
+            <Backdrop />
+            <PortfolioLights />
+            <CameraRig />
+            <StationsWorld />
+            <PortfolioPostProcessing />
+          </SceneCanvas>
+        </main>
+        {arcadeActive && <Suspense fallback={null}><ArcadeOverlay stage={stage} /></Suspense>}
+      </div>
 
       <BottomTelemetryHUD />
-      {arcadeActive && <Suspense fallback={null}><ArcadeOverlay /></Suspense>}
       <ReactiveCursor />
       <DetailDialog25D />
       <ContextLostNotice />

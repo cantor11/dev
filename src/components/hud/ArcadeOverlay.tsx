@@ -1,5 +1,5 @@
 import '@/styles/arcade.css';
-import { type CSSProperties, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type RefObject, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MinesGame } from '@/games/deskArcade/MinesGame';
 import { RelayGame } from '@/games/deskArcade/RelayGame';
 import { GAME_COPY, GAME_IDS, type ArcadeGameId } from '@/games/deskArcade/games';
@@ -17,7 +17,7 @@ function ArcadeSprite({ game }: { game: ArcadeGameId }) {
   return <canvas ref={canvas} width={40} height={28} aria-hidden="true" />;
 }
 
-export function ArcadeOverlay() {
+export function ArcadeOverlay({ stage }: { stage: RefObject<HTMLElement | null> }) {
   const bounds = usePortfolioStore((s) => s.arcadeBounds);
   const locale = usePortfolioStore((s) => s.locale);
   const exit = usePortfolioStore((s) => s.exitArcade);
@@ -26,6 +26,15 @@ export function ArcadeOverlay() {
   const first = useRef<HTMLButtonElement>(null);
   const es = locale === 'es';
   const ready = bounds !== null;
+  const zoom = game ? bounds?.gameScale ?? 1 : 1;
+
+  useLayoutEffect(() => {
+    const canvasStage = stage.current;
+    if (!canvasStage || !bounds) return;
+    canvasStage.style.transformOrigin = `${bounds.left + bounds.width / 2}px ${bounds.top + bounds.height / 2}px`;
+    canvasStage.style.setProperty('--arcade-zoom', String(zoom));
+    return () => { canvasStage.style.removeProperty('--arcade-zoom'); };
+  }, [bounds, stage, zoom]);
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -38,7 +47,7 @@ export function ArcadeOverlay() {
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ready && !game) first.current?.focus({ preventScroll: true });
   }, [ready, game]);
 
@@ -71,20 +80,20 @@ export function ArcadeOverlay() {
         </Suspense>
       )
         : game === 'mines' ? <MinesGame key={attempt} {...props} />
-          : game === 'relay' ? <RelayGame key={attempt} {...props} />
-            : <div className="arcade-menu">
-              <h2>{es ? 'Elige un juego' : 'Choose a game'}</h2>
-              <div className="arcade-menu-games">
-                {GAME_IDS.map((id, index) => (
-                  <button key={id} type="button" data-cartridge={id} ref={index === 0 ? first : undefined}
-                    onClick={() => setGame(id)}>
-                    <ArcadeSprite game={id} />
-                    <strong>{GAME_COPY[locale][id].name}</strong>
-                    <small>{GAME_COPY[locale][id].detail}</small>
-                  </button>
-                ))}
-              </div>
-            </div>}
+          : game === 'relay' ? <RelayGame key={attempt} {...props} /> : null}
+      <div className="arcade-menu" hidden={game !== null}>
+        <h2>{es ? 'Elige un juego' : 'Choose a game'}</h2>
+        <div className="arcade-menu-games">
+          {GAME_IDS.map((id, index) => (
+            <button key={id} type="button" data-cartridge={id} ref={index === 0 ? first : undefined}
+              onClick={() => setGame(id)}>
+              <ArcadeSprite game={id} />
+              <strong>{GAME_COPY[locale][id].name}</strong>
+              <small>{GAME_COPY[locale][id].detail}</small>
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

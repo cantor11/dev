@@ -37,17 +37,17 @@ export function StudioTimeline() {
   }, [theme]);
 
   useFrame(({ gl }, delta) => {
-    const { ambientMotion, isAssetReady, sceneEntrance } = usePortfolioStore.getState();
+    const { ambientMotion, arcadeActive, arcadeReturning, isAssetReady, sceneEntrance } = usePortfolioStore.getState();
     const dt = Math.min(delta, 0.1);
-    const flying = sceneEntrance === 'flying';
-    if (gl.shadowMap.autoUpdate === flying) {
-      gl.shadowMap.autoUpdate = !flying;
+    const reuseShadows = sceneEntrance === 'flying' || arcadeActive || arcadeReturning;
+    if (gl.shadowMap.autoUpdate === reuseShadows) {
+      gl.shadowMap.autoUpdate = !reuseShadows;
       gl.shadowMap.needsUpdate = true;
     }
 
     // The camera and construction reveal lead the entrance. Animated props
     // and their shadows resume once the camera settles.
-    studioClock.delta = ambientMotion && sceneEntrance === 'settled' ? dt : 0;
+    studioClock.delta = ambientMotion && !reuseShadows && sceneEntrance === 'settled' ? dt : 0;
     studioUniforms.uStudioTime.value += studioClock.delta;
     // Audio-reactive emitters follow the lofi loudness (0 when muted or paused)
     // and the contact assistant while it is answering
@@ -60,12 +60,12 @@ export function StudioTimeline() {
 
     if (!ambientMotion) {
       reveal.value = 1;
-      if (flying) gl.shadowMap.needsUpdate = true;
+      if (reuseShadows) gl.shadowMap.needsUpdate = true;
       return;
     }
     revealClockRef.current += dt;
     reveal.value = easeInOutCubic(Math.min(1, revealClockRef.current / REVEAL_SECONDS));
-    if (flying) gl.shadowMap.needsUpdate = true;
+    if (reuseShadows) gl.shadowMap.needsUpdate = true;
   }, -1);
 
   return null;

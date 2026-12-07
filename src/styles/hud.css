@@ -67,6 +67,18 @@
   }
 }
 
+.portfolio-stage {
+  scale: var(--arcade-zoom, none);
+}
+
+:root[data-motion='full'] .portfolio-stage {
+  transition: scale 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-motion='full'] [data-arcade='true'] .portfolio-stage {
+  will-change: scale;
+}
+
 .nav-indicator[data-ready='true'] {
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),

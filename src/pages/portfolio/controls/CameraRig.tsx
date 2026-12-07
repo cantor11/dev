@@ -129,12 +129,17 @@ function getArcadeView(camera: THREE.Camera) {
   const expanded = screenHeight < 245;
   const panelWidth = expanded ? Math.min(availableWidth, 704) : screenHeight * screenRatio;
   const panelHeight = expanded ? Math.min(availableHeight, 400) : screenHeight;
+  // Scale the painted scene and its overlay together, with room for the bezel.
+  const gameScale = expanded
+    ? Math.min(1.16, availableWidth / panelWidth, availableHeight / panelHeight)
+    : Math.min(1.16, casingFitHeight / screenHeight, casingFitWidth / screenHeight, width * 0.9 / panelWidth);
   const bounds = {
     left: centerX - panelWidth / 2,
     top: centerY - panelHeight / 2,
     width: panelWidth,
     height: panelHeight,
     expanded,
+    gameScale: Math.max(1, gameScale),
   };
   return { position, target, bounds };
 }
@@ -187,7 +192,7 @@ export function CameraRig() {
       // Ignore stale events while R3F's secondary root finishes unmounting
       if (state.appPhase !== 'world') return;
       // Packet Runner owns the keyboard while it is being played
-      if (state.arcadeActive) return;
+      if (state.arcadeActive || state.arcadeReturning) return;
       // Escape is the way back to the cover, but only when nothing else is
       // using it: an open card, Settings or the sections menu close first, and
       // during the opening flight it only fast-forwards the flight
@@ -376,6 +381,7 @@ export function CameraRig() {
         camera.position.lerpVectors(startCam, endCam, progress.u);
         controls.target.lerpVectors(startTarget, endTarget, progress.u);
         controls.update();
+        invalidate();
       },
       onComplete: () => {
         if (entering) {
@@ -385,9 +391,13 @@ export function CameraRig() {
           controls.update();
           usePortfolioStore.getState().setArcadeBounds(bounds);
         } else {
+          const [position, target] = getRestingPose(usePortfolioStore.getState());
+          camera.position.copy(position);
+          controls.target.copy(target);
           controls.minDistance = ORBIT_MIN_DISTANCE;
           controls.enabled = true;
           controls.update();
+          usePortfolioStore.getState().finishArcadeReturn();
         }
       },
     });
@@ -395,7 +405,7 @@ export function CameraRig() {
     return () => {
       tween.kill();
     };
-  }, [arcadeActive, camera, stopOpening]);
+  }, [arcadeActive, camera, invalidate, stopOpening]);
 
   useEffect(() => {
     if (!arcadeActive) return;
@@ -408,7 +418,7 @@ export function CameraRig() {
       const samePose = camera.position.distanceToSquared(position) < 1e-10
         && controls.target.distanceToSquared(target) < 1e-10;
       if (
-        samePose && bounds.expanded === previous.expanded
+        samePose && bounds.expanded === previous.expanded && bounds.gameScale === previous.gameScale
         && bounds.left === previous.left && bounds.top === previous.top
         && bounds.width === previous.width && bounds.height === previous.height
       ) return;
@@ -576,7 +586,7 @@ export function CameraRig() {
       const controls = controlsRef.current;
       if (!controls) return;
       const state = usePortfolioStore.getState();
-      if (state.arcadeActive || state.sceneEntrance === 'loading' || openingRef.current) return;
+      if (state.arcadeActive || state.arcadeReturning || state.sceneEntrance === 'loading' || openingRef.current) return;
       const [cam, target] = getRestingPose(state);
       camera.position.copy(cam);
       controls.target.copy(target);

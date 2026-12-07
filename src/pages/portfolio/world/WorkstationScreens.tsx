@@ -56,8 +56,6 @@ interface WorkstationScreensProps {
  * Both animations pause while the arcade is open.
  */
 export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
-  const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
-
   const surfaces = useMemo(
     () => ({
       ide: createScreenSurface(IDE_WIDTH, IDE_HEIGHT),
@@ -119,7 +117,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
       attached.flow.material.emissiveMap = surfaces.flow.texture;
       attached.flow.material.needsUpdate = true;
     }
-    if (attached.ide && !usePortfolioStore.getState().arcadeActive && attached.ide.material.map !== surfaces.ide.texture) {
+    if (attached.ide && attached.ide.material.map !== surfaces.ide.texture) {
       updateIde(elapsedRef.current, !usePortfolioStore.getState().ambientMotion);
       attached.ide.material.map = surfaces.ide.texture;
       attached.ide.material.emissiveMap = surfaces.ide.texture;
@@ -129,16 +127,8 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
 
   useEffect(() => {
     attachMaterials();
-    const attached = attachedRef.current;
-    if (!arcadeActive && attached.ide) {
-      const reduced = !usePortfolioStore.getState().ambientMotion;
-      updateIde(elapsedRef.current, reduced);
-      attached.ide.material.map = surfaces.ide.texture;
-      attached.ide.material.emissiveMap = surfaces.ide.texture;
-      attached.ide.material.needsUpdate = true;
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arcadeActive, surfaces]);
+  }, [surfaces]);
 
   useEffect(() => {
     const attached = attachedRef.current;
@@ -165,7 +155,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
       attachMaterials();
     }
     const state = usePortfolioStore.getState();
-    if (state.arcadeActive) return;
+    if (state.arcadeActive || state.arcadeReturning) return;
     const dt = studioClock.delta;
 
     // When ambient motion is paused, render a single crisp static frame and stop uploading

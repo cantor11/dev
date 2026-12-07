@@ -38,6 +38,7 @@ export interface ArcadeBounds {
   width: number;
   height: number;
   expanded: boolean;
+  gameScale: number;
 }
 
 export interface RenderTelemetryStats {
@@ -101,9 +102,11 @@ export interface PortfolioState {
   setPhysicsStatus: (status: PhysicsStatus) => void;
   /** The game menu or a game is visible on the desk monitor. */
   arcadeActive: boolean;
+  arcadeReturning: boolean;
   arcadeBounds: ArcadeBounds | null;
   startArcade: () => void;
   exitArcade: () => void;
+  finishArcadeReturn: () => void;
   setArcadeBounds: (bounds: ArcadeBounds) => void;
   /** GSS physics demo: orders dropped into the tray during this visit. */
   ordersPlaced: number;
@@ -288,12 +291,14 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   sceneEpoch: 0,
   physicsStatus: 'idle',
   arcadeActive: false,
+  arcadeReturning: false,
   arcadeBounds: null,
   ordersPlaced: 0,
 
   startArcade: () => {
     set({
       arcadeActive: true,
+      arcadeReturning: false,
       arcadeBounds: null,
       selectedNodeId: null,
       focusedNodeId: null,
@@ -309,7 +314,12 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   exitArcade: () => {
-    if (get().arcadeActive) set({ arcadeActive: false, arcadeBounds: null });
+    const { arcadeActive, arcadeBounds } = get();
+    if (arcadeActive) set({ arcadeActive: false, arcadeReturning: arcadeBounds !== null, arcadeBounds: null });
+  },
+
+  finishArcadeReturn: () => {
+    if (get().arcadeReturning) set({ arcadeReturning: false });
   },
 
   setArcadeBounds: (arcadeBounds) => { if (get().arcadeActive) set({ arcadeBounds }); },
@@ -357,6 +367,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: null,
       hoveredNodeId: null,
       arcadeActive: false,
+      arcadeReturning: false,
       arcadeBounds: null,
       isTransitioning: false,
     });
@@ -378,6 +389,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: null,
       hoveredNodeId: null,
       arcadeActive: false,
+      arcadeReturning: false,
       arcadeBounds: null,
       isTransitioning: false,
       isAssetReady: false,
@@ -414,6 +426,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: null,
       initialModalView: 'overview',
       arcadeActive: false,
+      arcadeReturning: false,
       arcadeBounds: null,
     });
   },
@@ -452,6 +465,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       focusedNodeId: nodeId,
       initialModalView: options?.view ?? 'overview',
       arcadeActive: false,
+      arcadeReturning: false,
       arcadeBounds: null,
     });
   },
@@ -554,6 +568,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       selectedNodeId: null,
       focusedNodeId: null,
       arcadeActive: false,
+      arcadeReturning: false,
       arcadeBounds: null,
     });
   },
@@ -570,6 +585,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     sceneEntrance: 'loading',
     contextLost: false,
     sceneError: false,
+    arcadeReturning: false,
     arcadeBounds: null,
   }),
 

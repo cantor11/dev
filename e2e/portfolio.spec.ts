@@ -265,6 +265,8 @@ test.describe('3D view', () => {
       await page.setViewportSize(desktop);
       await expect(arcade).not.toHaveAttribute('data-expanded', 'true');
       await arcade.getByRole('button', { name: /Buscaminas/ }).press('Enter');
+      await expect.poll(async () => (await arcade.boundingBox())!.height).toBeGreaterThan(arcadeHeight * 1.1);
+      await expectArcadeToFit();
       const mineBoard = arcade.getByRole('group', { name: 'Tablero 8 por 8' });
       await expect(mineBoard.getByRole('button')).toHaveCount(64);
       await expect(mineBoard.getByRole('button', { name: /Fila 1, columna 1/ })).toBeFocused();
@@ -276,6 +278,7 @@ test.describe('3D view', () => {
       await expect(mineBoard.getByRole('button', { name: 'Fila 1, columna 2: oculta' })).toBeVisible();
       await arcade.getByRole('button', { name: 'Juegos' }).press('Enter');
       await expect(arcade.getByRole('heading', { name: 'Elige un juego' })).toBeVisible();
+      await expect.poll(async () => (await arcade.boundingBox())!.height).toBeCloseTo(arcadeHeight);
       await arcade.getByRole('button', { name: /Packet Runner/ }).press('Enter');
       await arcade.getByRole('button', { name: 'Jugar', exact: true }).press('Enter');
       await expect(arcade.getByRole('button', { name: 'Volar', exact: true })).toBeVisible();

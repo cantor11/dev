@@ -151,7 +151,7 @@ function PauseBackgroundRender() {
   const setFrameloop = useThree((s) => s.setFrameloop);
   const invalidate = useThree((s) => s.invalidate);
   const covered = usePortfolioStore((s) => s.selectedNodeId !== null);
-  const playing = usePortfolioStore((s) => s.arcadeActive && s.arcadeBounds !== null);
+  const arcadeOnDemand = usePortfolioStore((s) => (s.arcadeActive && s.arcadeBounds !== null) || s.arcadeReturning);
   const still = usePortfolioStore((s) => s.isAssetReady && !s.ambientMotion && s.ordersPlaced === 0);
 
   useEffect(() => usePortfolioStore.subscribe((state, previous) => {
@@ -167,7 +167,7 @@ function PauseBackgroundRender() {
   }), [get, invalidate]);
 
   useEffect(() => {
-    if (playing || (still && !covered)) {
+    if (arcadeOnDemand || (still && !covered)) {
       setFrameloop('demand');
       invalidate();
       return;
@@ -178,7 +178,7 @@ function PauseBackgroundRender() {
     }
     const id = window.setTimeout(() => setFrameloop('demand'), 1400);
     return () => window.clearTimeout(id);
-  }, [covered, playing, still, invalidate, setFrameloop]);
+  }, [covered, arcadeOnDemand, still, invalidate, setFrameloop]);
   return null;
 }
 
@@ -231,7 +231,7 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, BoundarySta
 }
 
 export function SceneCanvas({ children }: SceneCanvasProps) {
-  const blockSceneInput = usePortfolioStore((s) => s.arcadeActive || s.sceneEntrance === 'flying');
+  const blockSceneInput = usePortfolioStore((s) => s.arcadeActive || s.arcadeReturning || s.sceneEntrance === 'flying');
   const [rootState, setRootState] = useState<RootState | null>(null);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const stepDownQuality = usePortfolioStore((s) => s.stepDownQuality);
@@ -288,12 +288,13 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
   useEffect(() => {
     if (!rootState) return;
     const syncSceneEvents = () => {
-      const { arcadeActive, sceneEntrance } = usePortfolioStore.getState();
-      rootState.setEvents({ enabled: !arcadeActive && sceneEntrance !== 'flying' });
+      const { arcadeActive, arcadeReturning, sceneEntrance } = usePortfolioStore.getState();
+      rootState.setEvents({ enabled: !arcadeActive && !arcadeReturning && sceneEntrance !== 'flying' });
     };
     syncSceneEvents();
     return usePortfolioStore.subscribe((state, previous) => {
-      if (state.arcadeActive !== previous.arcadeActive || state.sceneEntrance !== previous.sceneEntrance) {
+      if (state.arcadeActive !== previous.arcadeActive || state.arcadeReturning !== previous.arcadeReturning ||
+        state.sceneEntrance !== previous.sceneEntrance) {
         syncSceneEvents();
       }
     });
@@ -331,6 +332,7 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
     <CanvasErrorBoundary key={sceneEpoch}>
       <Canvas
         style={{ pointerEvents: blockSceneInput ? 'none' : 'auto' }}
+        resize={{ offsetSize: true }}
         shadows={enableShadows}
         dpr={targetDpr}
         camera={{ fov: 45, near: 0.1, far: 140, position: [0, 3.3, 7.2] }}
@@ -354,8 +356,8 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           ms={500}
           iterations={6}
           onDecline={() => {
-            const { autoQuality, arcadeActive, ambientMotion, selectedNodeId } = usePortfolioStore.getState();
-            if (!autoQuality || arcadeActive || !ambientMotion || selectedNodeId || document.hidden) return;
+            const { autoQuality, arcadeActive, arcadeReturning, ambientMotion, selectedNodeId } = usePortfolioStore.getState();
+            if (!autoQuality || arcadeActive || arcadeReturning || !ambientMotion || selectedNodeId || document.hidden) return;
             const deviceDpr = Math.min(window.devicePixelRatio || 1, maxCap);
             if (dprFactorRef.current > 0.7 && deviceDpr * dprFactorRef.current > 1.05) {
               setDprFactor((factor) => Math.max(0.7, factor - 0.15));

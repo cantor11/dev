@@ -5,7 +5,7 @@
   --arcade-text: #f5e2c5;
   --arcade-muted: #c1b4ab;
   --arcade-accent: #ea995e;
-  position: fixed;
+  position: absolute;
   z-index: 25;
   inset-inline-start: var(--screen-left);
   inset-block-start: var(--screen-top);
@@ -35,7 +35,7 @@
   z-index: 2;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(0deg, #08070c18 0 1px, transparent 1px 4px);
+  background: linear-gradient(to bottom, #08070c18 0 1px, transparent 1px) 0 0 / 100% 4px;
   content: '';
 }
 
@@ -125,6 +125,8 @@
     linear-gradient(#3b3039 1px, transparent 1px) 0 0 / 28px 28px,
     #191920;
 }
+
+.arcade-menu[hidden] { display: none; }
 
 .arcade-menu h2 {
   color: var(--arcade-text);
