@@ -74,6 +74,7 @@ export function LatticeTowers({ isDark }: { isDark: boolean }) {
       const off = new THREE.Color('#3a2014');
       TOWERS.forEach((_, i) => lightsRef.current?.setColorAt(i, off));
       lightsRef.current.instanceMatrix.needsUpdate = true;
+      lightsRef.current.computeBoundingSphere();
     }
   }, []);
 
@@ -111,7 +112,7 @@ export function LatticeTowers({ isDark }: { isDark: boolean }) {
       <instancedMesh ref={towersRef} args={[geo.tower, undefined, TOWERS.length]}>
         <meshStandardMaterial color={isDark ? '#2c2a26' : '#8f887c'} metalness={0.5} roughness={0.5} />
       </instancedMesh>
-      <instancedMesh ref={lightsRef} args={[geo.light, undefined, TOWERS.length]} frustumCulled={false}>
+      <instancedMesh ref={lightsRef} args={[geo.light, undefined, TOWERS.length]}>
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
     </group>

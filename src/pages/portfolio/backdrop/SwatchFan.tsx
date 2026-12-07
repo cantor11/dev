@@ -62,13 +62,18 @@ export function SwatchFan({
   useLayoutEffect(() => {
     const mesh = bladesRef.current;
     if (!mesh) return;
+    // Enclose every blade position across its full rotation about the bolt.
+    mesh.boundingSphere = new THREE.Sphere(
+      new THREE.Vector3(),
+      Math.hypot(BLADE_W / 2, BLADE_H - PIVOT_FROM_BOTTOM, (count - 1) * 0.06 + 0.025),
+    );
     const color = new THREE.Color();
     colors.forEach((hex, i) => mesh.setColorAt(i, color.set(hex)));
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     pose(time.current);
     // pose only touches refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colors]);
+  }, [colors, count]);
 
   useEffect(
     () => () => {
@@ -90,7 +95,7 @@ export function SwatchFan({
         <meshStandardMaterial color={isDark ? '#2a2825' : '#4a4640'} metalness={0.4} roughness={0.55} />
       </mesh>
       <group position={[0, 0.5 + PIVOT_FROM_BOTTOM, 0]}>
-        <instancedMesh ref={bladesRef} args={[geo.blade, undefined, count]} frustumCulled={false}>
+        <instancedMesh ref={bladesRef} args={[geo.blade, undefined, count]}>
           <meshStandardMaterial roughness={0.55} metalness={0.05} />
         </instancedMesh>
         <mesh geometry={geo.bolt}>

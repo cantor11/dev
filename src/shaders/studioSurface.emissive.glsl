@@ -19,10 +19,16 @@
 #endif
 
 // Copper rim on the construction front, fading out as the reveal completes
-float studioRim = (1.0 - smoothstep(0.0, 0.06, -studioEdge)) * (1.0 - smoothstep(0.9, 1.0, uStudioReveal));
+float studioRim = 0.0;
+if (uStudioReveal < 1.0) {
+  studioRim = (1.0 - smoothstep(0.0, 0.06, -studioEdge)) * (1.0 - smoothstep(0.9, 1.0, uStudioReveal));
+}
 
 // Hover scan: a thin band travelling up the hovered model
-float studioScanFront = fract(uStudioTime * 0.42) * 3.2 - 0.3;
-float studioScan = (1.0 - smoothstep(0.0, 0.035, abs(vStudioWorld.y - studioScanFront))) * uStudioScan;
+float studioScan = 0.0;
+if (uStudioScan > 0.0) {
+  float studioScanFront = fract(uStudioTime * 0.42) * 3.2 - 0.3;
+  studioScan = (1.0 - smoothstep(0.0, 0.035, abs(vStudioWorld.y - studioScanFront))) * uStudioScan;
+}
 
 totalEmissiveRadiance += uStudioAccent * (studioRim * 1.6 + studioScan * 0.85);

@@ -60,6 +60,7 @@ export function ClassicPage() {
   const classicBootActive = usePortfolioStore((s) => s.classicBootActive);
   const returnToLanding = usePortfolioStore((s) => s.returnToLanding);
   const enterPortfolio = usePortfolioStore((s) => s.enterPortfolio);
+  const openClassic = usePortfolioStore((s) => s.openClassic);
   const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const projectListRef = useRef<HTMLDivElement>(null);
@@ -82,7 +83,7 @@ export function ClassicPage() {
   );
   const progressRef = useRef<HTMLSpanElement>(null);
   const t = CLASSIC_COPY[locale];
-  const canTry3d = detectWebGLSupport() !== 'none';
+  const canTry3d = notice === 'none' && typeof WebGL2RenderingContext !== 'undefined';
   const noticeInfo = notice === 'none' ? null : CLASSIC_NOTICES[notice];
 
   const profile = NODE_DETAILS['workstation-hero'];
@@ -110,25 +111,71 @@ export function ClassicPage() {
     headingRef.current?.focus({ preventScroll: true });
   }, [classicBootActive]);
 
-  // Match section jumps and the sticky scene to the actual header height.
+  // Measure the scroll geometry when the layout changes. Scroll frames only read scrollTop.
   useEffect(() => {
     const root = scrollerRef.current;
     if (!root) return;
     const header = root.querySelector('.classic-header');
-    const syncLayout = () => {
-      const sbw = Math.max(0, root.offsetWidth - root.clientWidth);
-      root.style.setProperty('--classic-sbw', `${sbw}px`);
-      if (header) root.style.setProperty('--classic-header', `${header.getBoundingClientRect().height}px`);
+    const main = root.querySelector('main');
+    const sections = CLASSIC_SECTIONS.map(({ id }) => ({
+      id,
+      element: document.getElementById(sectionDomId(id)),
+      threshold: Infinity,
+    }));
+    let maxScroll = 0;
+    let frame = 0;
+    let activeSection: ClassicSectionId = CLASSIC_SECTIONS[0].id;
+    let topControlVisible = false;
+
+    const update = () => {
+      frame = 0;
+      const scrollTop = root.scrollTop;
+      let current: ClassicSectionId = CLASSIC_SECTIONS[0].id;
+      for (const { id, threshold } of sections) {
+        if (scrollTop >= threshold) current = id;
+      }
+      if (current !== activeSection) {
+        activeSection = current;
+        setActive(current);
+      }
+      if ((scrollTop > 560) !== topControlVisible) {
+        topControlVisible = !topControlVisible;
+        setShowTop(topControlVisible);
+      }
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${maxScroll > 0 ? Math.min(1, Math.max(0, scrollTop / maxScroll)) : 0})`;
+      }
     };
-    syncLayout();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', syncLayout, { passive: true });
-      return () => window.removeEventListener('resize', syncLayout);
-    }
-    const ro = new ResizeObserver(syncLayout);
-    ro.observe(root);
-    if (header) ro.observe(header);
-    return () => ro.disconnect();
+    const measure = () => {
+      const viewport = root.clientHeight;
+      const line = root.getBoundingClientRect().top + viewport * 0.4 - root.scrollTop;
+      const scrollbar = Math.max(0, root.offsetWidth - root.clientWidth);
+      const headerHeight = header?.getBoundingClientRect().height;
+      for (const section of sections) {
+        if (section.element) section.threshold = section.element.getBoundingClientRect().top - line;
+      }
+      maxScroll = root.scrollHeight - viewport;
+      root.style.setProperty('--classic-sbw', `${scrollbar}px`);
+      if (headerHeight !== undefined) root.style.setProperty('--classic-header', `${headerHeight}px`);
+      cancelAnimationFrame(frame);
+      update();
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    measure();
+    root.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(root);
+    for (const element of root.children) observer?.observe(element);
+    for (const element of main?.children ?? []) observer?.observe(element);
+    return () => {
+      observer?.disconnect();
+      root.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', measure);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   // The nav follows the section in view, and blocks reveal quietly as they arrive
@@ -156,36 +203,13 @@ export function ClassicPage() {
     return () => reveal.disconnect();
   }, []);
 
-  // Current section: the last one whose top has passed 40% of the viewport
-  // (the first one while the hero is in view), recomputed once per frame
-  useEffect(() => {
-    const root = scrollerRef.current;
-    if (!root) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const line = root.getBoundingClientRect().top + root.clientHeight * 0.4;
-      let current: ClassicSectionId = CLASSIC_SECTIONS[0].id;
-      for (const section of CLASSIC_SECTIONS) {
-        const el = document.getElementById(sectionDomId(section.id));
-        if (el && el.getBoundingClientRect().top <= line) current = section.id;
-      }
-      setActive(current);
-      setShowTop(root.scrollTop > 560);
-      const max = root.scrollHeight - root.clientHeight;
-      if (progressRef.current) progressRef.current.style.transform = `scaleX(${max > 0 ? root.scrollTop / max : 0})`;
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    root.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      root.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-
+  const open3d = () => {
+    if (detectWebGLSupport() === 'none') {
+      openClassic('no-webgl');
+    } else {
+      enterPortfolio('sobre-mi');
+    }
+  };
   const scrollToId = (id: string) => {
     const root = scrollerRef.current;
     const target = document.getElementById(id);
@@ -257,10 +281,10 @@ export function ClassicPage() {
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 max-[359px]:gap-1 sm:gap-2">
-            {canTry3d && notice !== 'software' && notice !== 'scene-error' && (
+            {canTry3d && (
               <button
                 type="button"
-                onClick={() => enterPortfolio('sobre-mi')}
+                onClick={open3d}
                 aria-label={t.open3d}
                 className="studio-cta studio-press inline-flex h-9 items-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold"
               >
@@ -290,11 +314,11 @@ export function ClassicPage() {
         <div role="status" className="mx-auto mt-6 max-w-6xl px-4 sm:px-8">
           <p className="flex flex-col gap-3 rounded-[6px] border border-[var(--border-control)] bg-[var(--bg-surface)] px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <span>{noticeInfo.text[locale]}</span>
-            {noticeInfo.action && canTry3d && (
+            {noticeInfo.action && (
               <button
                 type="button"
                 // After a scene failure only a reload clears the failed loaders
-                onClick={() => (notice === 'scene-error' ? reloadInto3d() : enterPortfolio('sobre-mi'))}
+                onClick={notice === 'scene-error' ? reloadInto3d : open3d}
                 className="studio-control studio-press shrink-0 rounded-[6px] px-3 py-1.5 text-xs font-medium"
               >
                 {noticeInfo.action[locale]}

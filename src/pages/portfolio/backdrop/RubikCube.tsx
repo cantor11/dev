@@ -138,8 +138,12 @@ export function RubikCube({ position = [0, 9.5, -46] as [number, number, number]
   };
 
   useLayoutEffect(() => {
+    // A layer turn preserves each cubie's distance to the cube centre.
+    const bodies = bodiesRef.current;
     const stickerMesh = stickersRef.current;
+    if (bodies) bodies.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(3) * 1.47);
     if (stickerMesh) {
+      stickerMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(3) + 0.475 + Math.hypot(0.37, 0.37, 0.015));
       stickers.forEach((sticker, i) => stickerMesh.setColorAt(i, sticker.color));
       if (stickerMesh.instanceColor) stickerMesh.instanceColor.needsUpdate = true;
     }
@@ -208,10 +212,10 @@ export function RubikCube({ position = [0, 9.5, -46] as [number, number, number]
       scale={scale}
       name="backdrop-rubik"
     >
-      <instancedMesh ref={bodiesRef} args={[geometries.body, undefined, 26]} frustumCulled={false}>
+      <instancedMesh ref={bodiesRef} args={[geometries.body, undefined, 26]}>
         <meshStandardMaterial color="#1f1d1a" metalness={0.35} roughness={0.5} />
       </instancedMesh>
-      <instancedMesh ref={stickersRef} args={[geometries.sticker, undefined, stickers.length]} frustumCulled={false}>
+      <instancedMesh ref={stickersRef} args={[geometries.sticker, undefined, stickers.length]}>
         <meshStandardMaterial metalness={0.1} roughness={0.42} />
       </instancedMesh>
     </group>

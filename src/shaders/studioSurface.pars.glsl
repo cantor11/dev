@@ -28,6 +28,10 @@ float studioNoise(vec2 p) {
 // the floor while the scene is revealed. Positive means not yet built.
 float studioRevealEdge() {
   float front = mix(-0.4, 3.4, uStudioReveal);
+  float planeEdge = vStudioWorld.y - front;
+  // Grain adds at most 0.11 m and the copper rim extends another 0.06 m.
+  // Outside that band the fragment is fully built or discarded either way.
+  if (planeEdge < -0.17 || planeEdge > 0.11) return planeEdge;
   float grain = (studioNoise(vStudioWorld.xz * 6.0) - 0.5) * 0.22;
   return vStudioWorld.y + grain - front;
 }

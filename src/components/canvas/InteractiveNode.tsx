@@ -65,7 +65,7 @@ export function InteractiveNode({
     };
   }, [isHovered]);
 
-  useFrame((_, delta) => {
+  useFrame(({ frameloop, invalidate }, delta) => {
     const group = groupRef.current;
     if (!group) return;
     const targetScale = highlighted ? SCALE_HOVER : SCALE_DEFAULT;
@@ -80,6 +80,7 @@ export function InteractiveNode({
     const nextY = THREE.MathUtils.damp(group.position.y, targetY, 11, delta);
     group.scale.setScalar(nextScale);
     group.position.y = nextY;
+    if (frameloop === 'demand') invalidate();
   });
 
   // Inactive nodes let the event through (no stopPropagation) so an object of

@@ -88,4 +88,17 @@ describe('Workstation animated screens', () => {
     expect(flow.texts).toContain('01 EXTRACT');
     expect(flow.texts).toContain('04 EXPOSE');
   });
+
+  it('keeps the previous IDE texture until a visible detail changes', () => {
+    const { ctx, texts } = createMockCanvasContext();
+    const typingTime = IDE_SNIPPETS[0].totalChars / 40;
+    const verifiedTime = Math.ceil((typingTime + 1.3) * 2) / 2 + 0.05;
+    const first = drawIdeScreen(ctx, verifiedTime, false);
+    const writes = texts.length;
+    expect(first.phase).toBe('verified');
+    expect(drawIdeScreen(ctx, verifiedTime + 0.1, false, first)).toBe(first);
+    expect(texts).toHaveLength(writes);
+    expect(drawIdeScreen(ctx, verifiedTime + 0.5, false, first)).not.toBe(first);
+    expect(texts.length).toBeGreaterThan(writes);
+  });
 });

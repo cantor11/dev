@@ -79,27 +79,41 @@ export function WorkTogether({ locale, scrollerRef, headingId }: WorkTogetherPro
       return;
     }
     let frame = 0;
+    let start = 0;
+    let travel = 0;
+    let previous = '';
     const update = () => {
       frame = 0;
+      const progress = travel > 0 ? (scroller.scrollTop - start) / travel : 1;
+      const value = Math.min(1, Math.max(0, progress)).toFixed(4);
+      if (value !== previous) {
+        previous = value;
+        root.style.setProperty('--p', value);
+      }
+    };
+    const measure = () => {
       const rect = root.getBoundingClientRect();
       const viewport = scroller.getBoundingClientRect();
-      const travel = rect.height - viewport.height;
-      const progress = travel > 0 ? (viewport.top - rect.top) / travel : 1;
-      root.style.setProperty('--p', Math.min(1, Math.max(0, progress)).toFixed(4));
+      start = rect.top - viewport.top + scroller.scrollTop;
+      travel = rect.height - viewport.height;
+      cancelAnimationFrame(frame);
+      update();
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-    update();
+    measure();
     scroller.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('resize', measure, { passive: true });
     const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onScroll) : null;
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     observer?.observe(root);
     observer?.observe(scroller);
+    const main = root.closest('main');
+    if (main) observer?.observe(main);
     return () => {
       scroller.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('resize', measure);
       observer?.disconnect();
       cancelAnimationFrame(frame);
     };

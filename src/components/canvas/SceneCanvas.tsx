@@ -4,12 +4,13 @@ import {
   type ReactNode,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
 import * as THREE from 'three';
 import { Canvas, type RootState, useFrame, useThree } from '@react-three/fiber';
-import { PerformanceMonitor, Preload } from '@react-three/drei';
+import { PerformanceMonitor } from '@react-three/drei';
 import { Selection } from '@react-three/postprocessing';
 import { RecoveryCard } from '@/components/errors/RecoveryCard';
 import { INTERACTIVE_LAYER } from '@/hooks/useInteractiveLayer';
@@ -23,7 +24,7 @@ import { reloadInto3d } from '@/utils/recovery';
 const LOADER_MIN_HOLD_MS = 580;
 
 function SceneReadyAndTelemetry() {
-  const { scene, camera } = useThree();
+  const { gl, scene, camera } = useThree();
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const setAssetReady = usePortfolioStore((s) => s.setAssetReady);
   const setRenderStats = usePortfolioStore((s) => s.setRenderStats);
@@ -31,6 +32,12 @@ function SceneReadyAndTelemetry() {
   const elapsedRef = useRef(0);
   const initialSampledRef = useRef(false);
   const sceneRenderMetricsRef = useRef({ calls: 0, triangles: 0 });
+
+  // Warm all scene materials, including those outside the first view.
+  // The first normal frame uploads its textures behind the loading overlay.
+  useLayoutEffect(() => {
+    gl.compile(scene, camera);
+  }, [gl, scene, camera]);
 
   useEffect(() => {
     initialSampledRef.current = false;
@@ -121,12 +128,22 @@ function SceneReadyAndTelemetry() {
  * invalidate (controls, resize) still renders on demand.
  */
 function PauseBackgroundRender() {
+  const get = useThree((s) => s.get);
   const setFrameloop = useThree((s) => s.setFrameloop);
   const invalidate = useThree((s) => s.invalidate);
   const covered = usePortfolioStore((s) => s.selectedNodeId !== null);
   const playing = usePortfolioStore((s) => s.arcadeActive && s.arcadeBounds !== null);
+  const still = usePortfolioStore((s) => s.isAssetReady && !s.ambientMotion && s.ordersPlaced === 0);
+
+  useEffect(() => usePortfolioStore.subscribe((state, previous) => {
+    if (get().frameloop !== 'demand') return;
+    if (state.hoveredNodeId !== previous.hoveredNodeId || state.selectedNodeId !== previous.selectedNodeId) {
+      invalidate();
+    }
+  }), [get, invalidate]);
+
   useEffect(() => {
-    if (playing) {
+    if (playing || (still && !covered)) {
       setFrameloop('demand');
       invalidate();
       return;
@@ -137,7 +154,7 @@ function PauseBackgroundRender() {
     }
     const id = window.setTimeout(() => setFrameloop('demand'), 1400);
     return () => window.clearTimeout(id);
-  }, [covered, playing, invalidate, setFrameloop]);
+  }, [covered, playing, still, invalidate, setFrameloop]);
   return null;
 }
 
@@ -292,8 +309,8 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           ms={500}
           iterations={6}
           onDecline={() => {
-            const { autoQuality, arcadeActive } = usePortfolioStore.getState();
-            if (!autoQuality || arcadeActive) return;
+            const { autoQuality, arcadeActive, ambientMotion, selectedNodeId } = usePortfolioStore.getState();
+            if (!autoQuality || arcadeActive || !ambientMotion || selectedNodeId || document.hidden) return;
             const deviceDpr = Math.min(window.devicePixelRatio || 1, maxCap);
             if (dprFactorRef.current > 0.7 && deviceDpr * dprFactorRef.current > 1.05) {
               setDprFactor((factor) => Math.max(0.7, factor - 0.15));
@@ -305,7 +322,6 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
         <PauseBackgroundRender />
         <Suspense fallback={null}>
           <Selection>{children}</Selection>
-          <Preload all />
           <SceneReadyAndTelemetry />
         </Suspense>
       </Canvas>

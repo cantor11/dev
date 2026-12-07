@@ -110,10 +110,19 @@ export function GearTrain({
   };
 
   useLayoutEffect(() => {
+    const mesh = pinionsRef.current;
+    if (mesh) {
+      geo.pinion.computeBoundingSphere();
+      const gear = geo.pinion.boundingSphere;
+      if (gear) {
+        const farthestAxle = Math.max(...layout.pinions.map(({ x, y }) => Math.hypot(x, y)));
+        mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), farthestAxle + gear.center.length() + gear.radius);
+      }
+    }
     pose(0);
     // pose only touches refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [geo, layout]);
 
   useEffect(
     () => () => {
@@ -134,7 +143,7 @@ export function GearTrain({
       <mesh ref={driverRef} geometry={geo.driver}>
         <meshStandardMaterial color={isDark ? '#b8683a' : '#a65a2e'} metalness={0.6} roughness={0.38} />
       </mesh>
-      <instancedMesh ref={pinionsRef} args={[geo.pinion, undefined, layout.pinions.length]} frustumCulled={false}>
+      <instancedMesh ref={pinionsRef} args={[geo.pinion, undefined, layout.pinions.length]}>
         <meshStandardMaterial color={isDark ? '#8f887c' : '#5a554d'} metalness={0.7} roughness={0.34} />
       </instancedMesh>
       <mesh ref={idlerRef} geometry={geo.idler} position={[layout.idler.x, layout.idler.y, 0]}>

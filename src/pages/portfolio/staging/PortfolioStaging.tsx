@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { Environment, useCubeTexture, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
+import { StaticInstances, type InstanceTransform } from '@/components/canvas/StaticInstances';
 import { STATIONS, getPlazaLayout } from '@/data/portfolioData';
 import blueprintVert from '@/shaders/blueprintGrid.vert';
 import blueprintFrag from '@/shaders/blueprintGrid.frag';
@@ -31,7 +32,6 @@ function freezeMatrix(obj: THREE.Object3D) {
 }
 
 interface ConnectorSegment {
-  id: string;
   length: number;
   midX: number;
   midZ: number;
@@ -54,7 +54,6 @@ function buildConnectorSegments(): ConnectorSegment[] {
     }
 
     return {
-      id: station.id,
       length,
       midX: CAMPUS_HUB[0] + dx * 0.5,
       midZ: CAMPUS_HUB[2] + dz * 0.5,
@@ -66,14 +65,45 @@ function buildConnectorSegments(): ConnectorSegment[] {
 
 const STONE_PAD_NORMAL_SCALE = new THREE.Vector2(0.35, 0.35);
 const STONE_WALK_NORMAL_SCALE = new THREE.Vector2(0.3, 0.3);
+const CONNECTORS = buildConnectorSegments();
+const PLAZAS_BY_RADIUS = new Map<number, InstanceTransform[]>();
+const PLAZA_RINGS = new Map<number, InstanceTransform[]>();
+for (const station of STATIONS) {
+  const { x, z, radius } = getPlazaLayout(station.id);
+  const pads = PLAZAS_BY_RADIUS.get(radius) ?? [];
+  pads.push({ position: [x, 0.006, z] });
+  PLAZAS_BY_RADIUS.set(radius, pads);
+  const rings = PLAZA_RINGS.get(radius) ?? [];
+  rings.push({ position: [x, 0.013, z], rotation: [-Math.PI / 2, 0, 0] });
+  PLAZA_RINGS.set(radius, rings);
+}
+const WALKWAYS: InstanceTransform[] = CONNECTORS.map((segment) => ({
+  position: [segment.midX, 0.005, segment.midZ], rotation: [0, segment.angle, 0], scale: [1, 1, segment.length],
+}));
+const INLAYS: InstanceTransform[] = CONNECTORS.map((segment) => ({
+  position: [segment.midX, 0.012, segment.midZ], rotation: [0, segment.angle, 0], scale: [1, 1, segment.length],
+}));
+
+const BRASS_PINS: InstanceTransform[] = CONNECTORS.flatMap((segment) =>
+  segment.markers.map((position) => ({ position, scale: [0.1, 0.016, 0.1] } satisfies InstanceTransform)),
+);
+const STONE_BOLLARDS: InstanceTransform[] = [];
+for (let index = 0; index < 32; index++) {
+  const angle = (index / 32) * Math.PI * 2;
+  const x = Math.cos(angle) * 24.5;
+  const z = Math.sin(angle) * 24.5 - 5;
+  if (index % 4 === 0) {
+    BRASS_PINS.push({ position: [x, 0.22, z], scale: [0.18, 0.44, 0.18] });
+  } else {
+    STONE_BOLLARDS.push({ position: [x, 0.12, z], scale: [0.18, 0.22, 0.18] });
+  }
+}
 
 export function PortfolioStaging() {
   const theme = usePortfolioStore((s) => s.theme);
   const currentSection = usePortfolioStore((s) => s.currentSection);
   const isAssetReady = usePortfolioStore((s) => s.isAssetReady);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
-  const brassInstancesRef = useRef<THREE.InstancedMesh>(null);
-  const stoneInstancesRef = useRef<THREE.InstancedMesh>(null);
 
   const isDark = theme === 'dark';
   const fogColor = isDark ? FOG.dark : FOG.light;
@@ -159,65 +189,6 @@ export function PortfolioStaging() {
     gridUniforms.uFogColor.value.set(isDark ? FOG.dark : FOG.light);
   }, [isDark, gridUniforms]);
 
-  const connectors = useMemo(() => buildConnectorSegments(), []);
-
-  // Instanced transforms for brass pins + major perimeter bollards and stone perimeter bollards
-  const { brassTransforms, stoneTransforms } = useMemo(() => {
-    const brass: { pos: [number, number, number]; scale: [number, number, number] }[] = [];
-    const stone: { pos: [number, number, number]; scale: [number, number, number] }[] = [];
-
-    for (const seg of connectors) {
-      for (const pos of seg.markers) {
-        brass.push({ pos, scale: [0.1, 0.016, 0.1] });
-      }
-    }
-
-    const total = 32;
-    for (let i = 0; i < total; i++) {
-      const theta = (i / total) * Math.PI * 2;
-      const radius = 24.5;
-      const isMajor = i % 4 === 0;
-      const x = Math.cos(theta) * radius;
-      const z = Math.sin(theta) * radius - 5;
-      if (isMajor) {
-        brass.push({ pos: [x, 0.22, z], scale: [0.18, 0.44, 0.18] });
-      } else {
-        stone.push({ pos: [x, 0.12, z], scale: [0.18, 0.22, 0.18] });
-      }
-    }
-
-    return { brassTransforms: brass, stoneTransforms: stone };
-  }, [connectors]);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const brassMesh = brassInstancesRef.current;
-    if (brassMesh) {
-      brassTransforms.forEach((item, idx) => {
-        dummy.position.set(...item.pos);
-        dummy.scale.set(...item.scale);
-        dummy.updateMatrix();
-        brassMesh.setMatrixAt(idx, dummy.matrix);
-      });
-      brassMesh.instanceMatrix.needsUpdate = true;
-      brassMesh.computeBoundingSphere();
-      freezeMatrix(brassMesh);
-    }
-
-    const stoneMesh = stoneInstancesRef.current;
-    if (stoneMesh) {
-      stoneTransforms.forEach((item, idx) => {
-        dummy.position.set(...item.pos);
-        dummy.scale.set(...item.scale);
-        dummy.updateMatrix();
-        stoneMesh.setMatrixAt(idx, dummy.matrix);
-      });
-      stoneMesh.instanceMatrix.needsUpdate = true;
-      stoneMesh.computeBoundingSphere();
-      freezeMatrix(stoneMesh);
-    }
-  }, [brassTransforms, stoneTransforms]);
-
   const copperTrackColor = isDark ? '#9a5833' : '#b67345';
   const brassPinColor = isDark ? '#c47b49' : '#8c4f2b';
   const stoneTintColor = isDark ? '#3a3630' : '#a0998d';
@@ -263,85 +234,45 @@ export function PortfolioStaging() {
 
       {/* Honed Stone PBR Walkways, Station Plazas, Copper Datum Rings & Instanced Markers (Layer 0) */}
       <group name="campus-architecture-layer0">
-        {STATIONS.map((station) => {
-          const { x: plazaCenterX, z: plazaCenterZ, radius: plazaRadius } = getPlazaLayout(station.id);
-
-          return (
-            <group key={`plaza-${station.id}`}>
-              {/* Honed Stone PBR Circular Station Pad */}
-              <mesh
-                position={[plazaCenterX, 0.006, plazaCenterZ]}
-                receiveShadow={qualityPreset !== 'performance'}
-                onUpdate={freezeMatrix}
-              >
-                <cylinderGeometry args={[plazaRadius, plazaRadius + 0.08, 0.012, 32]} />
-                <meshStandardMaterial
-                  map={stoneTextures.map}
-                  normalMap={stoneTextures.normalMap}
-                  normalScale={STONE_PAD_NORMAL_SCALE}
-                  roughnessMap={stoneTextures.roughnessMap}
-                  aoMap={stoneTextures.aoMap}
-                  aoMapIntensity={0.65}
-                  color={stoneTintColor}
-                  roughness={0.86}
-                  metalness={0.08}
-                />
-              </mesh>
-
-              {/* Outer Brushed Copper Datum Ring */}
-              <mesh
-                position={[plazaCenterX, 0.013, plazaCenterZ]}
-                rotation-x={-Math.PI / 2}
-                onUpdate={freezeMatrix}
-              >
-                <ringGeometry args={[plazaRadius + 0.14, plazaRadius + 0.2, 48]} />
-                <meshStandardMaterial
-                  color={copperTrackColor}
-                  metalness={0.8}
-                  roughness={0.32}
-                />
-              </mesh>
-            </group>
-          );
-        })}
-
-        {connectors.map((seg) => (
-          <group key={seg.id}>
-            {/* Honed Stone PBR Walkway Slab */}
-            <mesh
-              position={[seg.midX, 0.005, seg.midZ]}
-              rotation={[0, seg.angle, 0]}
-              receiveShadow={qualityPreset !== 'performance'}
-              onUpdate={freezeMatrix}
-            >
-              <boxGeometry args={[0.78, 0.01, seg.length]} />
-              <meshStandardMaterial
-                map={stoneTextures.map}
-                normalMap={stoneTextures.normalMap}
-                normalScale={STONE_WALK_NORMAL_SCALE}
-                roughnessMap={stoneTextures.roughnessMap}
-                aoMap={stoneTextures.aoMap}
-                color={stoneTintColor}
-                roughness={0.88}
-                metalness={0.08}
-              />
-            </mesh>
-
-            {/* Center Brushed Copper Inlay Track */}
-            <mesh
-              position={[seg.midX, 0.012, seg.midZ]}
-              rotation={[0, seg.angle, 0]}
-              onUpdate={freezeMatrix}
-            >
-              <boxGeometry args={[0.06, 0.008, seg.length]} />
-              <meshStandardMaterial
-                color={copperTrackColor}
-                metalness={0.8}
-                roughness={0.34}
-              />
-            </mesh>
-          </group>
+        {Array.from(PLAZAS_BY_RADIUS, ([radius, instances]) => (
+          <StaticInstances key={`pad-${radius}`} instances={instances} receiveShadow={qualityPreset !== 'performance'}>
+            <cylinderGeometry args={[radius, radius + 0.08, 0.012, 32]} />
+            <meshStandardMaterial
+              map={stoneTextures.map}
+              normalMap={stoneTextures.normalMap}
+              normalScale={STONE_PAD_NORMAL_SCALE}
+              roughnessMap={stoneTextures.roughnessMap}
+              aoMap={stoneTextures.aoMap}
+              aoMapIntensity={0.65}
+              color={stoneTintColor}
+              roughness={0.86}
+              metalness={0.08}
+            />
+          </StaticInstances>
         ))}
+        {Array.from(PLAZA_RINGS, ([radius, instances]) => (
+          <StaticInstances key={`ring-${radius}`} instances={instances}>
+            <ringGeometry args={[radius + 0.14, radius + 0.2, 48]} />
+            <meshStandardMaterial color={copperTrackColor} metalness={0.8} roughness={0.32} />
+          </StaticInstances>
+        ))}
+        <StaticInstances instances={WALKWAYS} receiveShadow={qualityPreset !== 'performance'}>
+          <boxGeometry args={[0.78, 0.01, 1]} />
+          <meshStandardMaterial
+            map={stoneTextures.map}
+            normalMap={stoneTextures.normalMap}
+            normalScale={STONE_WALK_NORMAL_SCALE}
+            roughnessMap={stoneTextures.roughnessMap}
+            aoMap={stoneTextures.aoMap}
+            color={stoneTintColor}
+            roughness={0.88}
+            metalness={0.08}
+          />
+        </StaticInstances>
+        <StaticInstances instances={INLAYS}>
+          <boxGeometry args={[0.06, 0.008, 1]} />
+          <meshStandardMaterial color={copperTrackColor} metalness={0.8} roughness={0.34} />
+        </StaticInstances>
 
         {/* Outer Architectural Datum Ring */}
         <mesh
@@ -358,35 +289,27 @@ export function PortfolioStaging() {
         </mesh>
 
         {/* GPU-Instanced Brass Survey Pins & Major Perimeter Bollards (52 instances -> 1 draw call) */}
-        <instancedMesh
-          ref={brassInstancesRef}
-          args={[undefined, undefined, brassTransforms.length]}
-          frustumCulled={false}
-        >
+        <StaticInstances instances={BRASS_PINS}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial
             color={brassPinColor}
             metalness={0.72}
             roughness={0.36}
           />
-        </instancedMesh>
+        </StaticInstances>
 
         {/* Guide lamps along the walkways and LED rings around the plazas (not on Rendimiento) */}
         {qualityPreset !== 'performance' && <CampusLights />}
 
         {/* GPU-Instanced Stone Perimeter Bollards (24 instances -> 1 draw call) */}
-        <instancedMesh
-          ref={stoneInstancesRef}
-          args={[undefined, undefined, stoneTransforms.length]}
-          frustumCulled={false}
-        >
+        <StaticInstances instances={STONE_BOLLARDS}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial
             color={stoneBollardColor}
             metalness={0.14}
             roughness={0.85}
           />
-        </instancedMesh>
+        </StaticInstances>
       </group>
     </>
   );

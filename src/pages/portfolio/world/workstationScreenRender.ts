@@ -241,6 +241,9 @@ export const IDE_SNIPPETS: readonly IdeSnippet[] = [
 const CHARS_PER_SECOND = 40;
 const RUN_DURATION_S = 1.1;
 const HOLD_DURATION_S = 3.2;
+const IDE_DURATIONS = IDE_SNIPPETS.map(({ totalChars }) => totalChars / CHARS_PER_SECOND + RUN_DURATION_S + HOLD_DURATION_S);
+const IDE_CYCLE = IDE_DURATIONS.reduce((total, duration) => total + duration, 0);
+const TERMINAL_RAIL_WIDTH = 758;
 
 export interface IdeFrameState {
   snippetIndex: number;
@@ -264,17 +267,15 @@ export function computeIdeFrame(elapsedSeconds: number, reduced: boolean): IdeFr
     };
   }
 
-  const durations = IDE_SNIPPETS.map((s) => s.totalChars / CHARS_PER_SECOND + RUN_DURATION_S + HOLD_DURATION_S);
-  const totalCycle = durations.reduce((acc, d) => acc + d, 0);
-  let t = ((elapsedSeconds % totalCycle) + totalCycle) % totalCycle;
+  let t = ((elapsedSeconds % IDE_CYCLE) + IDE_CYCLE) % IDE_CYCLE;
 
   let snippetIndex = 0;
-  for (let i = 0; i < durations.length; i++) {
-    if (t < durations[i]) {
+  for (let i = 0; i < IDE_DURATIONS.length; i++) {
+    if (t < IDE_DURATIONS[i]) {
       snippetIndex = i;
       break;
     }
-    t -= durations[i];
+    t -= IDE_DURATIONS[i];
   }
 
   const snippet = IDE_SNIPPETS[snippetIndex];
@@ -339,8 +340,20 @@ export function drawIdeScreen(
   ctx: CanvasRenderingContext2D,
   elapsedSeconds: number,
   reduced: boolean,
+  previous?: IdeFrameState,
 ): IdeFrameState {
   const state = computeIdeFrame(elapsedSeconds, reduced);
+  const progressWidth = Math.round(TERMINAL_RAIL_WIDTH * state.runProgress);
+  if (
+    previous &&
+    previous.snippetIndex === state.snippetIndex &&
+    previous.visibleChars === state.visibleChars &&
+    previous.phase === state.phase &&
+    previous.cursorOn === state.cursorOn &&
+    Math.round(TERMINAL_RAIL_WIDTH * previous.runProgress) === progressWidth
+  ) {
+    return previous;
+  }
   const snippet = IDE_SNIPPETS[state.snippetIndex];
 
   // Canvas backdrop
@@ -492,11 +505,10 @@ export function drawIdeScreen(
   ctx.fillText(verified ? snippet.verifiedText : snippet.command, 278, 465);
 
   // Subtle progress rail along bottom of terminal box
-  const railW = 758;
   ctx.fillStyle = PALETTE.bg;
-  ctx.fillRect(237, 481, railW, 3);
+  ctx.fillRect(237, 481, TERMINAL_RAIL_WIDTH, 3);
   ctx.fillStyle = verified ? PALETTE.sage : PALETTE.copper;
-  ctx.fillRect(237, 481, Math.round(railW * state.runProgress), 3);
+  ctx.fillRect(237, 481, progressWidth, 3);
 
   return state;
 }

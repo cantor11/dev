@@ -164,6 +164,7 @@ export function GiantCalculator({
       mesh.setMatrixAt(i, dummy.matrix);
     });
     mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
     paintKeys(-1);
     if (display.ctx) drawDisplay(display.ctx, '', '0');
     display.texture.needsUpdate = true;
@@ -232,7 +233,7 @@ export function GiantCalculator({
           <planeGeometry args={[3.6, 1.34]} />
           <meshBasicMaterial map={display.texture} toneMapped={false} />
         </mesh>
-        <instancedMesh ref={keysRef} args={[geo.key, undefined, FLAT_KEYS.length]} frustumCulled={false}>
+        <instancedMesh ref={keysRef} args={[geo.key, undefined, FLAT_KEYS.length]}>
           <meshStandardMaterial roughness={0.6} metalness={0.05} />
         </instancedMesh>
         <mesh position={[0, 2.39, FACE_Z + 0.165]}>

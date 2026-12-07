@@ -10,6 +10,7 @@ import {
   IDE_WIDTH,
   drawFlowScreen,
   drawIdeScreen,
+  type IdeFrameState,
 } from '@/pages/portfolio/world/workstationScreenRender';
 
 const IDE_MATERIAL = 'workstation-screen';
@@ -72,6 +73,17 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
   const elapsedRef = useRef(0);
   const accumRef = useRef(0);
   const staticDrawnRef = useRef(false);
+  const lastIdeFrame = useRef<IdeFrameState>();
+
+  const updateIde = (elapsed: number, reduced: boolean) => {
+    const { ctx, texture } = surfaces.ide;
+    if (!ctx) return;
+    const next = drawIdeScreen(ctx, elapsed, reduced, lastIdeFrame.current);
+    if (next !== lastIdeFrame.current) {
+      lastIdeFrame.current = next;
+      texture.needsUpdate = true;
+    }
+  };
 
   const attachMaterials = () => {
     const root = stationRef.current;
@@ -108,8 +120,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
       attached.flow.material.needsUpdate = true;
     }
     if (attached.ide && !usePortfolioStore.getState().arcadeActive && attached.ide.material.map !== surfaces.ide.texture) {
-      if (surfaces.ide.ctx) drawIdeScreen(surfaces.ide.ctx, elapsedRef.current, !usePortfolioStore.getState().ambientMotion);
-      surfaces.ide.texture.needsUpdate = true;
+      updateIde(elapsedRef.current, !usePortfolioStore.getState().ambientMotion);
       attached.ide.material.map = surfaces.ide.texture;
       attached.ide.material.emissiveMap = surfaces.ide.texture;
       attached.ide.material.needsUpdate = true;
@@ -121,10 +132,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
     const attached = attachedRef.current;
     if (!arcadeActive && attached.ide) {
       const reduced = !usePortfolioStore.getState().ambientMotion;
-      if (surfaces.ide.ctx) {
-        drawIdeScreen(surfaces.ide.ctx, elapsedRef.current, reduced);
-        surfaces.ide.texture.needsUpdate = true;
-      }
+      updateIde(elapsedRef.current, reduced);
       attached.ide.material.map = surfaces.ide.texture;
       attached.ide.material.emissiveMap = surfaces.ide.texture;
       attached.ide.material.needsUpdate = true;
@@ -164,10 +172,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
     if (!state.ambientMotion || dt === 0) {
       if (!staticDrawnRef.current) {
         staticDrawnRef.current = true;
-        if (!state.arcadeActive && surfaces.ide.ctx && attachedRef.current.ide) {
-          drawIdeScreen(surfaces.ide.ctx, 0, true);
-          surfaces.ide.texture.needsUpdate = true;
-        }
+        if (attachedRef.current.ide) updateIde(0, true);
         if (surfaces.flow.ctx && attachedRef.current.flow) {
           drawFlowScreen(surfaces.flow.ctx, 0, true);
           surfaces.flow.texture.needsUpdate = true;
@@ -187,10 +192,7 @@ export function WorkstationScreens({ stationRef }: WorkstationScreensProps) {
     if (accumRef.current < interval) return;
     accumRef.current = 0;
 
-    if (!state.arcadeActive && surfaces.ide.ctx && attachedRef.current.ide) {
-      drawIdeScreen(surfaces.ide.ctx, elapsedRef.current, false);
-      surfaces.ide.texture.needsUpdate = true;
-    }
+    if (attachedRef.current.ide) updateIde(elapsedRef.current, false);
     if (surfaces.flow.ctx && attachedRef.current.flow) {
       drawFlowScreen(surfaces.flow.ctx, elapsedRef.current, false);
       surfaces.flow.texture.needsUpdate = true;
