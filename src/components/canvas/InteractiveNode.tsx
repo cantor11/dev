@@ -39,7 +39,7 @@ export function InteractiveNode({
   // show up in the background must not hover or open their card.
   const stationId = NODE_DETAILS[nodeId].stationId;
   const canInteract = usePortfolioStore(
-    (s) => s.currentSection === stationId && !s.isTransitioning && !s.arcadeActive,
+    (s) => s.currentSection === stationId && !s.isTransitioning && !s.arcadeActive && s.sceneEntrance !== 'flying',
   );
   const highlighted = !arcadeActive && (isHovered || isSelected);
 
@@ -68,10 +68,12 @@ export function InteractiveNode({
   useFrame(({ frameloop, invalidate }, delta) => {
     const group = groupRef.current;
     if (!group) return;
-    const targetScale = highlighted ? SCALE_HOVER : SCALE_DEFAULT;
-    const targetY = highlighted ? baseY + LIFT_HOVER : baseY;
+    const state = usePortfolioStore.getState();
+    const isHighlighted = !state.arcadeActive && (state.hoveredNodeId === nodeId || state.selectedNodeId === nodeId);
+    const targetScale = isHighlighted ? SCALE_HOVER : SCALE_DEFAULT;
+    const targetY = isHighlighted ? baseY + LIFT_HOVER : baseY;
     // Restore the monitor plane before the arcade aligns to it and freezes the scene.
-    if (arcadeActive || (Math.abs(group.scale.x - targetScale) < 1e-4 && Math.abs(group.position.y - targetY) < 1e-4)) {
+    if (state.arcadeActive || (Math.abs(group.scale.x - targetScale) < 1e-4 && Math.abs(group.position.y - targetY) < 1e-4)) {
       if (group.scale.x !== targetScale) group.scale.setScalar(targetScale);
       if (group.position.y !== targetY) group.position.y = targetY;
       return;

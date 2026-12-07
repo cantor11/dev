@@ -13,6 +13,7 @@ export function useWindowResize(
   state: RootState | null,
   debounceMs = 12,
   dprFactorRef?: RefObject<number>,
+  renderScaleRef?: RefObject<number>,
 ): void {
   const timerRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -26,7 +27,7 @@ export function useWindowResize(
       const preset = usePortfolioStore.getState().qualityPreset;
       const clampedDpr = computeTargetDpr(preset, dprFactorRef?.current ?? 1);
 
-      state.setDpr(clampedDpr);
+      state.setDpr(clampedDpr * (renderScaleRef?.current ?? 1));
       state.setSize(width, height);
 
       if (state.camera instanceof THREE.PerspectiveCamera) {
@@ -57,5 +58,5 @@ export function useWindowResize(
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
     };
-  }, [state, debounceMs, dprFactorRef]);
+  }, [state, debounceMs, dprFactorRef, renderScaleRef]);
 }

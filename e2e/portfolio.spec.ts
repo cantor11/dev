@@ -222,17 +222,24 @@ test.describe('3D view', () => {
       await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 75_000 });
       await expect(page.getByRole('region', { name: /Sobre Mí/ })).toBeVisible();
 
-      const arcadeLaunch = page.getByRole('button', { name: 'Jugar en el PC' });
+      const footer = page.locator('#station-actions');
+      const arcadeLaunch = footer.getByRole('button', { name: 'Jugar en el PC' });
+      const footerButton = await arcadeLaunch.elementHandle();
+      const footerBefore = (await footer.boundingBox())!;
       await arcadeLaunch.click();
       const arcade = page.getByRole('region', { name: 'Arcade del PC' });
       await expect(arcade.getByRole('button', { name: /Packet Runner/ })).toBeFocused();
       await expect(arcade.getByRole('button', { name: /Pulso de relés/ })).toBeVisible();
-      const footer = page.locator('#station-actions');
       await expect(footer.locator('.hud-telemetry-panel')).toBeVisible();
       await expect(stationHeading).toBeVisible();
-      const exitGame = footer.getByRole('button');
-      await expect(exitGame).toHaveCount(1);
-      await expect(exitGame).toHaveText('Salir del juego');
+      const exitGame = footer.getByRole('button', { name: 'Salir del juego', exact: true });
+      await expect(footer.getByRole('button', { name: 'Estación anterior' })).toBeVisible();
+      await expect(footer.getByRole('button', { name: 'Siguiente estación' })).toBeVisible();
+      await expect(footer.getByRole('button', { name: 'Inspeccionar perfil' })).toBeVisible();
+      await expect(exitGame).toBeVisible();
+      expect(await footerButton!.evaluate((button) => button.textContent)).toBe('Salir del juego');
+      expect((await footer.boundingBox())!.height).toBeCloseTo(footerBefore.height);
+      await expect(page.locator('main canvas')).toHaveCSS('pointer-events', 'none');
       const expectArcadeToFit = async () => {
         await expect(arcade).toBeInViewport({ ratio: 1 });
         await expect(page.locator('#portfolio-header')).toBeVisible();
@@ -246,9 +253,9 @@ test.describe('3D view', () => {
       await expectArcadeToFit();
       const desktop = page.viewportSize()!;
       const arcadeHeight = (await arcade.boundingBox())!.height;
-      expect(arcadeHeight).toBeGreaterThan(desktop.height * 0.54);
-      expect(arcadeHeight).toBeLessThanOrEqual(desktop.height * 0.57);
-      for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }]) {
+      expect(arcadeHeight).toBeGreaterThan(desktop.height * 0.55);
+      expect(arcadeHeight).toBeLessThanOrEqual(desktop.height * 0.59);
+      for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
         await page.setViewportSize(viewport);
         await expect(arcade).toHaveAttribute('data-expanded', 'true');
         await expectArcadeToFit();
@@ -267,8 +274,14 @@ test.describe('3D view', () => {
       await expect(mineBoard.getByRole('button', { name: 'Fila 1, columna 2: oculta' })).toBeVisible();
       await arcade.getByRole('button', { name: 'Juegos' }).click();
       await expect(arcade.getByRole('heading', { name: 'Elige un juego' })).toBeVisible();
+      await arcade.getByRole('button', { name: /Packet Runner/ }).click();
+      await arcade.getByRole('button', { name: 'Jugar', exact: true }).click();
+      await expect(arcade.getByRole('button', { name: 'Volar', exact: true })).toBeVisible();
+      await arcade.getByRole('button', { name: 'Juegos', exact: true }).click();
+      await expect(arcade.getByRole('button', { name: /Packet Runner/ })).toBeFocused();
       await exitGame.click();
       await expect(arcadeLaunch).toBeFocused();
+      await expect(page.locator('main canvas')).toHaveCSS('pointer-events', 'auto');
 
       // On a phone the card scrolls inside its panel only: the dialog box never grows
       await page.setViewportSize({ width: 390, height: 844 });
@@ -375,9 +388,14 @@ test.describe('3D view', () => {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('button', { name: 'Ver portafolio' })).toBeVisible();
 
-      // The corner button does the same (re-entering 3D also replays the loader cleanly)
+      // The flight starts after the curtains open, and Escape fast-forwards it.
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await enter3d(page, false);
+      const stage = page.getByRole('main', { name: /Escenario 3D/ });
       await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 30_000 });
+      await expect(stage).toHaveAttribute('data-entrance', 'flying');
+      await page.keyboard.press('Escape');
+      await expect(stage).toHaveAttribute('data-entrance', 'settled');
       const backBtn = page.getByRole('button', { name: 'Volver a la portada', exact: true });
       await expect(backBtn).toBeVisible({ timeout: 15_000 });
       await backBtn.click();

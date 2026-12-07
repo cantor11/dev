@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { advanceRunnerClock, createRunnerClock } from '@/games/packetRunner/clock';
 import {
   RUNNER,
   createRunner,
@@ -24,6 +25,29 @@ function run(state: RunnerState, seconds: number, flapEvery = 0): { state: Runne
 }
 
 describe('Packet Runner engine', () => {
+  it('advances the same physics at 60 and 120 display frames per second', () => {
+    const start = step(createRunner(19), 0, { flap: true }).state;
+    const at60 = createRunnerClock(start);
+    const at120 = createRunnerClock(start);
+    for (let index = 0; index < 30; index++) {
+      advanceRunnerClock(at60, 1 / 60, false);
+      advanceRunnerClock(at120, 1 / 120, false);
+      advanceRunnerClock(at120, 1 / 120, false);
+    }
+    expect(at120.current).toEqual(at60.current);
+    expect(at120.current.distance).toBeCloseTo(RUNNER.BASE_SPEED / 2);
+  });
+
+  it('keeps input until the next physics tick and bounds recovery after a hitch', () => {
+    const start = step(createRunner(7), 0, { flap: true }).state;
+    const clock = createRunnerClock(start);
+    expect(advanceRunnerClock(clock, 1 / 120, true)).toEqual([]);
+    expect(advanceRunnerClock(clock, 1 / 120, false)).toEqual(['flap']);
+    const before = clock.current.distance;
+    expect(advanceRunnerClock(clock, 1, false)).not.toContain('flap');
+    expect(clock.current.distance - before).toBeLessThanOrEqual(RUNNER.BASE_SPEED * 0.1 + 1e-8);
+  });
+
   it('waits in ready without scrolling until the first input', () => {
     const start = createRunner(7);
     const idle = run(start, 2).state;

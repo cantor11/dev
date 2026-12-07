@@ -31,7 +31,13 @@ export function LoadingOverlay() {
       setMounted(true);
       return;
     }
-    const id = window.setTimeout(() => setMounted(false), readPrefersReducedMotion() ? REDUCED_EXIT_MS : EXIT_MS);
+    const id = window.setTimeout(() => {
+      setMounted(false);
+      const scene = usePortfolioStore.getState();
+      if (scene.appPhase === 'world' && scene.sceneEntrance === 'loading') {
+        scene.setSceneEntrance('revealed');
+      }
+    }, readPrefersReducedMotion() ? REDUCED_EXIT_MS : EXIT_MS);
     return () => window.clearTimeout(id);
   }, [isVisible, sceneError]);
 

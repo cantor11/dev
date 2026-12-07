@@ -191,6 +191,8 @@ export const ARCADE_SCREEN = {
   center: [-0.1, 1.4, -0.2565] as [number, number, number],
   width: 1.24,
   height: 0.63,
+  frameWidth: 1.3,
+  frameHeight: 0.7,
 } as const;
 
 export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {

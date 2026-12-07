@@ -1,11 +1,12 @@
 import '@/styles/arcade.css';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MinesGame } from '@/games/deskArcade/MinesGame';
 import { RelayGame } from '@/games/deskArcade/RelayGame';
-import { RunnerGame } from '@/games/deskArcade/RunnerGame';
 import { GAME_COPY, GAME_IDS, type ArcadeGameId } from '@/games/deskArcade/games';
 import { sprite } from '@/games/deskArcade/pixels';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+
+const RunnerGame = lazy(() => import('@/games/deskArcade/RunnerGame').then(({ RunnerGame }) => ({ default: RunnerGame })));
 
 function ArcadeSprite({ game }: { game: ArcadeGameId }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -30,7 +31,8 @@ export function ArcadeOverlay() {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     return () => {
       requestAnimationFrame(() => {
-        if (usePortfolioStore.getState().arcadeActive) return;
+        const state = usePortfolioStore.getState();
+        if (state.arcadeActive || state.isTransitioning || state.selectedNodeId || state.appPhase !== 'world') return;
         (document.getElementById('arcade-launch') ?? opener)?.focus({ preventScroll: true });
       });
     };
@@ -63,7 +65,11 @@ export function ArcadeOverlay() {
   return (
     <section aria-label={es ? 'Arcade del PC' : 'Desk Arcade'} className="arcade-display" data-game={game ?? 'menu'}
       data-expanded={bounds.expanded || undefined} style={monitorStyle}>
-      {game === 'runner' ? <RunnerGame key={attempt} {...props} />
+      {game === 'runner' ? (
+        <Suspense fallback={<p role="status" className="arcade-menu">{es ? 'Cargando Packet Runner…' : 'Loading Packet Runner…'}</p>}>
+          <RunnerGame key={attempt} {...props} />
+        </Suspense>
+      )
         : game === 'mines' ? <MinesGame key={attempt} {...props} />
           : game === 'relay' ? <RelayGame key={attempt} {...props} />
             : <div className="arcade-menu">

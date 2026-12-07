@@ -86,6 +86,8 @@ export interface PortfolioState {
   audioStatus: AudioStatus;
   renderStats: RenderTelemetryStats;
   isAssetReady: boolean;
+  /** The loader curtains, opening flight and normal tour are separate rendering phases. */
+  sceneEntrance: 'loading' | 'revealed' | 'flying' | 'settled';
   /** The 3D scene threw (asset, shader or chunk): the loader steps aside for the fallback. */
   sceneError: boolean;
   /** The GPU dropped the WebGL context (common when mobile browsers background a tab). */
@@ -138,6 +140,7 @@ export interface PortfolioState {
   stepDownQuality: () => void;
   setRenderStats: (stats: RenderTelemetryStats) => void;
   setAssetReady: (ready: boolean) => void;
+  setSceneEntrance: (phase: PortfolioState['sceneEntrance']) => void;
   syncFromHash: (hash: string) => void;
 }
 
@@ -279,6 +282,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     textures: 0,
   },
   isAssetReady: false,
+  sceneEntrance: 'loading',
   sceneError: false,
   contextLost: false,
   sceneEpoch: 0,
@@ -325,6 +329,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       classicNotice: 'none',
       classicBootActive: false,
       isAssetReady: false,
+      sceneEntrance: 'loading',
       sceneError: false,
       currentSection: target,
       targetSection: target,
@@ -345,6 +350,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       classicNotice: resolvedNotice,
       classicBootActive: shouldBoot,
       isAssetReady: false,
+      sceneEntrance: 'loading',
       sceneError: false,
       contextLost: false,
       selectedNodeId: null,
@@ -375,6 +381,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       arcadeBounds: null,
       isTransitioning: false,
       isAssetReady: false,
+      sceneEntrance: 'loading',
       sceneError: false,
       contextLost: false,
     });
@@ -444,6 +451,8 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
       selectedNodeId: nodeId,
       focusedNodeId: nodeId,
       initialModalView: options?.view ?? 'overview',
+      arcadeActive: false,
+      arcadeBounds: null,
     });
   },
 
@@ -535,10 +544,12 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   setAssetReady: (ready) => set({ isAssetReady: ready }),
+  setSceneEntrance: (sceneEntrance) => set({ sceneEntrance }),
 
   reportSceneError: () => {
     set({
       sceneError: true,
+      sceneEntrance: 'settled',
       contextLost: false,
       selectedNodeId: null,
       focusedNodeId: null,
@@ -553,7 +564,14 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
     if (get().contextLost !== contextLost) set({ contextLost });
   },
 
-  remountScene: () => set({ sceneEpoch: get().sceneEpoch + 1, contextLost: false, sceneError: false, arcadeBounds: null }),
+  remountScene: () => set({
+    sceneEpoch: get().sceneEpoch + 1,
+    isAssetReady: false,
+    sceneEntrance: 'loading',
+    contextLost: false,
+    sceneError: false,
+    arcadeBounds: null,
+  }),
 
   setPhysicsStatus: (physicsStatus) => {
     if (get().physicsStatus !== physicsStatus) set({ physicsStatus });

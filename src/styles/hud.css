@@ -59,6 +59,14 @@
   }
 }
 
+@media (orientation: landscape) and (max-height: 420px) and (min-width: 540px) and (max-width: 639px) and (pointer: coarse) {
+  .hud-telemetry-panel {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
 .nav-indicator[data-ready='true'] {
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),

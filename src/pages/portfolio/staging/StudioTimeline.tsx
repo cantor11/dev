@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { useProgress } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { lofi } from '@/audio/lofiEngine';
 import { decaySpeechPulse } from '@/audio/speechPulse';
@@ -37,11 +36,18 @@ export function StudioTimeline() {
     studioUniforms.uStudioAccent.value.set(theme === 'dark' ? '#eb8647' : '#b84a14');
   }, [theme]);
 
-  useFrame((_, delta) => {
-    const { ambientMotion, isAssetReady } = usePortfolioStore.getState();
+  useFrame(({ gl }, delta) => {
+    const { ambientMotion, isAssetReady, sceneEntrance } = usePortfolioStore.getState();
     const dt = Math.min(delta, 0.1);
+    const flying = sceneEntrance === 'flying';
+    if (gl.shadowMap.autoUpdate === flying) {
+      gl.shadowMap.autoUpdate = !flying;
+      gl.shadowMap.needsUpdate = true;
+    }
 
-    studioClock.delta = ambientMotion ? dt : 0;
+    // The camera and construction reveal lead the entrance. Animated props
+    // and their shadows resume once the camera settles.
+    studioClock.delta = ambientMotion && sceneEntrance === 'settled' ? dt : 0;
     studioUniforms.uStudioTime.value += studioClock.delta;
     // Audio-reactive emitters follow the lofi loudness (0 when muted or paused)
     // and the contact assistant while it is answering
@@ -49,15 +55,17 @@ export function StudioTimeline() {
     studioUniforms.uStudioAudio.value = ambientMotion ? Math.max(lofi.getLevel(), speech) : 0;
 
     const reveal = studioUniforms.uStudioReveal;
-    // Wait until the loading overlay is gone so the construction is actually seen
-    if (!isAssetReady || useProgress.getState().active || reveal.value >= 1) return;
+    // The construction starts as the curtains open, before the camera moves.
+    if (!isAssetReady || reveal.value >= 1) return;
 
-    if (readPrefersReducedMotion()) {
+    if (!ambientMotion) {
       reveal.value = 1;
+      if (flying) gl.shadowMap.needsUpdate = true;
       return;
     }
     revealClockRef.current += dt;
     reveal.value = easeInOutCubic(Math.min(1, revealClockRef.current / REVEAL_SECONDS));
+    if (flying) gl.shadowMap.needsUpdate = true;
   }, -1);
 
   return null;

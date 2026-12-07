@@ -42,11 +42,9 @@ export function BottomTelemetryHUD() {
           ? `Estación ${activeStation.index} de 5: ${activeStation.label.es}`
           : `Station ${activeStation.index} of 5: ${activeStation.label.en}`}
       </p>
-      <div className={`hud-telemetry-panel pointer-events-auto mx-auto flex max-w-7xl gap-2.5 rounded-[6px] px-3.5 py-2.5 studio-surface sm:px-5 ${
-        arcadeActive ? 'flex-row items-center justify-between' : 'flex-col sm:flex-row sm:items-center sm:justify-between'
-      }`}>
+      <div className="hud-telemetry-panel pointer-events-auto mx-auto flex max-w-7xl flex-col gap-2.5 rounded-[6px] px-3.5 py-2.5 studio-surface sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          {!arcadeActive && <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={() => stepStation(-1)}
@@ -64,7 +62,7 @@ export function BottomTelemetryHUD() {
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
-          </div>}
+          </div>
 
           <div
             key={station.id}
@@ -86,12 +84,7 @@ export function BottomTelemetryHUD() {
           </div>
         </div>
 
-        {arcadeActive ? (
-          <button type="button" onClick={exitArcade} className={`${HUD_ACTION_BTN} shrink-0`}>
-            <X className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-            <span>{locale === 'es' ? 'Salir del juego' : 'Exit the game'}</span>
-          </button>
-        ) : <div key={`actions-${station.id}`} className="hud-telemetry-actions swap-actions flex flex-wrap items-center gap-2">
+        <div key={`actions-${station.id}`} className="hud-telemetry-actions swap-actions flex flex-wrap items-center gap-2">
           {stationNodes.map((node, index) => {
             const isNodeHovered = hoveredNodeId === node.id || focusedNodeId === node.id;
             const isPrimaryAction = index === 0;
@@ -176,11 +169,15 @@ export function BottomTelemetryHUD() {
             <button
               id="arcade-launch"
               type="button"
-              onClick={startArcade}
+              onClick={arcadeActive ? exitArcade : startArcade}
               className={HUD_ACTION_BTN}
             >
-              <Gamepad2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-              <span>{locale === 'es' ? 'Jugar en el PC' : 'Play on the PC'}</span>
+              {arcadeActive
+                ? <X className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                : <Gamepad2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />}
+              <span>{arcadeActive
+                ? (locale === 'es' ? 'Salir del juego' : 'Exit the game')
+                : (locale === 'es' ? 'Jugar en el PC' : 'Play on the PC')}</span>
             </button>
           )}
 
@@ -211,7 +208,7 @@ export function BottomTelemetryHUD() {
 
             </>
           )}
-        </div>}
+        </div>
       </div>
     </section>
   );

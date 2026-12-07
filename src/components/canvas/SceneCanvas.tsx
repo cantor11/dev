@@ -23,8 +23,8 @@ import { reloadInto3d } from '@/utils/recovery';
 /** Minimum loader hold after first rendered WebGL frame in full-motion mode. */
 const LOADER_MIN_HOLD_MS = 580;
 
-function SceneReadyAndTelemetry() {
-  const { gl, scene, camera } = useThree();
+function SceneReadyAndTelemetry({ setOpeningScale }: { setOpeningScale: (scale: number) => void }) {
+  const { scene, camera } = useThree();
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const setAssetReady = usePortfolioStore((s) => s.setAssetReady);
   const setRenderStats = usePortfolioStore((s) => s.setRenderStats);
@@ -33,54 +33,73 @@ function SceneReadyAndTelemetry() {
   const initialSampledRef = useRef(false);
   const sceneRenderMetricsRef = useRef({ calls: 0, triangles: 0 });
 
-  // Warm all scene materials, including those outside the first view.
-  // The first normal frame uploads its textures behind the loading overlay.
+  // Compile in the first real scene pass, where the composer has already bound
+  // its render target. The default framebuffer uses different shader variants.
   useLayoutEffect(() => {
-    gl.compile(scene, camera);
-  }, [gl, scene, camera]);
+    const previous = scene.onBeforeRender;
+    const previousAfter = scene.onAfterRender;
+    let started = false;
+    let cancelled = false;
+    let measuring = false;
+    let holdTimer = 0;
+    let earliest = 0;
+    let lastFrame: number | undefined;
+    const frameTimes: number[] = [];
+    const openWhenReady = (delay = 0) => {
+      if (cancelled) return;
+      holdTimer = window.setTimeout(() => setAssetReady(true), Math.max(delay, earliest - performance.now()));
+    };
+    scene.onBeforeRender = (...args) => {
+      previous.apply(scene, args);
+      const [renderer, renderedScene, renderedCamera] = args;
+      if (started || renderedCamera !== camera || renderedScene.overrideMaterial) return;
+      started = true;
+      const reduced = readPrefersReducedMotion();
+      earliest = performance.now() + (reduced ? 0 : LOADER_MIN_HOLD_MS);
+      const finish = () => {
+        if (cancelled) return;
+        if (reduced) openWhenReady();
+        else measuring = true;
+      };
+      void renderer.compileAsync(scene, camera).then(finish, finish);
+    };
+    scene.onAfterRender = (...args) => {
+      previousAfter.apply(scene, args);
+      const [renderer, , renderedCamera] = args;
+      if (renderedCamera !== camera || renderer.info.render.calls <= 2) return;
+      sceneRenderMetricsRef.current.calls = renderer.info.render.calls;
+      sceneRenderMetricsRef.current.triangles = renderer.info.render.triangles;
+      if (!measuring) return;
+      const now = performance.now();
+      if (lastFrame !== undefined) frameTimes.push(now - lastFrame);
+      lastFrame = now;
+      if (frameTimes.length < 3) return;
+
+      measuring = false;
+      frameTimes.sort((a, b) => a - b);
+      const median = frameTimes[1];
+      // Sample painted frames after shader warm-up. Constrained renderers get
+      // a smaller buffer for the moving shot, then recover the preset's DPR.
+      if (median > 39) {
+        setOpeningScale(Math.max(0.6, Math.sqrt(27 / median)));
+        openWhenReady(100);
+      } else {
+        openWhenReady();
+      }
+    };
+    return () => {
+      cancelled = true;
+      window.clearTimeout(holdTimer);
+      scene.onBeforeRender = previous;
+      scene.onAfterRender = previousAfter;
+    };
+  }, [scene, camera, setAssetReady, setOpeningScale]);
 
   useEffect(() => {
     initialSampledRef.current = false;
     frameCountRef.current = 0;
     elapsedRef.current = 0;
   }, [qualityPreset]);
-
-  useEffect(() => {
-    let innerId = 0;
-    let holdTimer = 0;
-    const minHoldMs = readPrefersReducedMotion() ? 0 : LOADER_MIN_HOLD_MS;
-    const outerId = window.requestAnimationFrame(() => {
-      innerId = window.requestAnimationFrame(() => {
-        if (minHoldMs <= 0) {
-          setAssetReady(true);
-        } else {
-          holdTimer = window.setTimeout(() => setAssetReady(true), minHoldMs);
-        }
-      });
-    });
-    return () => {
-      window.cancelAnimationFrame(outerId);
-      if (innerId) window.cancelAnimationFrame(innerId);
-      if (holdTimer) window.clearTimeout(holdTimer);
-    };
-  }, [setAssetReady]);
-
-  useEffect(() => {
-    const prevOnAfterRender = scene.onAfterRender;
-    scene.onAfterRender = (renderer, scn, cam, geometry, material, group) => {
-      if (cam === camera && renderer.info.render.calls > 2) {
-        sceneRenderMetricsRef.current.calls = renderer.info.render.calls;
-        sceneRenderMetricsRef.current.triangles = renderer.info.render.triangles;
-      }
-      if (typeof prevOnAfterRender === 'function') {
-        prevOnAfterRender(renderer, scn, cam, geometry, material, group);
-      }
-    };
-
-    return () => {
-      scene.onAfterRender = prevOnAfterRender;
-    };
-  }, [scene, camera]);
 
   useFrame((state, delta) => {
     frameCountRef.current += 1;
@@ -137,7 +156,12 @@ function PauseBackgroundRender() {
 
   useEffect(() => usePortfolioStore.subscribe((state, previous) => {
     if (get().frameloop !== 'demand') return;
-    if (state.hoveredNodeId !== previous.hoveredNodeId || state.selectedNodeId !== previous.selectedNodeId) {
+    if (
+      state.hoveredNodeId !== previous.hoveredNodeId ||
+      state.selectedNodeId !== previous.selectedNodeId ||
+      state.arcadeActive !== previous.arcadeActive ||
+      state.sceneEntrance !== previous.sceneEntrance
+    ) {
       invalidate();
     }
   }), [get, invalidate]);
@@ -207,30 +231,36 @@ class CanvasErrorBoundary extends Component<{ children: ReactNode }, BoundarySta
 }
 
 export function SceneCanvas({ children }: SceneCanvasProps) {
+  const blockSceneInput = usePortfolioStore((s) => s.arcadeActive || s.sceneEntrance === 'flying');
   const [rootState, setRootState] = useState<RootState | null>(null);
   const qualityPreset = usePortfolioStore((s) => s.qualityPreset);
   const stepDownQuality = usePortfolioStore((s) => s.stepDownQuality);
   const sceneEpoch = usePortfolioStore((s) => s.sceneEpoch);
+  const entranceSettled = usePortfolioStore((s) => s.sceneEntrance === 'settled');
   // First answer to a frame-rate drop: render fewer pixels (cheap, no shader
   // recompiles). Only when that is spent does the profile itself step down.
   const [dprFactor, setDprFactor] = useState(1);
   const dprFactorRef = useRef(1);
+  const [openingScale, setOpeningScale] = useState(1);
+  const renderScale = entranceSettled ? 1 : openingScale;
+  const renderScaleRef = useRef(1);
   useEffect(() => {
     dprFactorRef.current = dprFactor;
-  }, [dprFactor]);
+    renderScaleRef.current = renderScale;
+  }, [dprFactor, renderScale]);
 
-  useWindowResize(rootState, 12, dprFactorRef);
+  useWindowResize(rootState, 12, dprFactorRef, renderScaleRef);
 
   const maxCap = maxDprForPreset(qualityPreset);
-  const dprRange: [number, number] = [1, maxCap];
+  const targetDpr = computeTargetDpr(qualityPreset, dprFactor) * renderScale;
   const enableShadows = qualityPreset !== 'performance';
 
   // Resolution scaling only updates DPR (no material/shader recompilation)
   useEffect(() => {
     if (!rootState) return;
-    rootState.setDpr(computeTargetDpr(qualityPreset, dprFactor));
+    rootState.setDpr(targetDpr);
     rootState.invalidate();
-  }, [rootState, qualityPreset, dprFactor]);
+  }, [rootState, targetDpr]);
 
   // Only toggling shadow support requires recompiling scene materials
   useEffect(() => {
@@ -253,6 +283,21 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
 
   // A new profile starts again from full resolution
   useEffect(() => setDprFactor(1), [qualityPreset]);
+  useEffect(() => setOpeningScale(1), [sceneEpoch]);
+
+  useEffect(() => {
+    if (!rootState) return;
+    const syncSceneEvents = () => {
+      const { arcadeActive, sceneEntrance } = usePortfolioStore.getState();
+      rootState.setEvents({ enabled: !arcadeActive && sceneEntrance !== 'flying' });
+    };
+    syncSceneEvents();
+    return usePortfolioStore.subscribe((state, previous) => {
+      if (state.arcadeActive !== previous.arcadeActive || state.sceneEntrance !== previous.sceneEntrance) {
+        syncSceneEvents();
+      }
+    });
+  }, [rootState]);
 
   // Listen for unexpected GPU context loss while the canvas is mounted, and detach
   // on cleanup so R3F's unmount forceContextLoss() (e.g. after CanvasErrorBoundary
@@ -285,8 +330,9 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
     // A new epoch (context restored, manual restart) remounts the canvas with a fresh context
     <CanvasErrorBoundary key={sceneEpoch}>
       <Canvas
+        style={{ pointerEvents: blockSceneInput ? 'none' : 'auto' }}
         shadows={enableShadows}
-        dpr={dprRange}
+        dpr={targetDpr}
         camera={{ fov: 45, near: 0.1, far: 140, position: [0, 3.3, 7.2] }}
         gl={{
           antialias: false,
@@ -300,12 +346,11 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
           state.gl.toneMapping = THREE.ACESFilmicToneMapping;
           state.gl.shadowMap.enabled = enableShadows;
           state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
-          // Filter Raycaster strictly to INTERACTIVE_LAYER (layer 1)
           state.raycaster.layers.set(INTERACTIVE_LAYER);
           setRootState(state);
         }}
       >
-        <PerformanceMonitor
+        {entranceSettled && <PerformanceMonitor
           ms={500}
           iterations={6}
           onDecline={() => {
@@ -318,11 +363,11 @@ export function SceneCanvas({ children }: SceneCanvasProps) {
             }
             stepDownQuality();
           }}
-        />
+        />}
         <PauseBackgroundRender />
         <Suspense fallback={null}>
           <Selection>{children}</Selection>
-          <SceneReadyAndTelemetry />
+          <SceneReadyAndTelemetry setOpeningScale={setOpeningScale} />
         </Suspense>
       </Canvas>
     </CanvasErrorBoundary>

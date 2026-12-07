@@ -22,6 +22,7 @@ const ArcadeOverlay = lazy(() => import('@/components/hud/ArcadeOverlay').then((
 export function PortfolioPage() {
   const locale = usePortfolioStore((s) => s.locale);
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
+  const sceneEntrance = usePortfolioStore((s) => s.sceneEntrance);
   const setAmbientMotion = usePortfolioStore((s) => s.setAmbientMotion);
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -43,7 +44,8 @@ export function PortfolioPage() {
       <TopNavHUD />
 
       <main
-        className={`h-full w-full select-none ${arcadeActive ? 'pointer-events-none' : ''}`}
+        data-entrance={sceneEntrance}
+        className="h-full w-full select-none"
         aria-label={
           locale === 'es'
             ? 'Escenario 3D interactivo del portafolio de Junior Cantor'

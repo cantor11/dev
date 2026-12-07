@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { playSfx } from '@/audio/sfx';
-import { createRunner, step, type RunnerPhase, type RunnerState } from '@/games/packetRunner/engine';
+import { advanceRunnerClock, createRunnerClock } from '@/games/packetRunner/clock';
+import { createRunner, RUNNER, step, type RunnerPhase, type RunnerState } from '@/games/packetRunner/engine';
 import { readSavedPreference } from '@/utils/preferences';
 import { ArcadeToolbar, type GameProps } from './ArcadeToolbar';
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from './pixels';
 import { createRunnerPainter } from './render';
 
 const RECORD_KEY = 'jc-portfolio-packet-best';
-const FRAME_SECONDS = 1 / 30;
 
 function readBest(): number {
   const best = Number(readSavedPreference(RECORD_KEY));
@@ -37,40 +37,39 @@ export function RunnerGame(props: GameProps) {
   }, []);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || !sim.current) return;
+    const clock = createRunnerClock(sim.current);
     const onVisibility = () => {
       if (document.hidden) setPaused(true);
     };
     document.addEventListener('visibilitychange', onVisibility);
-    let previous = performance.now();
+    let previous: number | undefined;
     let id = 0;
     const tick = (now: number) => {
-      const dt = (now - previous) / 1000;
-      if (dt >= FRAME_SECONDS && sim.current) {
-        const prior = sim.current;
-        // Keep the 30 Hz deadline aligned with the driver even on a 60 Hz display.
-        previous = now - (dt % FRAME_SECONDS) * 1000;
-        const result = step(prior, dt - dt % FRAME_SECONDS, { flap: flap.current });
-        flap.current = false;
-        sim.current = result.state;
-        painter.current?.(result.state);
-        result.events.forEach((event) => playSfx(event));
-        if (result.state.score !== prior.score) {
-          setScore(result.state.score);
-          if (result.state.score > bestRef.current) {
-            bestRef.current = result.state.score;
-            setBest(result.state.score);
-            try {
-              localStorage.setItem(RECORD_KEY, String(result.state.score));
-            } catch {
-              // The record remains available for this visit.
-            }
+      const priorScore = clock.current.score;
+      const elapsed = previous === undefined ? 0 : (now - previous) / 1000;
+      previous = now;
+      const events = advanceRunnerClock(clock, elapsed, flap.current);
+      flap.current = false;
+      const state = clock.current;
+      sim.current = state;
+      painter.current?.(state, clock.previous, clock.remainder / RUNNER.MAX_STEP);
+      for (const event of events) playSfx(event);
+      if (state.score !== priorScore) {
+        setScore(state.score);
+        if (state.score > bestRef.current) {
+          bestRef.current = state.score;
+          setBest(state.score);
+          try {
+            localStorage.setItem(RECORD_KEY, String(state.score));
+          } catch {
+            // The record remains available for this visit.
           }
         }
-        if (result.state.phase === 'over') {
-          setPhase('over');
-          return;
-        }
+      }
+      if (state.phase === 'over') {
+        setPhase('over');
+        return;
       }
       id = requestAnimationFrame(tick);
     };

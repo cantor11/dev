@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { OrbitControls, useProgress } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import gsap from 'gsap';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -14,6 +14,7 @@ import {
 import { playSfx } from '@/audio/sfx';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { type PortfolioState, usePortfolioStore } from '@/stores/usePortfolioStore';
+import { computeTargetDpr } from '@/utils/qualityDpr';
 
 const MIN_POLAR_RAD = THREE.MathUtils.degToRad(15);
 const MAX_POLAR_RAD = THREE.MathUtils.degToRad(85);
@@ -24,6 +25,7 @@ const IDLE_DRIFT_AMPLITUDE_RAD = THREE.MathUtils.degToRad(7);
 const IDLE_DRIFT_SPEED = 0.18;
 const WORLD_UP = new THREE.Vector3(0, 1, 0);
 const ORBIT_MIN_DISTANCE = 3.0;
+const ORBIT_MAX_DISTANCE = 22;
 /** Lets the camera sit close to the monitor while playing. */
 const ARCADE_MIN_DISTANCE = 0.3;
 
@@ -46,6 +48,8 @@ function getResponsiveCameraCoords(
 }
 
 const INTRO_SECONDS = 4.2;
+const COMPACT_INTRO_SECONDS = 2.7;
+const MAX_INTRO_FRAME_SECONDS = 0.075;
 /** Overview the camera starts from (seen while the loader blinds open). */
 const INTRO_START = new THREE.Vector3(0, 17, 34);
 const INTRO_START_TARGET = new THREE.Vector3(0, 1, -6);
@@ -62,6 +66,21 @@ const INTRO_TARGETS = [
   new THREE.Vector3(8, 1.2, -10),
   new THREE.Vector3(6, 1.2, -2),
 ];
+
+interface OpeningFlight {
+  path: THREE.CatmullRomCurve3;
+  targets: THREE.CatmullRomCurve3;
+  elapsed: number;
+  duration: number;
+  frameSeconds: number;
+  speed: number;
+  release: () => void;
+}
+
+// Apply the orbit limit to the authored poses, never to the interpolated camera.
+function withinOrbit(position: THREE.Vector3, target: THREE.Vector3): THREE.Vector3 {
+  return position.clone().sub(target).clampLength(0, ORBIT_MAX_DISTANCE).add(target);
+}
 
 /** The opening flight plays on every 3D entry (and never with reduced motion). */
 function shouldPlayIntro(): boolean {
@@ -82,7 +101,7 @@ function getRestingPose(state: PortfolioState): [THREE.Vector3, THREE.Vector3] {
 function getArcadeView(camera: THREE.Camera) {
   const width = window.innerWidth;
   const height = Math.max(1, window.innerHeight);
-  const gap = height < 480 ? 8 : 14;
+  const gap = height < 480 ? 8 : 18;
   const header = document.getElementById('portfolio-header');
   const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
   const hudPadding = header && getComputedStyle(header);
@@ -95,8 +114,10 @@ function getArcadeView(camera: THREE.Camera) {
   const centerX = left + availableWidth / 2;
   const centerY = top + availableHeight / 2;
   const screenRatio = ARCADE_SCREEN.width / ARCADE_SCREEN.height;
-  const widthLimitedHeight = Math.min(availableWidth, width * 0.78) / screenRatio;
-  const screenHeight = Math.max(1, Math.min(availableHeight, height * 0.56, widthLimitedHeight, 510));
+  // Set the distance from the full casing, then align the controls to the inner screen.
+  const casingFitHeight = availableHeight * ARCADE_SCREEN.height / ARCADE_SCREEN.frameHeight;
+  const casingFitWidth = availableWidth * ARCADE_SCREEN.height / ARCADE_SCREEN.frameWidth;
+  const screenHeight = Math.max(1, Math.min(casingFitHeight, casingFitWidth, height * 0.58, width * 0.8 / screenRatio, 520));
   const fov = camera instanceof THREE.PerspectiveCamera ? camera.getEffectiveFOV() : 45;
   const viewHeight = ARCADE_SCREEN.height * height / screenHeight;
   const distance = viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));
@@ -107,7 +128,7 @@ function getArcadeView(camera: THREE.Camera) {
   const position = target.clone().add(new THREE.Vector3(0, 0, distance));
   const expanded = screenHeight < 245;
   const panelWidth = expanded ? Math.min(availableWidth, 704) : screenHeight * screenRatio;
-  const panelHeight = expanded ? Math.min(availableHeight, 392) : screenHeight;
+  const panelHeight = expanded ? Math.min(availableHeight, 400) : screenHeight;
   const bounds = {
     left: centerX - panelWidth / 2,
     top: centerY - panelHeight / 2,
@@ -140,8 +161,16 @@ export function CameraRig() {
   const arcadeActive = usePortfolioStore((s) => s.arcadeActive);
   const arcadeWasActiveRef = useRef(false);
   const introPendingRef = useRef<boolean | null>(null);
-  /** The opening flight only: while it runs, Escape fast-forwards it instead of leaving. */
-  const introTweenRef = useRef<gsap.core.Tween | null>(null);
+  const openingRef = useRef<OpeningFlight | null>(null);
+  const stopOpening = useCallback(() => {
+    introPendingRef.current = false;
+    openingRef.current?.release();
+    openingRef.current = null;
+    const state = usePortfolioStore.getState();
+    if (state.sceneEntrance === 'revealed' || state.sceneEntrance === 'flying') {
+      state.setSceneEntrance('settled');
+    }
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -165,7 +194,7 @@ export function CameraRig() {
       if (event.key === 'Escape') {
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
         if (document.querySelector('dialog[open], .settings-panel[data-open="true"], #portfolio-station-nav[data-open="true"]')) return;
-        if (introTweenRef.current?.isActive()) return;
+        if (openingRef.current) return;
         const typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
         if (typing) return;
         usePortfolioStore.getState().returnToLanding();
@@ -219,7 +248,7 @@ export function CameraRig() {
       isFirstMount.current = false;
       introPendingRef.current = shouldPlayIntro();
       // With the intro pending, the camera waits at the overview behind the loader
-      camera.position.copy(introPendingRef.current ? INTRO_START : endCam);
+      camera.position.copy(introPendingRef.current ? withinOrbit(INTRO_START, INTRO_START_TARGET) : endCam);
       controls.target.copy(introPendingRef.current ? INTRO_START_TARGET : endTarget);
       if (introPendingRef.current) controls.enabled = false;
       controls.update();
@@ -227,6 +256,9 @@ export function CameraRig() {
       return;
     }
 
+    // Keep the overview parked until the curtains have opened.
+    if (!isStationNavigation && !focusedNodeId && (introPendingRef.current || openingRef.current)) return;
+    stopOpening();
     const startCam = camera.position.clone();
     const startTarget = controls.target.clone();
     const dist = startCam.distanceTo(endCam);
@@ -305,7 +337,7 @@ export function CameraRig() {
     return () => {
       tween.kill();
     };
-  }, [camera, targetSection, transitionRequestId, focusedNodeId, completeTransition]);
+  }, [camera, targetSection, transitionRequestId, focusedNodeId, completeTransition, stopOpening]);
 
   // Arcade: fly to the monitor and back. Declared after the station
   // effect so that, when both fire in one commit, this tween wins.
@@ -319,6 +351,7 @@ export function CameraRig() {
     const state = usePortfolioStore.getState();
     // Leaving through the navigation: the station flight already took over
     if (!entering && state.isTransitioning) return;
+    if (entering) stopOpening();
 
     if (tweenRef.current) {
       tweenRef.current.kill();
@@ -362,7 +395,7 @@ export function CameraRig() {
     return () => {
       tween.kill();
     };
-  }, [arcadeActive, camera]);
+  }, [arcadeActive, camera, stopOpening]);
 
   useEffect(() => {
     if (!arcadeActive) return;
@@ -411,49 +444,82 @@ export function CameraRig() {
     };
   }, []);
 
-  // Opening flight: starts when the loader opens, any input fast-forwards it
-  useFrame(() => {
+  // Advance the opening flight on the same clock as the frames it produces.
+  useFrame(({ gl }, delta) => {
     const controls = controlsRef.current;
-    if (!controls || !introPendingRef.current) return;
+    if (!controls) return;
     const store = usePortfolioStore.getState();
-    if (!store.isAssetReady || useProgress.getState().active) return;
-    introPendingRef.current = false;
+    if (store.sceneEntrance === 'revealed') {
+      if (!introPendingRef.current || !store.ambientMotion) {
+        if (introPendingRef.current) {
+          const [position, target] = getRestingPose(store);
+          camera.position.copy(position);
+          controls.target.copy(target);
+          controls.enabled = true;
+          controls.update();
+        }
+        stopOpening();
+        return;
+      }
+      introPendingRef.current = false;
+      const [endCam, endTarget] = getRestingPose(store);
+      const constrained = gl.getPixelRatio() < computeTargetDpr(store.qualityPreset) * 0.9;
+      const cameraPoints = [camera.position.clone()];
+      const focusPoints = [controls.target.clone()];
+      if (constrained) {
+        // Keep a curved approach on slow renderers, with less scene to cross per frame.
+        const sideways = new THREE.Vector3().subVectors(endCam, camera.position).cross(WORLD_UP).normalize();
+        const bend = camera.position.clone().lerp(endCam, 0.45).addScaledVector(sideways, 3);
+        bend.y += 1.25;
+        cameraPoints.push(bend);
+        focusPoints.push(controls.target.clone().lerp(endTarget, 0.45));
+      } else {
+        cameraPoints.push(...INTRO_PATH.map((position, i) => withinOrbit(position, INTRO_TARGETS[i])));
+        focusPoints.push(...INTRO_TARGETS);
+      }
+      const path = new THREE.CatmullRomCurve3([...cameraPoints, endCam], false, 'centripetal');
+      const targets = new THREE.CatmullRomCurve3([...focusPoints, endTarget], false, 'centripetal');
+      const skip = () => {
+        if (openingRef.current) openingRef.current.speed = 7;
+      };
+      const release = () => {
+        window.removeEventListener('pointerdown', skip, true);
+        window.removeEventListener('wheel', skip, true);
+        window.removeEventListener('keydown', skip, true);
+      };
+      openingRef.current = {
+        path, targets, elapsed: 0, duration: constrained ? COMPACT_INTRO_SECONDS : INTRO_SECONDS,
+        frameSeconds: 1 / 60, speed: 1, release,
+      };
+      window.addEventListener('pointerdown', skip, true);
+      window.addEventListener('wheel', skip, { capture: true, passive: true });
+      window.addEventListener('keydown', skip, true);
+      store.setSceneEntrance('flying');
+      return;
+    }
+    const flight = openingRef.current;
+    if (!flight) return;
 
-    const [endCam, endTarget] = getRestingPose(store);
-    const cameraCurve = new THREE.CatmullRomCurve3([camera.position.clone(), ...INTRO_PATH, endCam], false, 'centripetal');
-    const targetCurve = new THREE.CatmullRomCurve3([controls.target.clone(), ...INTRO_TARGETS, endTarget], false, 'centripetal');
-    const progress = { u: 0 };
-    let tween: gsap.core.Tween | null = null;
-    const skip = () => {
-      if (tween?.isActive()) tween.timeScale(7);
-    };
-    const release = () => {
-      window.removeEventListener('pointerdown', skip, true);
-      window.removeEventListener('wheel', skip, true);
-      window.removeEventListener('keydown', skip, true);
-    };
-    tween = gsap.to(progress, {
-      u: 1,
-      duration: INTRO_SECONDS,
-      ease: 'power1.inOut',
-      onUpdate: () => {
-        cameraCurve.getPoint(progress.u, camera.position);
-        targetCurve.getPoint(progress.u, controls.target);
-        controls.update();
-      },
-      onComplete: () => {
-        controls.enabled = true;
-        controls.update();
-        release();
-      },
-      // A station flight that takes over also restores the controls on landing
-      onInterrupt: release,
-    });
-    window.addEventListener('pointerdown', skip, true);
-    window.addEventListener('wheel', skip, { capture: true, passive: true });
-    window.addEventListener('keydown', skip, true);
-    tweenRef.current = tween;
-    introTweenRef.current = tween;
+    // Follow a consistently slower display, but don't turn a one-off stall
+    // into a large camera step.
+    const frameLimit = Math.max(MAX_INTRO_FRAME_SECONDS, flight.frameSeconds * 1.5);
+    flight.elapsed += Math.min(delta, frameLimit) * flight.speed;
+    flight.frameSeconds += (Math.min(delta, 0.12) - flight.frameSeconds) * 0.16;
+    const progress = Math.min(1, flight.elapsed / flight.duration);
+    if (progress >= 1 || !store.ambientMotion) {
+      const [position, target] = getRestingPose(store);
+      camera.position.copy(position);
+      controls.target.copy(target);
+      controls.enabled = true;
+      controls.update();
+      stopOpening();
+      return;
+    }
+    const eased = progress * progress * (3 - 2 * progress);
+    const parameter = flight.path.getUtoTmapping(eased, 0);
+    flight.path.getPoint(parameter, camera.position);
+    flight.targets.getPoint(parameter, controls.target);
+    camera.lookAt(controls.target);
   });
 
   useFrame((_, delta) => {
@@ -466,6 +532,7 @@ export function CameraRig() {
       state.selectedNodeId !== null ||
       state.hoveredNodeId !== null ||
       !state.ambientMotion ||
+      state.sceneEntrance !== 'settled' ||
       Boolean(tweenRef.current?.isActive());
 
     if (busy) {
@@ -495,6 +562,7 @@ export function CameraRig() {
   // Abandoning the 3D view mid-intro must not leave the skip listeners behind
   useEffect(() => () => {
     tweenRef.current?.kill();
+    openingRef.current?.release();
   }, []);
 
   useEffect(() => {
@@ -508,7 +576,7 @@ export function CameraRig() {
       const controls = controlsRef.current;
       if (!controls) return;
       const state = usePortfolioStore.getState();
-      if (state.arcadeActive) return;
+      if (state.arcadeActive || state.sceneEntrance === 'loading' || openingRef.current) return;
       const [cam, target] = getRestingPose(state);
       camera.position.copy(cam);
       controls.target.copy(target);
@@ -540,7 +608,7 @@ export function CameraRig() {
       dampingFactor={0.055}
       enablePan={false}
       minDistance={ORBIT_MIN_DISTANCE}
-      maxDistance={22}
+      maxDistance={ORBIT_MAX_DISTANCE}
       minPolarAngle={MIN_POLAR_RAD}
       maxPolarAngle={arcadeActive ? Math.PI / 2 : MAX_POLAR_RAD}
       rotateSpeed={0.75}

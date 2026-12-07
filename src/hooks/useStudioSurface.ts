@@ -25,7 +25,7 @@ export function useStudioSurface(
   useFrame((_, delta) => {
     const state = usePortfolioStore.getState();
     const hovered = nodeId !== null && state.hoveredNodeId === nodeId;
-    hoverRef.current = THREE.MathUtils.damp(hoverRef.current, hovered ? 1 : 0, 7, delta);
+    hoverRef.current = state.arcadeActive ? 0 : THREE.MathUtils.damp(hoverRef.current, hovered ? 1 : 0, 7, delta);
     getScanUniform(scanKey).value = state.ambientMotion ? hoverRef.current : 0;
   });
 
