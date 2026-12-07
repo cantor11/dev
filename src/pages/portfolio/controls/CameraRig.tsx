@@ -96,7 +96,7 @@ function getArcadeView(camera: THREE.Camera) {
   const centerY = top + availableHeight / 2;
   const screenRatio = ARCADE_SCREEN.width / ARCADE_SCREEN.height;
   const widthLimitedHeight = Math.min(availableWidth, width * 0.78) / screenRatio;
-  const screenHeight = Math.max(1, Math.min(availableHeight, height * 0.52, widthLimitedHeight, 480));
+  const screenHeight = Math.max(1, Math.min(availableHeight, height * 0.56, widthLimitedHeight, 510));
   const fov = camera instanceof THREE.PerspectiveCamera ? camera.getEffectiveFOV() : 45;
   const viewHeight = ARCADE_SCREEN.height * height / screenHeight;
   const distance = viewHeight / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)));

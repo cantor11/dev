@@ -245,7 +245,9 @@ test.describe('3D view', () => {
       };
       await expectArcadeToFit();
       const desktop = page.viewportSize()!;
-      expect((await arcade.boundingBox())!.height).toBeLessThanOrEqual(desktop.height * 0.53);
+      const arcadeHeight = (await arcade.boundingBox())!.height;
+      expect(arcadeHeight).toBeGreaterThan(desktop.height * 0.54);
+      expect(arcadeHeight).toBeLessThanOrEqual(desktop.height * 0.57);
       for (const viewport of [{ width: 390, height: 844 }, { width: 667, height: 375 }]) {
         await page.setViewportSize(viewport);
         await expect(arcade).toHaveAttribute('data-expanded', 'true');
