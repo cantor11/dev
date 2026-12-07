@@ -214,6 +214,8 @@ test.describe('3D view', () => {
   }
 
   test('never leaves the visitor stuck: the scene loads or a recovery card appears', async ({ page }) => {
+    // The full tour enters 3D twice, including on Chromium's software renderer in CI.
+    test.slow();
     await enter3d(page);
     const stationHeading = page.locator('#station-heading');
     const recovery = page.getByRole('alert').filter({ hasText: /no pudo/ });
@@ -262,7 +264,7 @@ test.describe('3D view', () => {
       }
       await page.setViewportSize(desktop);
       await expect(arcade).not.toHaveAttribute('data-expanded', 'true');
-      await arcade.getByRole('button', { name: /Buscaminas/ }).click();
+      await arcade.getByRole('button', { name: /Buscaminas/ }).press('Enter');
       const mineBoard = arcade.getByRole('group', { name: 'Tablero 8 por 8' });
       await expect(mineBoard.getByRole('button')).toHaveCount(64);
       await expect(mineBoard.getByRole('button', { name: /Fila 1, columna 1/ })).toBeFocused();
@@ -270,16 +272,16 @@ test.describe('3D view', () => {
       await expect(mineBoard.getByRole('button', { name: /Fila 1, columna 2/ })).toBeFocused();
       await page.keyboard.press('f');
       await expect(mineBoard.getByRole('button', { name: 'Fila 1, columna 2: marcada' })).toBeFocused();
-      await arcade.getByRole('button', { name: 'Reiniciar partida' }).click();
+      await arcade.getByRole('button', { name: 'Reiniciar partida' }).press('Enter');
       await expect(mineBoard.getByRole('button', { name: 'Fila 1, columna 2: oculta' })).toBeVisible();
-      await arcade.getByRole('button', { name: 'Juegos' }).click();
+      await arcade.getByRole('button', { name: 'Juegos' }).press('Enter');
       await expect(arcade.getByRole('heading', { name: 'Elige un juego' })).toBeVisible();
-      await arcade.getByRole('button', { name: /Packet Runner/ }).click();
-      await arcade.getByRole('button', { name: 'Jugar', exact: true }).click();
+      await arcade.getByRole('button', { name: /Packet Runner/ }).press('Enter');
+      await arcade.getByRole('button', { name: 'Jugar', exact: true }).press('Enter');
       await expect(arcade.getByRole('button', { name: 'Volar', exact: true })).toBeVisible();
-      await arcade.getByRole('button', { name: 'Juegos', exact: true }).click();
+      await arcade.getByRole('button', { name: 'Juegos', exact: true }).press('Enter');
       await expect(arcade.getByRole('button', { name: /Packet Runner/ })).toBeFocused();
-      await exitGame.click();
+      await exitGame.press('Enter');
       await expect(arcadeLaunch).toBeFocused();
       await expect(page.locator('main canvas')).toHaveCSS('pointer-events', 'auto');
 
