@@ -1,22 +1,21 @@
 import type { Locale } from '@/data/portfolioData';
 
 interface MailDispatchAnimationProps {
-  mode: 'sent' | 'draft';
   locale: Locale;
 }
 
 const BADGE = {
-  es: { sent: 'DISPATCH · ENVIADO', draft: 'DISPATCH · LISTO' },
-  en: { sent: 'DISPATCH · SENT', draft: 'DISPATCH · READY' },
+  es: 'CORREO · ENVIADO',
+  en: 'EMAIL · SENT',
 } as const;
 
 /**
  * Lightweight architectural blueprint paper-plane animation shown when a
- * contact message is sent (2D) or prepared/handed off (2D fallback & 3D).
+ * contact message is sent.
  * Pure SVG + CSS (transform, opacity, stroke-dashoffset, offset-path) with a
  * static settled final state under reduced motion.
  */
-export function MailDispatchAnimation({ mode, locale }: MailDispatchAnimationProps) {
+export function MailDispatchAnimation({ locale }: MailDispatchAnimationProps) {
   return (
     <div
       aria-hidden="true"
@@ -24,7 +23,7 @@ export function MailDispatchAnimation({ mode, locale }: MailDispatchAnimationPro
     >
       <div className="mail-dispatch__grid pointer-events-none absolute inset-0" />
       <span className="pointer-events-none absolute top-2 left-3 font-mono text-[10px] tracking-[0.08em] text-[var(--text-secondary)]">
-        {BADGE[locale][mode]}
+        {BADGE[locale]}
       </span>
       <svg
         viewBox="0 0 420 76"

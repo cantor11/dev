@@ -119,7 +119,11 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
       usePortfolioStore.getState().selectNode('contact-terminal');
     });
 
-    expect(screen.getByRole('heading', { name: /Referencias profesionales/i })).toBeInTheDocument();
+    const references = screen.getByText('Referencias profesionales', { selector: 'summary' });
+    expect(references.closest('details')).not.toHaveAttribute('open');
+    fireEvent.click(references);
+    expect(references.closest('details')).toHaveAttribute('open');
+    expect(screen.getByText(/Eric Blandon/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Enviar mensaje/i })).not.toBeInTheDocument();
     // The email is a real mailto link with an explicit copy button
     expect(screen.getByRole('link', { name: /jcantor\.dev@gmail\.com/i })).toHaveAttribute(
@@ -141,7 +145,7 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
 
     // Clicking Back returns to Contact overview + References
     fireEvent.click(backBtn);
-    expect(screen.getByRole('heading', { name: /Referencias profesionales/i })).toBeInTheDocument();
+    expect(screen.getByText('Referencias profesionales', { selector: 'summary' })).toBeInTheDocument();
 
     // Re-open Composer, validate empty submit, fill fields, and send via serverless endpoint
     fireEvent.click(screen.getByRole('button', { name: /Escribir correo/i }));
@@ -167,6 +171,11 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
       },
     });
 
+    const authorization = screen.getByRole('checkbox', { name: /Autorizo a Junior Cantor/ });
+    fireEvent.click(submitBtn);
+    expect(authorization).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(authorization);
     fireEvent.click(submitBtn);
     expect(await screen.findByText(/¡Mensaje enviado!/i)).toBeInTheDocument();
     expect(document.querySelector('.mail-dispatch')).not.toBeNull();
@@ -179,10 +188,13 @@ describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D
     fireEvent.change(screen.getByLabelText(/^Mensaje$/i), {
       target: { value: 'Hola Junior, conversemos sobre el proyecto 3D.' },
     });
+    const newAuthorization = screen.getByRole('checkbox', { name: /Autorizo a Junior Cantor/ });
+    expect(newAuthorization).not.toBeChecked();
+    fireEvent.click(newAuthorization);
     fireEvent.click(screen.getByRole('button', { name: /Enviar mensaje/i }));
 
-    expect(await screen.findByText(/Borrador listo/i)).toBeInTheDocument();
-    const mailtoLink = screen.getByRole('link', { name: /Abrir en tu correo/i });
+    expect(await screen.findByRole('heading', { name: 'Borrador de correo' })).toBeInTheDocument();
+    const mailtoLink = screen.getByRole('link', { name: 'Abrir app de correo' });
     expect(mailtoLink.getAttribute('href')).toContain('mailto:jcantor.dev@gmail.com');
     fetchMock.mockRestore();
   });

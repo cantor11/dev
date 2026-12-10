@@ -12,9 +12,13 @@ it('retries a failed script load and obtains a fresh token on submit', async () 
 
   const { unmount } = render(<ContactChallenge />);
   const script = () => document.querySelector('script[src*="/turnstile/"]');
+  expect(script()).toBeNull();
+
+  const failedSubmission = getToken();
   const first = script();
   expect(first).not.toBeNull();
   await act(async () => { first?.dispatchEvent(new Event('error')); });
+  await expect(failedSubmission).resolves.toBeNull();
   expect(script()).toBeNull();
 
   const submission = getToken();

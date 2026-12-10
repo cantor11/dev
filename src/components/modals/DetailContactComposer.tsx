@@ -1,13 +1,14 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Copy, Loader2, Send } from 'lucide-react';
+import { type FormEvent, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Loader2, Send } from 'lucide-react';
 import { playSfx } from '@/audio/sfx';
+import { ContactPrivacyNotice } from '@/components/ui/ContactPrivacyNotice';
 import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { type Locale, PROFILE } from '@/data/portfolioData';
 import { useTurnstile } from '@/hooks/useTurnstile';
+import { useContactAuthorization } from '@/hooks/useContactAuthorization';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { submitContactMessage } from '@/utils/contactTransport';
 import {
-  buildMailtoDraft,
   isValidEmail,
   MAX_CONTACT_SUBJECT_LENGTH,
   MIN_CONTACT_MESSAGE_LENGTH,
@@ -28,6 +29,8 @@ interface ComposerErrors {
   subject?: string;
   message?: string;
 }
+
+const ContactDraftPanel = lazy(() => import('@/components/ui/ContactDraftPanel'));
 
 const SUBJECT_PRESETS = {
   es: [
@@ -50,6 +53,7 @@ interface DetailContactComposerProps {
 export function DetailContactComposer({ locale, onBack }: DetailContactComposerProps) {
   const theme = usePortfolioStore((s) => s.theme);
   const turnstile = useTurnstile(locale, theme);
+  const privacy = useContactAuthorization();
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
   const subjectInputRef = useRef<HTMLInputElement>(null);
@@ -70,9 +74,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
   const [sending, setSending] = useState(false);
   const [deliveryError, setDeliveryError] = useState('');
   const [sentEmail, setSentEmail] = useState<string | null>(null);
-  const [submittedDraft, setSubmittedDraft] = useState<{ mailtoHref: string; plainText: string } | null>(null);
-  const [dispatchCount, setDispatchCount] = useState(0);
-  const [copiedFeedback, setCopiedFeedback] = useState(false);
+  const [draft, setDraft] = useState<'unavailable' | 'manual' | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -83,15 +85,10 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
   }, []);
 
   useEffect(() => {
+    if (sentEmail || draft) return;
     const id = window.requestAnimationFrame(() => nameInputRef.current?.focus());
     return () => window.cancelAnimationFrame(id);
-  }, []);
-
-  useEffect(() => {
-    if (!copiedFeedback) return;
-    const id = window.setTimeout(() => setCopiedFeedback(false), 2600);
-    return () => window.clearTimeout(id);
-  }, [copiedFeedback]);
+  }, [sentEmail, draft]);
 
   const validateField = useCallback(
     (field: keyof ComposerValues, rawValue: string): string | undefined => {
@@ -123,7 +120,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
 
   const handleFieldChange = (field: keyof ComposerValues, nextVal: string) => {
     setValues((prev) => ({ ...prev, [field]: nextVal }));
-    setSubmittedDraft(null);
+    setDraft(null);
     setSentEmail(null);
     if (deliveryError) setDeliveryError('');
     if (touched[field] || errors[field]) {
@@ -136,31 +133,10 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
     setErrors((prev) => ({ ...prev, [field]: validateField(field, values[field]) }));
   };
 
-  const buildLocalDraft = () => {
-    const cleanName = values.name.trim();
-    const cleanEmail = values.email.trim();
-    const cleanSubject = values.subject.trim();
-    const cleanMessage = values.message.trim();
-    const formattedBody = [
-      `${locale === 'es' ? 'Remitente' : 'From'}: ${cleanName} <${cleanEmail}>`,
-      '',
-      cleanMessage,
-    ].join('\n');
-    const { mailtoHref } = buildMailtoDraft({ to: PROFILE.email, subject: cleanSubject, body: formattedBody });
-    const draftLabels =
-      locale === 'es'
-        ? { to: 'Para', from: 'De', subject: 'Asunto' }
-        : { to: 'To', from: 'From', subject: 'Subject' };
-    const plainText = `${draftLabels.to}: ${PROFILE.email}\n${draftLabels.from}: ${cleanName} <${cleanEmail}>\n${draftLabels.subject}: ${cleanSubject}\n\n${cleanMessage}`;
-    return { mailtoHref, plainText };
-  };
-
-  const showDraftFallback = () => {
+  const showDraft = (reason: 'unavailable' | 'manual') => {
     playSfx('select');
-    setCopiedFeedback(false);
     setDeliveryError('');
-    setDispatchCount((n) => n + 1);
-    setSubmittedDraft(buildLocalDraft());
+    setDraft(reason);
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -192,6 +168,11 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
       return;
     }
 
+    const privacyVersion = privacy.validate();
+    if (!privacyVersion) {
+      privacy.inputRef.current?.focus();
+      return;
+    }
     setSending(true);
     setDeliveryError('');
     const controller = new AbortController();
@@ -217,6 +198,7 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
           company: honeypotRef.current?.value ?? '',
           elapsedMs: Date.now() - startedAtRef.current,
           locale,
+          privacyVersion,
           ...(turnstileToken ? { turnstileToken } : {}),
         },
         controller.signal,
@@ -226,12 +208,11 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
       if (outcome.kind === 'sent') {
         playSfx('select');
         turnstile.reset();
-        setDispatchCount((n) => n + 1);
         setSentEmail(values.email.trim());
         return;
       }
       if (outcome.kind === 'fallback') {
-        showDraftFallback();
+        showDraft('unavailable');
         return;
       }
       if (outcome.kind === 'invalid' && outcome.field) {
@@ -251,9 +232,13 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
             ? locale === 'es'
               ? 'No se pudo completar la verificación anti-bot. Inténtalo de nuevo o prepara el borrador.'
               : 'Anti-bot verification could not be completed. Try again or prepare a draft.'
-            : locale === 'es'
-              ? 'Hubo un problema con el envío. Puedes intentarlo de nuevo o preparar el borrador.'
-              : 'Something went wrong while sending. Try again or prepare a draft.',
+            : outcome.kind === 'privacy-version'
+              ? locale === 'es'
+                ? 'La política se actualizó. Recarga esta página para revisarla o prepara el borrador.'
+                : 'The policy has changed. Reload this page to review it or prepare a draft.'
+              : locale === 'es'
+                ? 'El servidor no confirmó el envío. Puedes volver a intentar o preparar un borrador.'
+                : 'The server did not confirm sending. Try again or prepare a draft.',
       );
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -261,18 +246,8 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
     }
   };
 
-  const handleCopyDraft = async () => {
-    if (!submittedDraft || !navigator.clipboard?.writeText) return;
-    try {
-      await navigator.clipboard.writeText(submittedDraft.plainText);
-      setCopiedFeedback(true);
-    } catch {
-      setCopiedFeedback(false);
-    }
-  };
-
   return (
-    <div key="contact-composer-view" className="studio-content-swap overflow-y-auto overscroll-contain p-5 sm:p-6">
+    <div className="studio-content-swap p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <button
           type="button"
@@ -282,9 +257,6 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{locale === 'es' ? 'Volver a canales y referencias' : 'Back to channels & references'}</span>
         </button>
-        <span className="font-mono text-xs text-[var(--text-secondary)]">
-          {locale === 'es' ? 'Destinatario:' : 'To:'} {PROFILE.email}
-        </span>
       </div>
 
       {sentEmail ? (
@@ -293,15 +265,16 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
           aria-live="polite"
           className="studio-content-swap space-y-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
         >
-          <MailDispatchAnimation key={dispatchCount} mode="sent" locale={locale} />
+          <MailDispatchAnimation locale={locale} />
           <div className="rounded-[6px] border border-[var(--status-ok)] bg-[var(--status-ok-soft)] p-3.5">
             <p className="text-xs font-semibold text-[var(--text-primary)]">
               {locale === 'es' ? '¡Mensaje enviado!' : 'Message sent!'}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
               {locale === 'es'
-                ? `Gracias por escribir. Te responderé a ${sentEmail}.`
-                : `Thanks for writing. I will reply to ${sentEmail}.`}
+                ? `Te responderé a ${sentEmail}. También puedes escribir directamente a`
+                : `I will reply to ${sentEmail}. You can also write directly to`}{' '}
+              <a href={`mailto:${PROFILE.email}`} className="landing-text-link underline underline-offset-2">{PROFILE.email}</a>.
             </p>
           </div>
           <button
@@ -318,70 +291,11 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
             {locale === 'es' ? 'Escribir otro mensaje' : 'Write another message'}
           </button>
         </div>
-      ) : submittedDraft ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="studio-content-swap space-y-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5"
-        >
-          <MailDispatchAnimation key={dispatchCount} mode="draft" locale={locale} />
-          <div className="rounded-[6px] border border-[var(--status-ok)] bg-[var(--status-ok-soft)] p-3.5">
-            <p className="text-xs font-semibold text-[var(--text-primary)]">
-              {locale === 'es' ? 'Borrador listo' : 'Draft ready'}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
-              {locale === 'es'
-                ? `Ábrelo en tu correo para enviarlo a ${PROFILE.email}, o copia el texto y pégalo donde prefieras.`
-                : `Open it in your mail app to send it to ${PROFILE.email}, or copy the text and paste it wherever you like.`}
-            </p>
-          </div>
-
-          <pre className="max-h-44 overflow-y-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[var(--text-primary)]">
-            {submittedDraft.plainText}
-          </pre>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={submittedDraft.mailtoHref}
-              onClick={() => {
-                playSfx('select');
-                setDispatchCount((n) => n + 1);
-              }}
-              className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3.5 py-2 text-xs font-semibold studio-cta"
-            >
-              <Send className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{locale === 'es' ? 'Abrir en tu correo' : 'Open in your mail app'}</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={handleCopyDraft}
-              className="studio-press inline-flex items-center gap-1.5 rounded-[6px] px-3 py-2 text-xs font-medium studio-control"
-            >
-              {copiedFeedback ? (
-                <Check className="h-3.5 w-3.5 text-[var(--status-ok)]" aria-hidden="true" />
-              ) : (
-                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span>
-                {copiedFeedback
-                  ? locale === 'es'
-                    ? 'Copiado'
-                    : 'Copied'
-                  : locale === 'es'
-                    ? 'Copiar texto'
-                    : 'Copy text'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSubmittedDraft(null)}
-              className="studio-press inline-flex items-center rounded-[6px] px-3 py-2 text-xs font-medium studio-control"
-            >
-              {locale === 'es' ? 'Editar mensaje' : 'Edit message'}
-            </button>
-          </div>
+      ) : draft ? (
+        <div className="studio-content-swap rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <Suspense fallback={<p role="status">{locale === 'es' ? 'Preparando borrador…' : 'Preparing draft…'}</p>}>
+            <ContactDraftPanel {...values} locale={locale} unavailable={draft === 'unavailable'} onEdit={() => setDraft(null)} />
+          </Suspense>
         </div>
       ) : (
         <form
@@ -520,27 +434,25 @@ export function DetailContactComposer({ locale, onBack }: DetailContactComposerP
             )}
           </div>
 
+          <ContactPrivacyNotice id="contact-privacy" locale={locale} inputRef={privacy.inputRef}
+            showError={privacy.showError} onChange={privacy.clearError} disabled={sending} turnstileEnabled={turnstile.enabled} />
+
           {deliveryError && (
             <div role="alert" className="rounded-[6px] border border-[var(--status-error)] bg-[var(--status-error-soft)] p-3 text-xs">
               <p className="font-medium text-[var(--text-primary)]">{deliveryError}</p>
               <button
                 type="button"
-                onClick={showDraftFallback}
+                onClick={() => showDraft('manual')}
                 className="studio-control studio-press mt-2 inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11px] font-medium"
               >
-                {locale === 'es' ? 'Preparar borrador en mi correo' : 'Prepare draft in my mail app'}
+                {locale === 'es' ? 'Preparar borrador' : 'Prepare draft'}
               </button>
             </div>
           )}
 
           {turnstile.enabled && <div ref={turnstile.containerRef} />}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <p className="text-[11px] text-[var(--text-secondary)]">
-              {locale === 'es'
-                ? 'Envío directo al correo; si el host es estático, se prepara el borrador.'
-                : 'Delivered directly by email; on static hosts a mail draft is prepared.'}
-            </p>
+          <div className="flex justify-end pt-1">
             <button
               type="submit"
               disabled={sending}

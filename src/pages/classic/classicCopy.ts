@@ -154,9 +154,3 @@ export const CLASSIC_NOTICES: Record<
 };
 
 export const sectionDomId = (id: ClassicSectionId) => `clasica-${id}`;
-
-/** Splits "lead · rest." entries (education years and references) cleanly. */
-export function splitDotEntry(entry: string): { lead: string; rest: string } {
-  const [lead, ...parts] = entry.split(' · ');
-  return { lead, rest: parts.join(' · ').replace(/\.$/, '') };
-}

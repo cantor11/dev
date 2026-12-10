@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { buildMailtoDraft, isValidEmail } from '@/utils/contactValidation';
+import { submitContactMessage, type ContactSubmission } from '@/utils/contactTransport';
 import { createBoxBeam, createCylinderStrut, mergeIndexedGeometries } from '@/utils/geometryKit';
 import { createLcg, createMulberry32 } from '@/utils/prng';
 import { computeTargetDpr, maxDprForPreset } from '@/utils/qualityDpr';
@@ -50,6 +51,22 @@ describe('Shared utilities (DRY abstractions)', () => {
     });
     expect(draft.mailtoHref).toBe('mailto:jcantor.dev@gmail.com?subject=Datos%20%26%20ETL&body=Hola%20Junior');
     expect(draft.plainText).toBe('Datos & ETL\n\nHola Junior');
+  });
+
+  it('does not treat a rejected message or a lost response as a confirmed send', async () => {
+    const payload: ContactSubmission = {
+      name: 'Ana', email: 'ana@example.com', topic: 'Consulta', message: 'Hola, tengo una consulta.',
+      company: '', elapsedMs: 3000, locale: 'es', privacyVersion: '2026-12-09',
+    };
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ ok: true, sent: false }))
+      .mockRejectedValueOnce(new Error('Response lost'));
+    try {
+      await expect(submitContactMessage(payload)).resolves.toEqual({ kind: 'error' });
+      await expect(submitContactMessage(payload)).resolves.toEqual({ kind: 'error' });
+    } finally {
+      fetchMock.mockRestore();
+    }
   });
 
   it('produces deterministic sequences from LCG and Mulberry32 PRNGs', () => {

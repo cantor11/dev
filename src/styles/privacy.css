@@ -1,0 +1,99 @@
+:root {
+  color-scheme: light dark;
+  --privacy-bg: #f4f1ea;
+  --privacy-text: #161513;
+  --privacy-muted: #57524a;
+  --privacy-accent: #a3410f;
+  --privacy-rule: #d5cebf;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --privacy-bg: #11100e;
+    --privacy-text: #f3efe6;
+    --privacy-muted: #b5afa4;
+    --privacy-accent: #eb8647;
+    --privacy-rule: #34312b;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--privacy-bg);
+  color: var(--privacy-text);
+  font: 1rem/1.65 system-ui, sans-serif;
+}
+
+.privacy {
+  max-inline-size: 68ch;
+  margin-inline: auto;
+  padding: clamp(1rem, 5vw, 3rem) clamp(1rem, 5vw, 2rem) 4rem;
+  overflow-wrap: anywhere;
+}
+
+.privacy nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  border-bottom: 1px solid var(--privacy-rule);
+  padding-block-end: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.privacy nav a {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+}
+
+.privacy h1,
+.privacy h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: 500;
+  line-height: 1.12;
+}
+
+.privacy h1 {
+  margin-block-start: clamp(1.75rem, 5vw, 3rem);
+  font-size: clamp(2.35rem, 6vw, 4rem);
+}
+
+.privacy h2 {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.privacy p,
+.privacy ul {
+  margin-block: 0.75rem 0;
+}
+
+.privacy ul {
+  padding-inline-start: 1.4rem;
+}
+
+.privacy li + li {
+  margin-block-start: 0.6rem;
+}
+
+.privacy section {
+  margin-block-start: 1.75rem;
+  padding-block-start: 1.5rem;
+  border-top: 1px solid var(--privacy-rule);
+}
+
+.privacy-date {
+  color: var(--privacy-muted);
+  font-size: 0.9rem;
+}
+
+.privacy a {
+  color: var(--privacy-accent);
+  text-underline-offset: 0.17em;
+}
+
+.privacy a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}

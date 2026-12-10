@@ -1,15 +1,15 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Check, Loader2, Mail, Send } from 'lucide-react';
 import { playSfx } from '@/audio/sfx';
-import { CopyValueButton } from '@/components/ui/CopyValueButton';
+import { ContactPrivacyNotice } from '@/components/ui/ContactPrivacyNotice';
 import { MailDispatchAnimation } from '@/components/ui/MailDispatchAnimation';
 import { type Locale, PROFILE } from '@/data/portfolioData';
 import { useTurnstile } from '@/hooks/useTurnstile';
+import { useContactAuthorization } from '@/hooks/useContactAuthorization';
 import { scrollWithin } from '@/utils/documentScroll';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { submitContactMessage } from '@/utils/contactTransport';
 import {
-  buildMailtoDraft,
   isValidEmail,
   MAX_CONTACT_SUBJECT_LENGTH,
   MIN_CONTACT_MESSAGE_LENGTH,
@@ -18,9 +18,10 @@ import {
 } from '@/utils/contactValidation';
 
 const FIELDS = ['name', 'email', 'subject', 'message'] as const;
+const ContactDraftPanel = lazy(() => import('@/components/ui/ContactDraftPanel'));
 type Field = (typeof FIELDS)[number];
-type DeliveryError = 'errorRate' | 'errorCaptcha' | 'errorDelivery';
-type Status = 'idle' | 'sending' | 'sent' | 'mailto' | 'error';
+type DeliveryError = 'errorRate' | 'errorCaptcha' | 'errorDelivery' | 'errorPrivacyVersion';
+type Status = 'idle' | 'sending' | 'sent' | 'draft' | 'unavailable' | 'error';
 
 const COPY = {
   es: {
@@ -44,17 +45,15 @@ const COPY = {
     },
     sentTitle: '¡Mensaje enviado!',
     sentBody: 'Gracias por escribir. Te responderé a',
-    mailtoTitle: 'Tu correo se abrió con el mensaje listo',
-    mailtoBody: 'El envío directo no está disponible aquí. Si tu correo no se abrió, copia el texto y envíalo a',
-    errorTitle: 'No se pudo enviar el mensaje',
+    direct: 'También puedes escribir directamente a',
+    errorTitle: 'No se pudo confirmar el envío',
     errorRate: 'Llegaron muchos mensajes seguidos. Espera unos minutos o escríbeme directo.',
-    errorCaptcha: 'No se pudo completar la verificación anti-bot. Inténtalo de nuevo o ábrelo en tu correo.',
-    errorDelivery: 'Hubo un problema con el envío. Puedes intentarlo de nuevo o abrirlo en tu correo.',
+    errorCaptcha: 'No se completó la verificación anti-bot. Puedes volver a intentar o preparar un borrador.',
+    errorPrivacyVersion: 'La política se actualizó. Recarga esta página para revisarla o prepara un borrador.',
+    errorDelivery: 'El servidor no confirmó el envío. Puedes volver a intentar o preparar un borrador.',
     retry: 'Intentar de nuevo',
-    openMail: 'Abrir en mi correo',
+    prepareDraft: 'Preparar borrador',
     again: 'Escribir otro mensaje',
-    from: 'De',
-    copyLabel: 'el mensaje',
   },
   en: {
     title: 'Send me a message',
@@ -77,17 +76,15 @@ const COPY = {
     },
     sentTitle: 'Message sent!',
     sentBody: 'Thanks for writing. I will reply to',
-    mailtoTitle: 'Your mail app opened with the message ready',
-    mailtoBody: 'Direct sending is not available here. If your mail app did not open, copy the text and send it to',
-    errorTitle: 'The message could not be sent',
+    direct: 'You can also write directly to',
+    errorTitle: 'Sending could not be confirmed',
     errorRate: 'Too many messages in a row. Wait a few minutes or email me directly.',
-    errorCaptcha: 'Anti-bot verification could not be completed. Try again or open it in your mail app.',
-    errorDelivery: 'Something went wrong while sending. Try again or open it in your mail app.',
+    errorCaptcha: 'Anti-bot verification could not be completed. Try again or prepare a draft.',
+    errorPrivacyVersion: 'The policy has changed. Reload this page to review it or prepare a draft.',
+    errorDelivery: 'The server did not confirm sending. Try again or prepare a draft.',
     retry: 'Try again',
-    openMail: 'Open in my mail app',
+    prepareDraft: 'Prepare draft',
     again: 'Write another message',
-    from: 'From',
-    copyLabel: 'the message',
   },
 } as const;
 
@@ -95,19 +92,18 @@ const COPY = {
  * Contact form backed by a serverless function (Vercel + Resend). Validation
  * runs here and again on the server; a hidden honeypot field and the time
  * spent on the form keep bots out. Where the function does not exist (a
- * static host, local dev) it falls back to the visitor's mail app with the
- * message already written, so the form always leads somewhere.
+ * static host, local dev) it presents a draft the visitor can copy or open.
  */
 export function ContactForm({ locale }: { locale: Locale }) {
   const t = COPY[locale];
   const theme = usePortfolioStore((s) => s.theme);
   const turnstile = useTurnstile(locale, theme);
+  const privacy = useContactAuthorization();
   const [values, setValues] = useState({ name: '', email: '', message: '' });
   const [topic, setTopic] = useState<number | string>(0);
   const [errors, setErrors] = useState<Partial<Record<Field, true>>>({});
   const [status, setStatus] = useState<Status>('idle');
   const [deliveryError, setDeliveryError] = useState<DeliveryError>('errorDelivery');
-  const [draft, setDraft] = useState('');
   const startedAt = useRef(Date.now());
   const honeypotRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -122,7 +118,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     };
   }, []);
 
-  const focusField = (name: Field) => {
+  const focusField = (name: Field | 'privacy') => {
     const field = document.getElementById(`cf-${name}`);
     const scroller = field?.closest<HTMLElement>('.classic');
     if (scroller && field) scrollWithin(scroller, field.parentElement ?? field, false, field);
@@ -138,24 +134,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     return next;
   };
 
-  const compose = () => {
-    const { mailtoHref, plainText } = buildMailtoDraft({
-      to: PROFILE.email,
-      subject: `${subject.trim()} · ${values.name.trim()}`,
-      body: `${values.message.trim()}\n\n${t.from}: ${values.name.trim()} <${values.email.trim()}>`,
-    });
-    return { text: plainText, mailto: mailtoHref };
-  };
-
-  const openMailApp = () => {
-    const { text, mailto } = compose();
-    setDraft(text);
-    window.location.href = mailto;
-    playSfx('select');
-    setStatus('mailto');
-  };
-
-  const send = async () => {
+  const send = async (privacyVersion: string) => {
     setStatus('sending');
     const controller = new AbortController();
     abortRef.current = controller;
@@ -177,6 +156,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
           company: honeypotRef.current?.value ?? '',
           elapsedMs: Date.now() - startedAt.current,
           locale,
+          privacyVersion,
           ...(turnstileToken ? { turnstileToken } : {}),
         },
         controller.signal,
@@ -190,7 +170,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
         return;
       }
       if (outcome.kind === 'fallback') {
-        openMailApp();
+        setStatus('unavailable');
         return;
       }
       const rejectedField = outcome.kind === 'invalid'
@@ -204,7 +184,11 @@ export function ContactForm({ locale }: { locale: Locale }) {
         return;
       }
       turnstile.reset();
-      setDeliveryError(outcome.kind === 'rate-limited' ? 'errorRate' : outcome.kind === 'captcha' ? 'errorCaptcha' : 'errorDelivery');
+      setDeliveryError(
+        outcome.kind === 'rate-limited' ? 'errorRate'
+          : outcome.kind === 'captcha' ? 'errorCaptcha'
+            : outcome.kind === 'privacy-version' ? 'errorPrivacyVersion' : 'errorDelivery',
+      );
       setStatus('error');
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -221,7 +205,12 @@ export function ContactForm({ locale }: { locale: Locale }) {
       focusField(first);
       return;
     }
-    void send();
+    const privacyVersion = privacy.validate();
+    if (!privacyVersion) {
+      focusField('privacy');
+      return;
+    }
+    void send(privacyVersion);
   };
 
   const reset = () => {
@@ -229,6 +218,7 @@ export function ContactForm({ locale }: { locale: Locale }) {
     setValues({ name: '', email: '', message: '' });
     setTopic(0);
     setErrors({});
+    privacy.clearError();
     startedAt.current = Date.now();
   };
 
@@ -255,19 +245,29 @@ export function ContactForm({ locale }: { locale: Locale }) {
       </p>
     ) : null;
 
-  if (status === 'sent' || status === 'mailto') {
-    const sent = status === 'sent';
+  if (status === 'draft' || status === 'unavailable') {
+    return (
+      <section id="contacto-formulario" className="classic-card p-5 sm:p-6">
+        <Suspense fallback={<p role="status">{locale === 'es' ? 'Preparando borrador…' : 'Preparing draft…'}</p>}>
+          <ContactDraftPanel {...values} locale={locale} subject={subject} unavailable={status === 'unavailable'}
+            onEdit={() => setStatus('idle')} />
+        </Suspense>
+      </section>
+    );
+  }
+
+  if (status === 'sent') {
     return (
       <div id="contacto-formulario" role="status" className="classic-card space-y-4 p-5 sm:p-6">
-        <MailDispatchAnimation mode={sent ? 'sent' : 'draft'} locale={locale} />
+        <MailDispatchAnimation locale={locale} />
         <div>
           <p className="flex items-center gap-2 font-medium">
             <Check className="h-4 w-4 text-[var(--status-ok)]" aria-hidden="true" />
-            {sent ? t.sentTitle : t.mailtoTitle}
+            {t.sentTitle}
           </p>
-          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-secondary)]">
-            {sent ? `${t.sentBody} ${values.email.trim()}.` : `${t.mailtoBody} ${PROFILE.email}`}
-            {!sent && <CopyValueButton value={draft} label={t.copyLabel} locale={locale} />}
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            {t.sentBody} {values.email.trim()}. {t.direct}{' '}
+            <a href={`mailto:${PROFILE.email}`} className="landing-text-link underline underline-offset-2">{PROFILE.email}</a>.
           </p>
           <button
             type="button"
@@ -361,17 +361,20 @@ export function ContactForm({ locale }: { locale: Locale }) {
         {fieldError('message')}
       </div>
 
+      <ContactPrivacyNotice id="cf-privacy" locale={locale} inputRef={privacy.inputRef}
+        showError={privacy.showError} onChange={privacy.clearError} disabled={status === 'sending'} turnstileEnabled={turnstile.enabled} />
+
       {status === 'error' && (
         <div role="alert" className="rounded-[6px] border border-[var(--status-error)] px-3 py-2 text-sm">
           <p className="font-medium">{t.errorTitle}</p>
           <p className="mt-0.5 text-[var(--text-secondary)]">{t[deliveryError]}</p>
           <button
             type="button"
-            onClick={openMailApp}
+            onClick={() => setStatus('draft')}
             className="studio-control studio-press mt-2 inline-flex items-center gap-1.5 rounded-[6px] px-3 py-1.5 text-xs font-medium"
           >
             <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-            {t.openMail}
+            {t.prepareDraft}
           </button>
         </div>
       )}

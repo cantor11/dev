@@ -1,13 +1,10 @@
 import { type RefObject, useEffect, useRef } from 'react';
 
-function isPointerOutsideDialog(event: PointerEvent, dialog: HTMLDialogElement): boolean {
-  const rect = dialog.getBoundingClientRect();
-  return (
-    event.clientX < rect.left ||
-    event.clientX > rect.right ||
-    event.clientY < rect.top ||
-    event.clientY > rect.bottom
-  );
+function isPointerInside(event: PointerEvent, element: Element): boolean {
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.height > 0 &&
+    event.clientX >= rect.left && event.clientX <= rect.right &&
+    event.clientY >= rect.top && event.clientY <= rect.bottom;
 }
 
 /**
@@ -30,10 +27,10 @@ export function useDialogLightDismiss(
     }
 
     const onPointerDown = (event: PointerEvent) => {
-      pressedOutsideRef.current = isPointerOutsideDialog(event, dialog);
+      pressedOutsideRef.current = !isPointerInside(event, dialog);
     };
     const onPointerUp = (event: PointerEvent) => {
-      if (pressedOutsideRef.current && isPointerOutsideDialog(event, dialog)) {
+      if (pressedOutsideRef.current && !isPointerInside(event, dialog)) {
         onDismiss();
       }
       pressedOutsideRef.current = false;

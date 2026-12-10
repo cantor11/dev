@@ -73,7 +73,7 @@ El sitio es estático (Vite) más una función serverless:
   - acepta solo el propio origen y aplica un límite básico por IP;
   - envía el correo con la API REST de [Resend](https://resend.com), con `reply_to` al visitante.
 - La clave nunca llega al navegador: vive como variable de entorno en Vercel (`.env.example` lista todas).
-- Donde no existe la función (GitHub Pages o `npm run dev`), el formulario abre la app de correo con el mensaje listo.
+- Si el despliegue carece de un endpoint de envío, el formulario deja un borrador en pantalla para copiarlo al correo web o abrirlo en una app de correo.
 
 Pasos:
 

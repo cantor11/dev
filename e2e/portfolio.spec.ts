@@ -223,6 +223,14 @@ test.describe('3D view', () => {
     if (await stationHeading.isVisible()) {
       await expect(page.locator('.loader-overlay')).toHaveCount(0, { timeout: 75_000 });
       await expect(page.getByRole('region', { name: /Sobre Mí/ })).toBeVisible();
+      const stationNav = page.locator('#portfolio-station-nav');
+      await expect(stationNav).toHaveCSS('border-top-width', '0px');
+      const navCenterOffset = await stationNav.evaluate((nav) => {
+        const tabs = nav.getBoundingClientRect();
+        const row = nav.closest('.hud-top-row')!.getBoundingClientRect();
+        return Math.abs(tabs.y + tabs.height / 2 - row.y - row.height / 2);
+      });
+      expect(navCenterOffset).toBeLessThan(1);
 
       const footer = page.locator('#station-actions');
       const arcadeLaunch = footer.getByRole('button', { name: 'Jugar en el PC' });
@@ -288,13 +296,30 @@ test.describe('3D view', () => {
       await expect(arcadeLaunch).toBeFocused();
       await expect(page.locator('main canvas')).toHaveCSS('pointer-events', 'auto');
 
-      // On a phone the card scrolls inside its panel only: the dialog box never grows
+      // The centered dialog stacks its content and animation on a phone.
       await page.setViewportSize({ width: 390, height: 844 });
       await page.getByRole('button', { name: 'Inspeccionar perfil' }).click();
       const dialog = page.locator('dialog[open]');
       await expect(dialog).toBeVisible();
-      const sizes = await dialog.evaluate((d) => ({ scroll: d.scrollHeight, client: d.clientHeight, wide: d.scrollWidth - d.clientWidth }));
-      expect(sizes.scroll).toBeLessThanOrEqual(sizes.client + 1);
+      await expect(dialog.getByRole('button', { name: 'Jugar en el PC' })).toHaveCount(0);
+      const terminal = dialog.locator('.station-terminal');
+      await expect(terminal.locator('pre')).toContainText('junior@studio');
+      const mobileOrder = await dialog.evaluate((d) => {
+        const body = d.querySelector('.station-detail-body')!;
+        const copy = body.querySelector('.station-detail-copy')!.getBoundingClientRect();
+        const visual = body.querySelector('.station-detail-visual')!.getBoundingClientRect();
+        return { gap: visual.top - copy.bottom, alignment: visual.left - copy.left };
+      });
+      expect(Math.abs(mobileOrder.gap)).toBeLessThan(1);
+      expect(Math.abs(mobileOrder.alignment)).toBeLessThan(1);
+      await dialog.locator('summary').filter({ hasText: 'Líneas de trabajo' }).press('Enter');
+      await expect.poll(() => dialog.locator('.station-detail-copy')
+        .evaluate((body) => body.scrollHeight > body.clientHeight)).toBe(true);
+      const sizes = await dialog.evaluate((d) => {
+        d.scrollTop = 40;
+        return { moved: d.scrollTop, wide: d.scrollWidth - d.clientWidth };
+      });
+      expect(sizes.moved).toBe(0);
       expect(sizes.wide).toBeLessThanOrEqual(0);
 
       // The projects tab shows one case at a time and keeps focus on the pager.
@@ -303,9 +328,54 @@ test.describe('3D view', () => {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.keyboard.press('4');
       await page.getByRole('button', { name: 'Proyectos seleccionados', exact: true }).click();
+      await expect(terminal.locator('pre')).toContainText('TRANSFORMACION');
+      const unified = await dialog.evaluate((d) => {
+        const frame = d.getBoundingClientRect();
+        const copy = d.querySelector('.station-detail-copy')!.getBoundingClientRect();
+        const visual = d.querySelector('.station-detail-visual')!.getBoundingClientRect();
+        return {
+          horizontalCenter: frame.x + frame.width / 2 - innerWidth / 2,
+          verticalCenter: frame.y + frame.height / 2 -
+            (document.getElementById('portfolio-header')!.getBoundingClientRect().bottom +
+              document.getElementById('station-actions')!.getBoundingClientRect().top) / 2,
+          gap: visual.left - copy.right,
+          row: visual.top - copy.top,
+        };
+      });
+      expect(Math.abs(unified.horizontalCenter)).toBeLessThan(1);
+      expect(Math.abs(unified.verticalCenter)).toBeLessThan(1);
+      expect(Math.abs(unified.gap)).toBeLessThan(1);
+      expect(Math.abs(unified.row)).toBeLessThan(1);
+      const measurePreview = () => dialog.evaluate((d) => {
+        const frame = d.getBoundingClientRect();
+        const pre = d.querySelector('.station-terminal__output')!.getBoundingClientRect();
+        const screen = d.querySelector('.station-terminal__screen')!.getBoundingClientRect();
+        return {
+          modal: [frame.x, frame.y, frame.width, frame.height],
+          ascii: [pre.x, pre.y, pre.width, pre.height],
+          center: [pre.x + pre.width / 2 - screen.x - screen.width / 2, pre.y + pre.height / 2 - screen.y - screen.height / 2],
+          clearance: [
+            frame.top - document.getElementById('portfolio-header')!.getBoundingClientRect().bottom,
+            document.getElementById('station-actions')!.getBoundingClientRect().top - frame.bottom,
+          ],
+        };
+      });
+      const beforeExpansion = await measurePreview();
+      expect(beforeExpansion.center.every((offset) => Math.abs(offset) < 1)).toBe(true);
+      await dialog.locator('summary').filter({ hasText: 'Casos de estudio' }).press('Enter');
       const cases = dialog.getByRole('region', { name: 'Casos de estudio' });
       await expect(cases.getByRole('article')).toHaveCount(1);
       await expect(cases.getByRole('heading', { name: /AI-Triage/ })).toBeVisible();
+      await expect.poll(async () => (await measurePreview()).modal[3]).toBeGreaterThan(beforeExpansion.modal[3]);
+      const expanded = await measurePreview();
+      expect(expanded.center.every((offset) => Math.abs(offset) < 1)).toBe(true);
+      expect(expanded.clearance.every((gap) => gap >= 9)).toBe(true);
+      const scrolled = await dialog.locator('.station-detail-copy').evaluate((copy) => {
+        copy.scrollTop = copy.scrollHeight;
+        return copy.scrollTop;
+      });
+      expect(scrolled).toBeGreaterThan(0);
+      expect(await measurePreview()).toEqual(expanded);
       const pager = cases.getByRole('group', { name: 'Navegar entre proyectos' });
       const bounds = await pager.evaluate((el) => {
         const [prev, count, next] = Array.from(el.children, (child) => child.getBoundingClientRect());
@@ -341,6 +411,20 @@ test.describe('3D view', () => {
       await expect(contactBtn).toBeVisible({ timeout: 10_000 });
       await contactBtn.click();
       await expect(dialog).toBeVisible();
+      const ascii = terminal.locator('pre');
+      await expect(ascii).toContainText('CORREO');
+      const still = await ascii.textContent();
+      await page.waitForTimeout(200);
+      expect(await ascii.textContent()).toBe(still);
+      const play = terminal.getByRole('button', { name: 'Reproducir animación ASCII' });
+      await expect(play).toHaveText('');
+      await expect(play.locator('svg')).toBeVisible();
+      await play.press('Enter');
+      await expect.poll(() => ascii.textContent()).not.toBe(still);
+      await terminal.getByRole('button', { name: 'Pausar animación ASCII' }).press('Enter');
+      const paused = await ascii.textContent();
+      await page.waitForTimeout(200);
+      expect(await ascii.textContent()).toBe(paused);
       const contactMisaligned = await dialog.evaluate((dlg) => {
         const issues: string[] = [];
         const centerY = (el: Element) => {
@@ -384,6 +468,11 @@ test.describe('3D view', () => {
         return issues;
       });
       expect(contactMisaligned).toEqual([]);
+      const references = dialog.locator('summary').filter({ hasText: 'Referencias profesionales' });
+      const firstReference = dialog.getByText(/Eric Blandon/);
+      await expect(firstReference).toBeHidden();
+      await references.press('Enter');
+      await expect(firstReference).toBeVisible();
       await dialog.getByRole('button', { name: 'Escribir correo' }).click();
       await expectMessageClipboard(page, dialog.locator('#contact-message'));
 

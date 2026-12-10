@@ -117,7 +117,7 @@ export function TopNavHUD() {
     >
       <div className="pointer-events-auto relative mx-auto max-w-7xl">
         <div className="relative overflow-hidden rounded-[6px] studio-surface">
-          <div className="hud-top-row flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 min-[1100px]:flex-nowrap">
+          <div className="hud-top-row flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             {/* Way out (top-left corner) and brand */}
             <div className="order-1 flex shrink-0 items-center gap-3 max-[379px]:gap-2">
               <button
@@ -176,7 +176,7 @@ export function TopNavHUD() {
               id="portfolio-station-nav"
               aria-label={es ? 'Estaciones del portafolio' : 'Portfolio stations'}
               data-open={mobileMenuOpen ? 'true' : 'false'}
-              className="hud-drawer order-4 w-full md:border-t md:border-[var(--border-subtle)] md:pt-1.5 min-[1100px]:order-2 min-[1100px]:w-auto min-[1100px]:border-t-0 min-[1100px]:pt-0"
+              className="hud-drawer order-4 w-full min-[1100px]:order-2"
               {...inertWhen(isMobileNav && !mobileMenuOpen)}
             >
               <div className="hud-drawer__inner">
@@ -205,7 +205,7 @@ export function TopNavHUD() {
                           }}
                           onPointerEnter={showHoverPill}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`studio-press relative flex w-full items-baseline justify-between gap-2 whitespace-nowrap rounded-[6px] px-3 py-2 text-xs md:inline-flex md:w-auto md:justify-start md:rounded-[4px] md:px-2.5 md:py-1.5 ${
+                          className={`studio-press relative flex w-full items-baseline justify-between gap-2 whitespace-nowrap rounded-[6px] px-3 py-2 text-xs md:h-9 md:w-auto md:items-center md:justify-start md:rounded-[4px] md:px-2.5 md:py-0 min-[1100px]:max-xl:gap-1.5 min-[1100px]:max-xl:px-2 ${
                             isActive
                               ? 'border border-[var(--accent-primary)] bg-[var(--accent-soft)] font-semibold text-[var(--text-primary)] md:border-transparent md:bg-transparent'
                               : 'border border-transparent font-normal text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)] md:hover:bg-transparent'
@@ -225,7 +225,7 @@ export function TopNavHUD() {
                   })}
                   <li
                     aria-hidden="true"
-                    className="nav-indicator pointer-events-none absolute left-0 hidden h-[2px] bg-[var(--accent-primary)] md:block md:-bottom-[6px] min-[1100px]:-bottom-[9px]"
+                    className="nav-indicator pointer-events-none absolute bottom-0 left-0 hidden h-[2px] bg-[var(--accent-primary)] md:block"
                     data-ready={indicator.ready ? 'true' : 'false'}
                     style={{ width: indicator.width, transform: `translateX(${indicator.x}px)` }}
                   />
@@ -234,7 +234,7 @@ export function TopNavHUD() {
             </nav>
 
             {/* Actions: master mute, settings gear and resume */}
-            <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 min-[1100px]:order-3">
+            <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 min-[1100px]:order-3 min-[1100px]:justify-self-end">
               <SoundToggle />
               <button
                 ref={settingsToggleRef}

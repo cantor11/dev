@@ -40,7 +40,7 @@ export interface NodeLink {
   href: string;
   external?: boolean;
   primary?: boolean;
-  action?: 'compose-email' | 'open-tsl-lab' | 'play-arcade' | 'open-assistant' | 'open-resume';
+  action?: 'compose-email' | 'open-tsl-lab' | 'open-assistant' | 'open-resume';
 }
 
 /** A stack chip: tool names stay as written, descriptive chips are translated. */
@@ -77,6 +77,12 @@ export interface NodeDetail {
   focusCameraPosition: [number, number, number];
   focusCameraTarget: [number, number, number];
   links?: NodeLink[];
+}
+
+/** Splits the leading name or year from the rest of a catalog entry. */
+export function splitDotEntry(entry: string): { lead: string; rest: string } {
+  const [lead, ...parts] = entry.split(' · ');
+  return { lead, rest: parts.join(' · ').replace(/\.$/, '') };
 }
 
 export const STATIONS: StationConfig[] = [
@@ -263,11 +269,6 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
         label: { es: 'GitHub', en: 'GitHub' },
         href: 'https://github.com/cantor11',
         external: true,
-      },
-      {
-        label: { es: 'Jugar en el PC', en: 'Play on the PC' },
-        href: '#sobre-mi',
-        action: 'play-arcade',
       },
     ],
   },
@@ -655,8 +656,8 @@ export const NODE_DETAILS: Record<InteractiveNodeId, NodeDetail> = {
     },
     period: { es: 'Cali, Colombia · Remoto / Híbrido', en: 'Cali, Colombia · Remote / Hybrid' },
     summary: {
-      es: 'Canales directos de contacto, acceso a LinkedIn y GitHub, redacción de correo desde el navegador, referencias profesionales y descarga de hoja de vida en PDF.',
-      en: 'Direct contact channels, LinkedIn and GitHub profiles, in-app email composer, professional references, and PDF resume download.',
+      es: 'Escríbeme sobre oportunidades laborales o para conversar sobre un proyecto.',
+      en: 'Reach out about a job opportunity or to discuss a project.',
     },
     highlightsTitle: {
       es: 'Referencias profesionales',

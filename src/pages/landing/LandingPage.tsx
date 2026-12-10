@@ -6,6 +6,7 @@ import { ScrambleText } from '@/components/motion/ScrambleText';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { LocaleToggle, ThemeToggle } from '@/components/ui/PageToggles';
+import { PrivacyPolicyLink } from '@/components/ui/PrivacyPolicyLink';
 import { SetupIllustration } from '@/components/ui/SetupIllustration';
 import { LANDING_COPY } from '@/data/landingCopy';
 import { PROFILE, STATIONS, type StationId } from '@/data/portfolioData';
@@ -350,9 +351,10 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                   </li>
                 ))}
               </ol>
-              <p className="text-center font-mono text-[11px] text-[var(--text-secondary)]">
-                {LANDING_COPY.contents[locale]} · {LANDING_COPY.contentsHint[locale]}
-              </p>
+              <div className="flex flex-wrap items-center justify-center gap-x-3 text-center font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                <p>{LANDING_COPY.contents[locale]} · {LANDING_COPY.contentsHint[locale]}</p>
+                <PrivacyPolicyLink locale={locale} className="landing-text-link inline-flex items-center underline underline-offset-2" />
+              </div>
             </div>
           </nav>
         </footer>

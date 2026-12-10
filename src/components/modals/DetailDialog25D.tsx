@@ -13,6 +13,7 @@ import { playSfx } from '@/audio/sfx';
 import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import { DetailContactComposer } from '@/components/modals/DetailContactComposer';
 import { DetailOverviewView } from '@/components/modals/DetailOverviewView';
+import { StationTerminal } from '@/components/modals/StationTerminal';
 import {
   getNodesByStation,
   type InteractiveNodeId,
@@ -24,8 +25,6 @@ import { useDialogLightDismiss } from '@/hooks/useDialogLightDismiss';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { apertureOrigin, insetFrom, recordPointer } from '@/utils/aperture';
-
-const APERTURE_MS = 460;
 
 // WebGPU + TSL lab: three/webgpu is only downloaded when the visitor opens it
 const TslLab = lazy(() => import('@/pages/portfolio/lab/TslLab'));
@@ -57,7 +56,6 @@ export function DetailDialog25D() {
   const locale = usePortfolioStore((s) => s.locale);
   const selectNode = usePortfolioStore((s) => s.selectNode);
   const closeModal = usePortfolioStore((s) => s.closeModal);
-  const startArcade = usePortfolioStore((s) => s.startArcade);
   const openResumeModal = usePortfolioStore((s) => s.openResumeModal);
 
   const [closingNodeId, setClosingNodeId] = useState<InteractiveNodeId | null>(null);
@@ -72,6 +70,31 @@ export function DetailDialog25D() {
   const isComposerView = detail?.id === 'contact-terminal' && view === 'composer';
   const isAssistantView = detail?.id === 'contact-terminal' && view === 'assistant';
   const isLabView = detail?.id === 'projects-web3d' && view === 'lab';
+  const isContactOverview = detail?.id === 'contact-terminal' && !isComposerView && !isAssistantView;
+  const layout = isLabView ? 'lab' : isComposerView || isAssistantView ? 'focused' : 'overview';
+  const isOverviewOpen = activeNodeId !== null && layout === 'overview';
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    const header = document.getElementById('portfolio-header');
+    const footer = document.getElementById('station-actions');
+    if (!isOverviewOpen || !dialog || !header || !footer) return;
+
+    const updateHudBounds = () => {
+      dialog.style.setProperty('--station-hud-top', `${Math.ceil(header.getBoundingClientRect().bottom)}px`);
+      dialog.style.setProperty('--station-hud-bottom', `${Math.ceil(window.innerHeight - footer.getBoundingClientRect().top)}px`);
+    };
+
+    updateHudBounds();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateHudBounds) : null;
+    observer?.observe(header);
+    observer?.observe(footer);
+    window.addEventListener('resize', updateHudBounds);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateHudBounds);
+    };
+  }, [isOverviewOpen]);
 
   const closeDialogSmoothly = useCallback(() => {
     const dialog = dialogRef.current;
@@ -138,16 +161,16 @@ export function DetailDialog25D() {
 
       if (!dialog.open) {
         const origin = readPrefersReducedMotion() ? null : apertureOrigin(document.activeElement);
-        if (origin) dialog.dataset.aperture = 'true';
+        const revealFromOpener = origin && typeof dialog.animate === 'function';
+        if (revealFromOpener) dialog.dataset.aperture = 'true';
         dialog.showModal();
-        if (origin) {
-          const box = dialog.getBoundingClientRect();
+        if (revealFromOpener) {
           dialog.animate(
             [
-              { clipPath: insetFrom(box, origin), opacity: 0.35 },
-              { clipPath: 'inset(0px 0px 0px 0px round 6px)', opacity: 1 },
+              { clipPath: insetFrom(dialog.getBoundingClientRect(), origin), opacity: 0.45 },
+              { clipPath: 'inset(0px round 10px)', opacity: 1 },
             ],
-            { duration: APERTURE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+            { duration: 250, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
           );
         }
         playSfx('open');
@@ -157,7 +180,6 @@ export function DetailDialog25D() {
     }
   }, [selectedNodeId, initialModalView, closeDialogSmoothly]);
 
-  // 3D clicks focus nothing, so the aperture grows from the last pointer press
   useEffect(() => {
     window.addEventListener('pointerdown', recordPointer, true);
     return () => window.removeEventListener('pointerdown', recordPointer, true);
@@ -199,6 +221,13 @@ export function DetailDialog25D() {
 
   const siblingNodes = detail ? getNodesByStation(detail.stationId) : [];
 
+  const selectDetailTab = (id: InteractiveNodeId) => {
+    if (id === detail?.id && view === 'overview') return;
+    playSfx('select');
+    setView('overview');
+    selectNode(id);
+  };
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!detail) return;
     const index = siblingNodes.findIndex((node) => node.id === detail.id);
@@ -216,8 +245,7 @@ export function DetailDialog25D() {
     if (next < 0) return;
     event.preventDefault();
     const target = siblingNodes[next];
-    setView('overview');
-    selectNode(target.id);
+    selectDetailTab(target.id);
     requestAnimationFrame(() => document.getElementById(`detail-tab-${target.id}`)?.focus());
   };
 
@@ -225,15 +253,14 @@ export function DetailDialog25D() {
     if (action === 'open-tsl-lab') setView('lab');
     else if (action === 'open-assistant') setView('assistant');
     else if (action === 'compose-email') setView('composer');
-    else if (action === 'play-arcade') startArcade();
     else if (action === 'open-resume') openResumeModal();
   };
 
   const headerEyebrow = detail
     ? isComposerView
       ? locale === 'es'
-        ? 'Correo directo · Borrador en el navegador'
-        : 'Direct email · Draft in your browser'
+        ? 'Contacto'
+        : 'Contact'
       : isAssistantView
         ? locale === 'es'
           ? 'Asistente · Respuestas predefinidas'
@@ -242,7 +269,7 @@ export function DetailDialog25D() {
           ? locale === 'es'
             ? 'Laboratorio · WebGPU y TSL'
             : 'Lab · WebGPU & TSL'
-          : detail.category[locale]
+          : isContactOverview ? '' : detail.category[locale]
     : '';
 
   const headerTitle = detail
@@ -258,7 +285,7 @@ export function DetailDialog25D() {
           ? locale === 'es'
             ? 'Shaders del estudio portados a TSL'
             : 'Studio shaders ported to TSL'
-          : detail.title[locale]
+          : isContactOverview ? (locale === 'es' ? 'Contacto' : 'Contact') : detail.title[locale]
     : '';
 
   const headerSubtitle = detail
@@ -276,16 +303,18 @@ export function DetailDialog25D() {
   return (
     <dialog
       ref={dialogRef}
-      className="studio-dialog"
+      className="studio-dialog station-detail-dialog"
+      data-layout={layout}
+      data-bounded={isOverviewOpen || undefined}
       aria-labelledby="detail-dialog-title"
       onPointerDown={(e) => e.stopPropagation()}
     >
       {detail && (
-        <article className="relative flex max-h-[86dvh] flex-col overflow-hidden">
-          <div className="flex flex-col gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 sm:px-6 sm:py-5">
+        <article className="station-detail-card flex min-h-0 flex-col">
+          <header className="station-detail-header flex shrink-0 flex-col gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-5">
             <div className="flex items-start justify-between gap-4">
               <div key={`${detail.id}-hdr-${view}`} className="studio-content-swap min-w-0">
-                <p className="text-xs font-medium text-[var(--accent-primary)]">{headerEyebrow}</p>
+                {headerEyebrow && <p className="station-detail-eyebrow text-xs font-medium text-[var(--accent-primary)]">{headerEyebrow}</p>}
                 <h2
                   id="detail-dialog-title"
                   className="mt-1 font-display text-xl font-medium leading-tight text-[var(--text-primary)] sm:text-2xl"
@@ -299,7 +328,7 @@ export function DetailDialog25D() {
                 type="button"
                 onClick={closeDialogSmoothly}
                 aria-label={locale === 'es' ? 'Cerrar panel de detalle' : 'Close detail panel'}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] studio-control"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[6px] studio-control"
                 // Native <dialog>: the close button receives initial focus (WAI-ARIA APG)
                 // eslint-disable-next-line jsx-a11y/no-autofocus
                 autoFocus
@@ -312,7 +341,7 @@ export function DetailDialog25D() {
               <div
                 role="tablist"
                 aria-label={locale === 'es' ? 'Modelos de esta estación' : 'Models in this station'}
-                className="detail-tabs -mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pt-1"
+                className="detail-tabs -mx-1 flex items-center gap-3 overflow-x-auto px-1 sm:gap-5"
               >
                 {siblingNodes.map((node) => {
                   const isCurrent = node.id === detail.id;
@@ -326,12 +355,8 @@ export function DetailDialog25D() {
                       aria-controls="detail-tabpanel"
                       tabIndex={isCurrent ? 0 : -1}
                       onKeyDown={handleTabKeyDown}
-                      onClick={() => selectNode(node.id)}
-                      className={`shrink-0 whitespace-nowrap rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
-                        isCurrent
-                          ? 'border border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                          : 'studio-control text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                      }`}
+                      onClick={() => selectDetailTab(node.id)}
+                      className="detail-tab inline-flex min-h-10 shrink-0 items-center whitespace-nowrap px-1 text-xs font-medium"
                     >
                       {node.actionLabel[locale]}
                     </button>
@@ -339,18 +364,19 @@ export function DetailDialog25D() {
                 })}
               </div>
             )}
-          </div>
+          </header>
 
           <div
+            key={`${detail.id}-${view}`}
             id="detail-tabpanel"
             role={siblingNodes.length > 1 ? 'tabpanel' : undefined}
             aria-labelledby={siblingNodes.length > 1 ? `detail-tab-${detail.id}` : undefined}
-            className="flex min-h-0 flex-col"
+            className="station-detail-body min-h-0 overflow-y-auto overscroll-contain"
           >
             {isComposerView ? (
               <DetailContactComposer locale={locale} onBack={() => setView('overview')} />
             ) : isAssistantView ? (
-              <div key="contact-assistant-view" className="studio-content-swap overflow-y-auto overscroll-contain p-5 sm:p-6">
+              <div className="studio-content-swap p-5 sm:p-6">
                 <SubViewBackBar
                   label={locale === 'es' ? 'Volver a canales y referencias' : 'Back to channels & references'}
                   onBack={() => setView('overview')}
@@ -358,7 +384,7 @@ export function DetailDialog25D() {
                 <AssistantPanel locale={locale} onCompose={() => setView('composer')} />
               </div>
             ) : isLabView ? (
-              <div key="projects-tsl-lab-view" className="studio-content-swap overflow-y-auto overscroll-contain p-5 sm:p-6">
+              <div className="studio-content-swap p-5 sm:p-6">
                 <SubViewBackBar
                   label={locale === 'es' ? 'Volver a la ficha del proyecto' : 'Back to the project card'}
                   onBack={() => setView('overview')}
@@ -374,7 +400,12 @@ export function DetailDialog25D() {
                 </Suspense>
               </div>
             ) : (
-              <DetailOverviewView detail={detail} locale={locale} onAction={handleOverviewAction} />
+              <div className="station-detail-overview studio-content-swap">
+                <DetailOverviewView detail={detail} locale={locale} onAction={handleOverviewAction} />
+                <div className="station-detail-visual">
+                  <StationTerminal nodeId={detail.id} locale={locale} active={selectedNodeId !== null} />
+                </div>
+              </div>
             )}
           </div>
         </article>

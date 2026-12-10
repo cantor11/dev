@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PRIVACY_POLICY_VERSION } from '@/data/privacyPolicy';
 import {
   MIN_FILL_MS,
   OPTIONS,
@@ -20,6 +21,7 @@ const valid = {
   company: '',
   elapsedMs: MIN_FILL_MS + 1000,
   locale: 'es',
+  privacyVersion: PRIVACY_POLICY_VERSION,
 };
 
 function request(body: unknown, headers: Record<string, string> = {}) {
@@ -84,12 +86,27 @@ describe('Contact function (Vercel + Resend)', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"id":"1"}', { status: 200 }));
     const response = await POST(request(valid));
     expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, sent: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://api.resend.com/emails');
     const payload = JSON.parse(String((init as RequestInit).body));
     expect(payload).toMatchObject({ to: ['inbox@example.com'], reply_to: 'ana@empresa.co' });
+    expect(payload.text).toContain(`Autorización de tratamiento de datos · Política ${PRIVACY_POLICY_VERSION} · ES · `);
+    expect(payload.html).toContain(`Autorización de tratamiento de datos · Política ${PRIVACY_POLICY_VERSION} · ES · `);
+    expect(payload.text).toMatch(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/);
     expect((init as RequestInit).headers).toMatchObject({ Authorization: 'Bearer re_test' });
+  });
+
+  it('requires authorization for the current policy before asking providers to process the submission', async () => {
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '0x_secret_test');
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    for (const privacyVersion of [undefined, '2025-01-01']) {
+      const response = await POST(request({ ...valid, privacyVersion, turnstileToken: 'good-token' }));
+      expect(response.status).toBe(428);
+      expect(await response.json()).toEqual({ ok: false, error: 'privacy-version' });
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('rejects other origins, missing configuration, invalid data and answers bots without sending', async () => {
@@ -97,7 +114,9 @@ describe('Contact function (Vercel + Resend)', () => {
     expect((await POST(request(valid, { origin: 'https://evil.example' }))).status).toBe(403);
     expect((await POST(request({ ...valid, email: 'x' }))).status).toBe(400);
     expect((await POST(request('not json'))).status).toBe(400);
-    expect((await POST(request({ ...valid, company: 'Acme' }))).status).toBe(200);
+    const rejected = await POST(request({ ...valid, company: 'Acme' }));
+    expect(rejected.status).toBe(200);
+    expect(await rejected.json()).toEqual({ ok: true, sent: false });
     expect(fetchMock).not.toHaveBeenCalled();
     vi.stubEnv('RESEND_API_KEY', '');
     expect((await POST(request(valid))).status).toBe(503);

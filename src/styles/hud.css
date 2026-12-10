@@ -79,6 +79,292 @@
   will-change: scale;
 }
 
+dialog.station-detail-dialog::backdrop {
+  background: color-mix(in srgb, var(--scrim-backdrop) 40%, transparent);
+  backdrop-filter: none;
+}
+
+dialog.station-detail-dialog:modal {
+  --station-edge: max(0.75rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  --station-height: calc(100dvh - 2 * var(--station-edge));
+  inset: 0;
+  max-block-size: var(--station-height);
+  overflow: clip;
+}
+
+dialog.station-detail-dialog[data-layout='overview']:modal {
+  --station-top: calc(max(var(--station-hud-top, 0px), env(safe-area-inset-top)) + 0.625rem);
+  --station-bottom: calc(max(var(--station-hud-bottom, 0px), env(safe-area-inset-bottom)) + 0.625rem);
+  --station-inline-edge: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --station-height: calc(100dvh - var(--station-top) - var(--station-bottom));
+  --station-rest-height: 45rem;
+  --station-growth-room: clamp(1.5rem, 7dvh, 4rem);
+  inset-block: var(--station-top) var(--station-bottom);
+  max-inline-size: min(64rem, calc(100% - 2 * var(--station-inline-edge)));
+  block-size: min(var(--station-rest-height), calc(var(--station-height) - var(--station-growth-room)));
+}
+
+dialog.station-detail-dialog[data-layout='overview']:modal:has(.station-detail-copy details[open]) {
+  block-size: min(47rem, var(--station-height));
+}
+
+:root[data-motion='full'] dialog.station-detail-dialog[data-layout='overview']:modal {
+  transition: block-size 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.station-detail-dialog[data-layout='focused']:modal {
+  max-inline-size: min(40rem, calc(100% - 1.5rem));
+}
+
+.station-detail-card {
+  max-block-size: calc(var(--station-height, 86dvh) - 2px);
+}
+
+[data-layout='overview'] > .station-detail-card {
+  block-size: 100%;
+}
+
+[data-layout='overview'] .station-detail-body {
+  flex: 1;
+  overflow: clip;
+}
+
+.station-detail-overview {
+  display: grid;
+  block-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, min(16rem, 44%));
+}
+
+.station-detail-copy {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.station-detail-copy:focus-visible {
+  outline-offset: -2px;
+}
+
+.station-detail-visual {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.station-terminal {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  color: var(--text-secondary);
+}
+
+.station-terminal__prompt {
+  display: flex;
+  min-block-size: 2.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline: 1rem 0.5rem;
+  border-block-end: 1px solid var(--border-subtle);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+.station-terminal__command {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.station-terminal__play {
+  display: grid;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  flex: none;
+  place-items: center;
+}
+
+.station-terminal__play:hover,
+.station-terminal__play:focus-visible {
+  color: var(--accent-primary);
+}
+
+.station-terminal__screen {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-block-size: 0;
+  place-items: center;
+  container-type: size;
+}
+
+.station-terminal__output {
+  inline-size: 64ch;
+  block-size: 22lh;
+  margin: 0;
+  color: var(--accent-primary);
+  font-size: 0.5rem;
+  font-size: min(0.975rem, 2.35cqw, 3.8cqh);
+  font-variant-ligatures: none;
+  line-height: 1.12;
+  white-space: pre;
+}
+
+.station-terminal__unavailable {
+  position: absolute;
+  padding-inline: 0.75rem;
+  text-align: center;
+}
+
+@media (min-width: 68.75rem) and (min-height: 42.5rem) {
+  dialog.station-detail-dialog:modal {
+    --station-edge: max(6.5rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 48rem), (min-width: 30rem) and (orientation: landscape) and (max-height: 34rem) {
+  dialog.station-detail-dialog[data-layout='overview']:modal {
+    --station-rest-height: 38rem;
+  }
+
+  .station-detail-overview {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .station-detail-visual {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--border-subtle);
+  }
+
+  .station-terminal__prompt {
+    padding-inline: 1.125rem 0.625rem;
+  }
+}
+
+@media (max-width: 47.999rem) and (max-height: 40rem) {
+  /* Keep the inert HUD to two strips when a small screen needs room for the modal. */
+  body:has(.station-detail-dialog[data-bounded]) :is(
+    .hud-nav-trigger, .hud-brand-role, .hud-telemetry-summary, .hud-telemetry-actions
+  ) {
+    display: none;
+  }
+
+  body:has(.station-detail-dialog[data-bounded]) :is(.hud-top-row, .hud-telemetry-panel) {
+    padding-block: 0.375rem;
+  }
+
+  dialog.station-detail-dialog[data-layout='overview']:modal {
+    --station-growth-room: clamp(0.875rem, 4dvh, 1.75rem);
+  }
+
+  .station-detail-dialog[data-layout='overview'] .station-detail-header {
+    row-gap: 0.25rem;
+    padding-block: 0.5rem;
+  }
+
+  .station-detail-dialog[data-layout='overview'] .station-detail-header h2 {
+    font-size: 1.125rem;
+  }
+
+  .station-detail-dialog[data-layout='overview'] .station-detail-header p {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .station-terminal {
+    position: relative;
+  }
+
+  .station-terminal__prompt {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    min-block-size: 1.5rem;
+    padding-inline: 0.75rem 3rem;
+  }
+
+  .station-terminal__play {
+    position: absolute;
+    inset: 0 0.25rem auto auto;
+    align-items: start;
+    padding-block-start: 0.25rem;
+  }
+
+  .station-terminal__screen {
+    margin-block-start: 1.5rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 25rem) {
+  .station-detail-dialog[data-layout='overview'] .station-detail-header {
+    row-gap: 0.125rem;
+    padding-block: 0.25rem;
+  }
+
+  .station-detail-dialog[data-layout='overview'] .station-detail-eyebrow {
+    display: none;
+  }
+
+  .station-detail-dialog[data-layout='overview'] .detail-tab {
+    min-block-size: 2rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .station-detail-visual {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}
+
+.detail-tab {
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent;
+}
+
+.detail-tab:hover,
+.detail-tab[aria-selected='true'] {
+  color: var(--text-primary);
+}
+
+.detail-tab[aria-selected='true'] {
+  border-bottom-color: var(--accent-primary);
+}
+
+.detail-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.detail-disclosure > summary {
+  display: flex;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.detail-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.detail-disclosure[open] > summary svg {
+  rotate: 180deg;
+}
+
+:root[data-motion='full'] .detail-disclosure > summary svg {
+  transition: rotate 170ms ease-out;
+}
+
+:root[data-motion='full'] .detail-disclosure[open] .detail-disclosure__content {
+  animation: studio-fade-slide 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .nav-indicator[data-ready='true'] {
   transition:
     transform 420ms cubic-bezier(0.22, 1, 0.36, 1),

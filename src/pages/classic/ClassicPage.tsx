@@ -21,12 +21,14 @@ import { SoundToggle } from '@/components/hud/SoundToggle';
 import { CopyValueButton } from '@/components/ui/CopyValueButton';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import { LocaleToggle, MotionToggle, ThemeToggle } from '@/components/ui/PageToggles';
+import { PrivacyPolicyLink } from '@/components/ui/PrivacyPolicyLink';
 import { SetupIllustration } from '@/components/ui/SetupIllustration';
 import {
   type StationId,
   NODE_DETAILS,
   PROFILE,
   SKILL_GROUPS,
+  splitDotEntry,
   stackLabel,
 } from '@/data/portfolioData';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -42,7 +44,6 @@ import {
   CLASSIC_SECTIONS,
   type ClassicSectionId,
   sectionDomId,
-  splitDotEntry,
 } from '@/pages/classic/classicCopy';
 import { Chips, ProjectCard, SectionHeading, SMALL_BUTTON } from '@/pages/classic/ClassicPrimitives';
 import { ClassicTerminal } from '@/pages/classic/ClassicTerminal';
@@ -721,6 +722,9 @@ export function ClassicPage() {
               <ExternalLink href={PROFILE.repoUrl} locale={locale} className="classic-footer-link">
                 {t.code}
               </ExternalLink>
+            </li>
+            <li className="flex">
+              <PrivacyPolicyLink locale={locale} className="classic-footer-link" />
             </li>
             <li className="flex items-center gap-2">
               {socials.map(({ href, label, Icon }) => (

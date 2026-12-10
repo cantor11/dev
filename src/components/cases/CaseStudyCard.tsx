@@ -1,4 +1,5 @@
 import { ArrowUpRight, CodeXml } from 'lucide-react';
+import type { ReactEventHandler } from 'react';
 import { ExternalLink } from '@/components/ui/ExternalLink';
 import type { Locale } from '@/data/portfolioData';
 import type { CaseStudy } from '@/data/projectCases';
@@ -6,6 +7,7 @@ import type { CaseStudy } from '@/data/projectCases';
 interface CaseStudyCardProps {
   study: CaseStudy;
   locale: Locale;
+  onToggleDetails?: ReactEventHandler<HTMLDetailsElement>;
 }
 
 const LABELS = {
@@ -14,7 +16,7 @@ const LABELS = {
 } as const;
 
 /** One project told as a compact case study with result and links visible up front. */
-export function CaseStudyCard({ study, locale }: CaseStudyCardProps) {
+export function CaseStudyCard({ study, locale, onToggleDetails }: CaseStudyCardProps) {
   const t = LABELS[locale];
 
   return (
@@ -39,7 +41,7 @@ export function CaseStudyCard({ study, locale }: CaseStudyCardProps) {
         {study.outcome[locale]}
       </p>
 
-      <details className="case-details mt-2">
+      <details className="case-details mt-2" onToggle={onToggleDetails}>
         <summary className="studio-press inline-flex cursor-pointer items-center gap-1 rounded-[4px] py-1 text-xs font-medium text-[var(--accent-primary)]">
           {t.more}
         </summary>

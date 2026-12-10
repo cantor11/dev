@@ -16,6 +16,7 @@ export interface ContactSubmission {
   company: string;
   elapsedMs: number;
   locale: Locale;
+  privacyVersion: string;
   turnstileToken?: string;
 }
 
@@ -24,13 +25,14 @@ export type ContactSubmitOutcome =
   | { kind: 'fallback' }
   | { kind: 'invalid'; field?: string }
   | { kind: 'captcha' }
+  | { kind: 'privacy-version' }
   | { kind: 'rate-limited' }
   | { kind: 'error' };
 
 /**
  * Shared client transport for both 2D Classic and 3D Contact forms.
- * Falls back cleanly to mailto when no serverless endpoint exists behind the
- * current host (static hosting, offline, local dev without Vercel CLI).
+ * An absent endpoint can offer a draft. A failed request may have reached the
+ * server, so it cannot confirm delivery or whether it is safe to send again.
  */
 export async function submitContactMessage(
   payload: ContactSubmission,
@@ -38,6 +40,7 @@ export async function submitContactMessage(
 ): Promise<ContactSubmitOutcome> {
   const controller = new AbortController();
   const onOuterAbort = () => controller.abort();
+  if (signal?.aborted) controller.abort();
   signal?.addEventListener('abort', onOuterAbort, { once: true });
   const timer = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -48,19 +51,24 @@ export async function submitContactMessage(
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
-    const isJson = response.headers.get('content-type')?.includes('application/json');
-    if (!isJson || response.status === 404 || response.status === 405 || response.status === 503) {
+    const contentType = response.headers.get('content-type') ?? '';
+    const data = contentType.includes('application/json')
+      ? (await response.json().catch(() => null)) as { ok?: boolean; sent?: boolean; error?: string; field?: string } | null
+      : null;
+    if (response.status === 404 || response.status === 405 ||
+        (response.ok && contentType.includes('text/html')) ||
+        (response.status === 503 && data?.error === 'not-configured')) {
       return { kind: 'fallback' };
     }
-    if (response.ok) return { kind: 'sent' };
+    if (response.ok && data?.ok === true && data.sent !== false) return { kind: 'sent' };
 
-    const data = (await response.json().catch(() => ({}))) as { error?: string; field?: string };
-    if (response.status === 400 && data.field) return { kind: 'invalid', field: data.field };
+    if (response.status === 400 && data?.field) return { kind: 'invalid', field: data.field };
     if (response.status === 429) return { kind: 'rate-limited' };
-    if (response.status === 403 && data.error === 'captcha') return { kind: 'captcha' };
+    if (response.status === 403 && data?.error === 'captcha') return { kind: 'captcha' };
+    if (response.status === 428 && data?.error === 'privacy-version') return { kind: 'privacy-version' };
     return { kind: 'error' };
   } catch {
-    return { kind: 'fallback' };
+    return { kind: 'error' };
   } finally {
     window.clearTimeout(timer);
     signal?.removeEventListener('abort', onOuterAbort);

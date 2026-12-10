@@ -17,6 +17,8 @@
  * - ALLOWED_ORIGINS       optional, comma-separated extra origins (e.g. https://cantor11.github.io)
  */
 
+import { PRIVACY_POLICY_VERSION } from '../src/data/privacyPolicy';
+
 export interface ContactInput {
   name: string;
   email: string;
@@ -29,6 +31,7 @@ export interface ContactInput {
   /** Single-use Cloudflare Turnstile token verified server-side. */
   turnstileToken?: string;
   locale?: 'es' | 'en';
+  privacyVersion?: string;
 }
 
 export type ValidationResult =
@@ -82,15 +85,16 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-export function buildEmail(data: { name: string; email: string; topic: string; message: string }) {
+export function buildEmail(data: { name: string; email: string; topic: string; message: string }, authorization?: string) {
   const subject = `[Portafolio] ${data.topic} · ${data.name}`;
-  const text = `${data.message}\n\n--\n${data.name} <${data.email}>\nEnviado desde el formulario del portafolio.`;
+  const text = `${data.message}\n\n--\n${data.name} <${data.email}>\nEnviado desde el formulario del portafolio.${authorization ? `\n${authorization}` : ''}`;
   const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.6;color:#161513">
 <p style="margin:0 0 4px;color:#a3410f;font-size:12px;letter-spacing:.04em">${escapeHtml(data.topic)}</p>
 <p style="margin:0 0 16px"><strong>${escapeHtml(data.name)}</strong> &lt;${escapeHtml(data.email)}&gt;</p>
 <p style="margin:0;white-space:pre-wrap">${escapeHtml(data.message)}</p>
 <hr style="border:0;border-top:1px solid #ddd;margin:24px 0 8px">
 <p style="margin:0;color:#57524a;font-size:12px">Enviado desde el formulario del portafolio. Responde este correo para contestar.</p>
+${authorization ? `<p style="margin:0;color:#57524a;font-size:12px">${escapeHtml(authorization)}</p>` : ''}
 </div>`;
   return { subject, text, html };
 }
@@ -213,18 +217,23 @@ export async function POST(request: Request): Promise<Response> {
 
   const turnstileSecret = (process.env.TURNSTILE_SECRET_KEY ?? '').trim();
   // A valid challenge is stronger evidence than typing time, which is unreliable with pasted text.
-  if (looksLikeBot(body, !turnstileSecret)) return json(200, { ok: true }, origin);
+  if (looksLikeBot(body, !turnstileSecret)) return json(200, { ok: true, sent: false }, origin);
 
   const result = validateContact(body);
   if (!result.ok) return json(400, { ok: false, error: 'invalid', field: result.field }, origin);
 
+  const { privacyVersion, turnstileToken } = body as Record<string, unknown>;
+  if (privacyVersion !== PRIVACY_POLICY_VERSION) {
+    return json(428, { ok: false, error: 'privacy-version' }, origin);
+  }
+
   if (turnstileSecret) {
-    const token = (body as Record<string, unknown>).turnstileToken;
-    const verified = await verifyTurnstile(token, turnstileSecret, ip);
+    const verified = await verifyTurnstile(turnstileToken, turnstileSecret, ip);
     if (!verified) return json(403, { ok: false, error: 'captcha' }, origin);
   }
 
-  const { subject, text, html } = buildEmail(result.data);
+  const authorization = `Autorización de tratamiento de datos · Política ${privacyVersion} · ${result.data.locale.toUpperCase()} · ${new Date().toISOString()}`;
+  const { subject, text, html } = buildEmail(result.data, authorization);
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -239,8 +248,8 @@ export async function POST(request: Request): Promise<Response> {
   });
 
   if (!response.ok) {
-    console.error('Resend error', response.status, await response.text().catch(() => ''));
+    console.error('Resend error', response.status);
     return json(502, { ok: false, error: 'delivery' }, origin);
   }
-  return json(200, { ok: true }, origin);
+  return json(200, { ok: true, sent: true }, origin);
 }

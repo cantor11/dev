@@ -74,7 +74,7 @@ export function getTurnstileSiteKey(): string {
 /**
  * Invisible / interaction-only Cloudflare Turnstile integration.
  * Loads zero external scripts when VITE_TURNSTILE_SITE_KEY is unset.
- * When configured, executes silently on submit to mint a fresh single-use token.
+ * When configured, loads and executes on submit to mint a fresh single-use token.
  */
 export function useTurnstile(locale: Locale, theme: ThemeMode, siteKeyOverride?: string) {
   const siteKey = (siteKeyOverride ?? getTurnstileSiteKey()).trim();
@@ -121,7 +121,6 @@ export function useTurnstile(locale: Locale, theme: ThemeMode, siteKeyOverride?:
       return widgetRef.current;
     };
     ensureWidgetRef.current = ensureWidget;
-    void ensureWidget();
 
     return () => {
       active = false;

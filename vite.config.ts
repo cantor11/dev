@@ -106,6 +106,8 @@ export default defineConfig({
       input: {
         index: path.resolve(__dirname, 'index.html'),
         notFound: path.resolve(__dirname, '404.html'),
+        privacySpanish: path.resolve(__dirname, 'privacidad/index.html'),
+        privacyEnglish: path.resolve(__dirname, 'en/privacy/index.html'),
       },
       output: {
         manualChunks(id) {

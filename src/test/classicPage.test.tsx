@@ -124,25 +124,39 @@ describe('Classic portfolio page (no 3D)', () => {
     setLocale();
     expect(screen.getByLabelText('Subject')).toHaveValue('Consulta sobre un flujo de datos');
     setLocale();
+    const authorization = within(form).getByRole('checkbox', { name: /Autorizo a Junior Cantor/ });
+    expect(authorization).not.toBeChecked();
+    expect(within(form).getByRole('link', { name: /Política de privacidad/ })).toHaveAttribute('href', expect.stringMatching(/\/privacidad\/$/));
+    fireEvent.submit(form);
+    expect(authorization).toHaveFocus();
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(authorization);
     fireEvent.submit(form);
     expect(await screen.findByText('¡Mensaje enviado!')).toBeInTheDocument();
     expect(document.querySelector('.mail-dispatch')).not.toBeNull();
     const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
-    expect(body).toMatchObject({ name: 'Ana Gómez', topic: 'Consulta sobre un flujo de datos', company: '', locale: 'es' });
+    expect(body).toMatchObject({
+      name: 'Ana Gómez', topic: 'Consulta sobre un flujo de datos', company: '', locale: 'es', privacyVersion: '2026-12-09',
+    });
     fetchMock.mockRestore();
   });
 
-  it('falls back to the mail app where there is no function (static hosting)', async () => {
+  it('keeps a copyable draft on the page when the endpoint resolves to static HTML', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response('<html></html>', { status: 404, headers: { 'content-type': 'text/html' } }));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+      .mockResolvedValue(new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }));
     render(<ClassicPage />);
     fireEvent.change(screen.getByLabelText('Nombre o empresa'), { target: { value: 'Ana Gómez' } });
     fireEvent.change(screen.getByLabelText('Tu correo'), { target: { value: 'ana@empresa.co' } });
     fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'Hola Junior, conversemos sobre una vacante.' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Autorizo a Junior Cantor/ }));
     fireEvent.submit(document.getElementById('contacto-formulario') as HTMLFormElement);
-    expect(await screen.findByText('Tu correo se abrió con el mensaje listo')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Borrador de correo' })).toHaveFocus();
+    expect(screen.queryByText('¡Mensaje enviado!')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copiar mensaje' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir app de correo' })).toHaveAttribute('href', expect.stringMatching(/^mailto:/));
+    fireEvent.click(screen.getByRole('button', { name: 'Editar mensaje' }));
+    expect(screen.getByLabelText('Mensaje')).toHaveValue('Hola Junior, conversemos sobre una vacante.');
     fetchMock.mockRestore();
   });
 
