@@ -17,7 +17,7 @@
  * - ALLOWED_ORIGINS       optional, comma-separated extra origins (e.g. https://cantor11.github.io)
  */
 
-import { PRIVACY_POLICY_VERSION } from '../src/data/privacyPolicy';
+import { PRIVACY_POLICY_VERSION } from '../src/data/privacyPolicy.js';
 
 export interface ContactInput {
   name: string;
