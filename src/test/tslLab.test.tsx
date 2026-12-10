@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DetailDialog25D } from '@/components/modals/DetailDialog25D';
-import { NODE_DETAILS } from '@/data/portfolioData';
+import { NODE_DETAILS } from '@/data/portfolioDetails';
 import { createBlueprintGridNode, createEtlPulseNodes } from '@/pages/portfolio/lab/tslShaders';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 

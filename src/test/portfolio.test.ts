@@ -2,12 +2,12 @@ import { PROJECT_CASES } from '@/data/projectCases';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
-  NODE_DETAILS,
   PROFILE,
   STATIONS,
   getStationFromHash,
   stackLabel,
 } from '@/data/portfolioData';
+import { NODE_DETAILS } from '@/data/portfolioDetails';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 describe('Portfolio spatial configuration & state machine', () => {

@@ -17,11 +17,14 @@ test('keeps every classic header control usable at 320 CSS px', async ({ page })
   await openClassic(page);
 
   const header = page.locator('.classic-header');
-  const language = header.getByRole('button', { name: /Cambiar idioma a inglés/ });
+  const language = header.getByRole('link', { name: /Cambiar idioma a inglés/ });
   await expect(language).toBeInViewport({ ratio: 1 });
   await language.tap();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page).toHaveURL(/\/en\/#clasica$/);
   await expect(page.locator('.classic')).toHaveJSProperty('scrollWidth', 320);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'View without 3D', exact: true })).toBeVisible();
 });
 
 test('keeps the assistant questions tappable on a short landscape phone', async ({ page }) => {

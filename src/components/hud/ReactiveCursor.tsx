@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NODE_DETAILS } from '@/data/portfolioData';
+import { NODE_DETAILS } from '@/data/portfolioDetails';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 

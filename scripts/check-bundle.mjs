@@ -4,8 +4,8 @@
  *
  * - Every named chunk has a gzip ceiling about 10% above its size when the
  *   budget was set, so growth is a decision, not an accident.
- * - The 2D cover must keep preloading only `vite-runtime` and `react-vendor`:
- *   three.js, R3F and Rapier stay out of the first paint.
+ * - Both language entries must keep first-paint JavaScript limited to the
+ *   shared cover and vendor chunks. Three.js, R3F and Rapier stay off the cover.
  *
  * Exit code 1 lists every chunk over budget.
  */
@@ -20,8 +20,8 @@ const ASSETS = path.join(DIST, 'assets');
 
 /** gzip KB ceilings (measured 2026-12-01, +~10%). */
 const BUDGET_KB = {
-  'index.js': 30,
-  'index.css': 13,
+  'main.js': 22,
+  'main.css': 13,
   'react-vendor.js': 52,
   'vite-runtime.js': 3,
   'PortfolioPage.js': 56,
@@ -29,10 +29,12 @@ const BUDGET_KB = {
   // the assistant is its own lazy chunk and its styles ship as ClassicPage.css
   'ClassicPage.js': 17,
   'ClassicPage.css': 4,
+  // Shared by the 2D and 3D views. The cover doesn't download it.
+  'projectCases.js': 16,
   'AssistantPanel.js': 8,
   'gsap-motion.js': 30,
   'three-core.js': 190,
-  'r3f-ecosystem.js': 226,
+  'r3f-ecosystem.js': 200,
   'three-webgpu.js': 162,
   'physics-rapier.js': 825,
   'TslLab.js': 4,
@@ -40,7 +42,7 @@ const BUDGET_KB = {
 };
 /** Any other chunk (small lazy pieces). */
 const DEFAULT_KB = 8;
-const ALLOWED_PRELOADS = ['vite-runtime', 'react-vendor'];
+const COVER_CHUNKS = ['main', 'vite-runtime', 'react-vendor'];
 
 if (!fs.existsSync(ASSETS)) {
   console.error('[bundle] dist/assets not found: run `npm run build:pages` first.');
@@ -63,11 +65,15 @@ for (const [name, kb] of [...sizes].sort((a, b) => b[1] - a[1])) {
   if (!ok) failures.push(`${name}: ${kb.toFixed(1)} KB > ${limit} KB`);
 }
 
-const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-const preloads = [...html.matchAll(/rel="modulepreload"[^>]*href="[^"]*\/([\w-]+)-[\w-]{8}\.js"/g)].map((m) => m[1]);
-const unexpected = preloads.filter((name) => !ALLOWED_PRELOADS.includes(name));
-console.log(`preloads: ${preloads.join(', ') || '(none)'}`);
-if (unexpected.length > 0) failures.push(`the cover preloads ${unexpected.join(', ')}`);
+for (const entry of ['index.html', 'en/index.html']) {
+  const html = fs.readFileSync(path.join(DIST, entry), 'utf8');
+  const modules = [...html.matchAll(/<(?:script[^>]+type="module"[^>]+src|link[^>]+rel="modulepreload"[^>]+href)="[^"]*\/([\w-]+)-[\w-]{8}\.js"/g)]
+    .map((match) => match[1]);
+  console.log(`${entry} initial modules: ${modules.join(', ') || '(none)'}`);
+  const unexpected = modules.filter((name) => !COVER_CHUNKS.includes(name));
+  if (!modules.includes('main')) failures.push(`${entry} is missing the shared entry script`);
+  if (unexpected.length > 0) failures.push(`${entry} loads ${unexpected.join(', ')}`);
+}
 
 if (failures.length > 0) {
   console.error(`\n[bundle] Budget exceeded:\n- ${failures.join('\n- ')}`);

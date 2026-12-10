@@ -1,6 +1,7 @@
 import { Globe, Moon, Orbit, Sun } from 'lucide-react';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
+import { portfolioLocalePath } from '@/utils/preferences';
 
 const CONTROL =
   'icon-tilt studio-control studio-press inline-flex items-center justify-center gap-1.5 rounded-[6px] h-9 px-2.5 text-xs font-medium';
@@ -42,17 +43,23 @@ export function ThemeToggle() {
 export function LocaleToggle() {
   const locale = usePortfolioStore((s) => s.locale);
   const toggleLocale = usePortfolioStore((s) => s.toggleLocale);
+  const next = locale === 'es' ? 'en' : 'es';
   return (
-    <button
-      type="button"
-      onClick={toggleLocale}
+    <a
+      href={portfolioLocalePath(next)}
+      hrefLang={next}
+      onClick={(event) => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        toggleLocale();
+      }}
       // The visible code (ES or EN) starts the accessible name (WCAG 2.5.3)
       aria-label={locale === 'es' ? 'ES · Cambiar idioma a inglés' : 'EN · Switch language to Spanish'}
       className={`${CONTROL} font-mono`}
     >
       <Globe className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
       <span>{locale.toUpperCase()}</span>
-    </button>
+    </a>
   );
 }
 

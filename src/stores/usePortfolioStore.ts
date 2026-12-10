@@ -10,6 +10,7 @@ import {
 } from '@/data/portfolioData';
 import {
   LOCALE_STORAGE_KEY,
+  portfolioLocalePath,
   readInitialLocale,
   readInitialTheme,
   readSavedPreference,
@@ -225,6 +226,16 @@ function readInitialQuality(): { preset: QualityPreset; auto: boolean } {
 function syncDocumentLocale(locale: Locale): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = locale;
+  const spanish = portfolioLocalePath('es');
+  const english = portfolioLocalePath('en');
+  const { pathname, search, hash } = window.location;
+  const target = portfolioLocalePath(locale);
+  const portfolioPaths = [
+    spanish, english, spanish.slice(0, -1), english.slice(0, -1), spanish + 'index.html', english + 'index.html',
+  ];
+  if (pathname !== target && portfolioPaths.includes(pathname)) {
+    window.history.replaceState(window.history.state, '', target + search + hash);
+  }
 }
 
 const THEME_COLOR: Record<ThemeMode, string> = {
@@ -235,13 +246,15 @@ const THEME_COLOR: Record<ThemeMode, string> = {
 function syncDocumentTheme(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.theme = theme;
-  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-dynamic]');
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (!meta) {
     meta = document.createElement('meta');
     meta.name = 'theme-color';
-    meta.setAttribute('data-dynamic', 'true');
     document.head.appendChild(meta);
   }
+  // The first matching theme-color controls the browser chrome on mobile.
+  meta.removeAttribute('media');
+  meta.setAttribute('data-dynamic', 'true');
   meta.content = THEME_COLOR[theme];
 }
 
@@ -594,6 +607,7 @@ export const usePortfolioStore = create<PortfolioState>((set, get) => ({
   },
 
   syncFromHash: (hash) => {
+    syncDocumentLocale(get().locale);
     const section = getStationFromHash(hash) ?? 'sobre-mi';
     get().navigateTo(section, { syncHistory: false });
   },

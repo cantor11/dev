@@ -31,6 +31,9 @@
       content="Portafolio de Junior Cantor, estudiante de Ingeniería de Sistemas en Univalle. Proyectos de software, ingeniería de datos, IA aplicada y web 3D."
     />
     <link rel="canonical" href="https://jcantor.vercel.app/" />
+    <link rel="alternate" hreflang="es" href="https://jcantor.vercel.app/" />
+    <link rel="alternate" hreflang="en" href="https://jcantor.vercel.app/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://jcantor.vercel.app/" />
 
     <!-- Open Graph / LinkedIn / WhatsApp -->
     <meta property="og:type" content="profile" />
@@ -68,11 +71,12 @@
     <link
       rel="preload"
       as="image"
-      href="./images/landing/estudio-setup-1600.webp"
-      imagesrcset="./images/landing/estudio-setup-680.webp 680w, ./images/landing/estudio-setup-800.webp 800w, ./images/landing/estudio-setup-1600.webp 1600w"
+      href="%BASE_URL%images/landing/estudio-setup-1600.webp"
+      imagesrcset="%BASE_URL%images/landing/estudio-setup-680.webp 680w, %BASE_URL%images/landing/estudio-setup-800.webp 800w, %BASE_URL%images/landing/estudio-setup-1600.webp 1600w"
       imagesizes="(min-width: 1280px) min(48rem, calc(min(100vw, 1440px) * 7 / 12 - 4.75rem)), (min-width: 1024px) calc(50vw - 4.5rem), (min-width: 640px) min(48rem, 100vw - 4rem), calc(100vw - 2rem)"
       fetchpriority="high"
     />
+    <link rel="preload" as="font" href="%BASE_URL%fonts/newsreader-name.woff2" type="font/woff2" crossorigin />
 
     <!-- Structured data for the site name and portfolio profile -->
     <script type="application/ld+json">
@@ -94,8 +98,8 @@
         "url": "https://jcantor.vercel.app/",
         "name": "Junior Cantor | Dev",
         "isPartOf": { "@id": "https://jcantor.vercel.app/#website" },
-        "inLanguage": ["es", "en"],
-        "dateModified": "2026-12-03",
+        "inLanguage": "es",
+        "dateModified": "2026-12-10",
         "mainEntity": {
           "@type": "Person",
           "@id": "https://jcantor.vercel.app/#junior-cantor",
@@ -141,9 +145,10 @@
   <body class="antialiased">
     <div id="root"></div>
     <noscript>
-      <main style="padding: 2rem; font-family: sans-serif; color: #f3efe6; background: #11100e;">
+      <main style="max-height: 100dvh; overflow: auto; padding: 2rem; font-family: sans-serif; color: #f3efe6; background: #11100e;">
         <h1>Junior Orlando Cantor Arévalo</h1>
         <p>Ingeniería de Sistemas (Universidad del Valle, Cali). Desarrollo de software full-stack, ingeniería de datos con Apache Airflow y Polars, y gráficos interactivos Web 3D.</p>
+        <p><a href="%BASE_URL%en/" hreflang="en" lang="en">English portfolio</a> · <a href="%BASE_URL%privacidad/">Política de privacidad</a></p>
         <ul>
           <li>Situación actual: estudiante de último semestre de Ingeniería de Sistemas.</li>
           <li>Experiencia: Uplanner (Practicante de Investigación y Desarrollo, mayo a noviembre de 2026) y Global System Solutions (Servicios profesionales, app móvil y APIs REST, enero a junio de 2024).</li>

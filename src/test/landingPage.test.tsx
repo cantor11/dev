@@ -49,16 +49,36 @@ describe('2D landing cover', () => {
     expect(screen.getAllByRole('button', { name: /^0[1-5] / })).toHaveLength(5);
     expect(document.body.textContent).not.toContain(String.fromCharCode(0x2014));
 
-    fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma a inglés/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Cambiar idioma a inglés/ }));
     expect(screen.getByRole('button', { name: 'View portfolio' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/en/');
   });
 
-  it('prefetches the 3D chunk as soon as the visitor shows intent', () => {
+  it('prefetches 3D for a deliberate mouse hover, without loading it for touch or a passing pointer', () => {
+    vi.useFakeTimers();
     mockReducedMotion(false);
     const onPrefetch = vi.fn();
-    render(<LandingPage onPrefetch={onPrefetch} />);
-    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Ver portafolio' }));
-    expect(onPrefetch).toHaveBeenCalled();
+    try {
+      render(<LandingPage onPrefetch={onPrefetch} />);
+      const entry = screen.getByRole('button', { name: 'Ver portafolio' });
+      const hover = (pointerType: 'mouse' | 'touch') => {
+        const event = new Event('pointerover', { bubbles: true });
+        Object.defineProperty(event, 'pointerType', { value: pointerType });
+        fireEvent(entry, event);
+      };
+      hover('touch');
+      vi.advanceTimersByTime(250);
+      expect(onPrefetch).not.toHaveBeenCalled();
+      hover('mouse');
+      fireEvent.pointerLeave(entry);
+      vi.advanceTimersByTime(250);
+      expect(onPrefetch).not.toHaveBeenCalled();
+      hover('mouse');
+      vi.advanceTimersByTime(250);
+      expect(onPrefetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('enters the 3D portfolio at the chosen station without animation under reduced motion', () => {

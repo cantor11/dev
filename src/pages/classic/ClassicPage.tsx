@@ -25,12 +25,11 @@ import { PrivacyPolicyLink } from '@/components/ui/PrivacyPolicyLink';
 import { SetupIllustration } from '@/components/ui/SetupIllustration';
 import {
   type StationId,
-  NODE_DETAILS,
   PROFILE,
-  SKILL_GROUPS,
   splitDotEntry,
   stackLabel,
 } from '@/data/portfolioData';
+import { NODE_DETAILS, SKILL_GROUPS } from '@/data/portfolioDetails';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { scrollWithin } from '@/utils/documentScroll';
 import { inertWhen } from '@/utils/inert';
@@ -73,7 +72,7 @@ export function ClassicPage() {
   const [chatOpen, setChatOpen] = useState(false);
 
   useLayoutEffect(() => {
-    if (projectListRef.current) projectListRef.current.scrollTop = 0;
+    projectListRef.current?.scrollTo?.({ top: 0, behavior: 'instant' });
   }, [domain]);
 
   useEffect(
@@ -541,7 +540,7 @@ export function ClassicPage() {
                   type="button"
                   aria-pressed={domain === id}
                   onClick={() => {
-                    if (id === domain && projectListRef.current) projectListRef.current.scrollTop = 0;
+                    if (id === domain) projectListRef.current?.scrollTo?.({ top: 0, behavior: 'instant' });
                     setDomain(id);
                   }}
                   className="classic-filter studio-press"

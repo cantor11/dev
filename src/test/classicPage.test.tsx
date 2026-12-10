@@ -1,7 +1,7 @@
 import { PROJECT_CASES } from '@/data/projectCases';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { SKILL_GROUPS } from '@/data/portfolioData';
+import { SKILL_GROUPS } from '@/data/portfolioDetails';
 import { ClassicPage } from '@/pages/classic/ClassicPage';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
@@ -104,7 +104,7 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(screen.getByLabelText('Nombre o empresa')).toHaveAttribute('aria-invalid', 'true');
     expect(fetchMock).not.toHaveBeenCalled();
 
-    const setLocale = () => fireEvent.click(screen.getByRole('button', { name: /cambiar idioma|switch language/i }));
+    const setLocale = () => fireEvent.click(screen.getByRole('link', { name: /cambiar idioma|switch language/i }));
     setLocale();
     expect(screen.getByText('Enter your name or your company.')).toBeInTheDocument();
     setLocale();
@@ -219,7 +219,7 @@ describe('Classic portfolio page (no 3D)', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.querySelector('meta[name="theme-color"][data-dynamic]')?.getAttribute('content')).toBe('#eae5da');
 
-    fireEvent.click(screen.getByRole('button', { name: /Cambiar idioma a inglés/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Cambiar idioma a inglés/ }));
     expect(document.documentElement.lang).toBe('en');
     const log = screen.getByRole('log', { name: /junior@portfolio/ });
     expect(log.textContent).toContain('Spanish native, English B2');

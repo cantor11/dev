@@ -4,7 +4,8 @@ import { type ThreeEvent, useFrame } from '@react-three/fiber';
 import { OutlineSelect } from '@/components/canvas/OutlineSelect';
 import { playSfx } from '@/audio/sfx';
 import { InteractiveNodeContext } from '@/components/canvas/interactiveNodeContext';
-import { NODE_DETAILS, type InteractiveNodeId } from '@/data/portfolioData';
+import { type InteractiveNodeId } from '@/data/portfolioData';
+import { NODE_DETAILS } from '@/data/portfolioDetails';
 import { useInteractiveLayer } from '@/hooks/useInteractiveLayer';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 

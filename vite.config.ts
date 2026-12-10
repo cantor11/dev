@@ -56,13 +56,16 @@ function contentSecurityPolicy(themeScriptHash: string): string {
 
 function productionHead(): Plugin {
   let themeHash: string;
+  let themeSource: string;
+  let isBuild: boolean;
   return {
     name: 'production-head',
-    apply: 'build',
     configResolved(config) {
+      isBuild = config.command === 'build';
       const entry = fs.readFileSync(path.join(config.root, 'index.html'), 'utf8');
-      const themeSource = entry.match(/<script data-theme-init>([\s\S]*?)<\/script>/)?.[1];
-      if (themeSource === undefined) throw new Error('Missing inline theme bootstrap');
+      const inlineTheme = entry.match(/<script data-theme-init>([\s\S]*?)<\/script>/)?.[1];
+      if (inlineTheme === undefined) throw new Error('Missing inline theme bootstrap');
+      themeSource = inlineTheme;
       themeHash = `sha256-${createHash('sha256')
         .update(themeSource.replace(/\r\n?/g, '\n'))
         .digest('base64')}`;
@@ -72,7 +75,9 @@ function productionHead(): Plugin {
       }
     },
     transformIndexHtml(html) {
-      return html.replace(
+      const page = html.replace('<!-- portfolio-theme -->', `<script data-theme-init>${themeSource}</script>`);
+      if (!isBuild) return page;
+      return page.replace(
         '<meta charset="UTF-8" />',
         `<meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(themeHash)}" />
@@ -105,6 +110,7 @@ export default defineConfig({
       // The portfolio and a designed 404 page (served by Vercel and GitHub Pages for missing routes)
       input: {
         index: path.resolve(__dirname, 'index.html'),
+        indexEnglish: path.resolve(__dirname, 'en/index.html'),
         notFound: path.resolve(__dirname, '404.html'),
         privacySpanish: path.resolve(__dirname, 'privacidad/index.html'),
         privacyEnglish: path.resolve(__dirname, 'en/privacy/index.html'),

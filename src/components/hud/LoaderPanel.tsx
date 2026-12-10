@@ -110,7 +110,7 @@ export function LoaderPanel({ progress, detail, leaving = false }: LoaderPanelPr
           <p className="font-mono text-[11px] tracking-wide text-[var(--accent-primary)]">
             {locale === 'es' ? 'Preparando escena interactiva' : 'Preparing interactive scene'}
           </p>
-          <p className="mt-2 font-display text-3xl font-medium tracking-tight">{PROFILE.shortName}</p>
+          <p className="mt-2 font-name text-3xl font-medium tracking-tight">{PROFILE.shortName}</p>
           <p className="mt-2 truncate font-mono text-[11px] text-[var(--text-secondary)]">{detail}</p>
         </div>
       </div>

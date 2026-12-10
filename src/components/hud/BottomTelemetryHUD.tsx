@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Gamepad2, Hand, Mail, MessageSquare, PackagePlus, RotateCcw, X } from 'lucide-react';
-import { getNodesByStation, getStationById } from '@/data/portfolioData';
+import { getStationById } from '@/data/portfolioData';
+import { getNodesByStation } from '@/data/portfolioDetails';
 import { ScrambleText } from '@/components/motion/ScrambleText';
 import { prefetchOrderDrop } from '@/pages/portfolio/world/gss/loadOrderDrop';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { Environment, useCubeTexture, useTexture } from '@react-three/drei';
+import { useCubeTexture, useTexture } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { StaticInstances, type InstanceTransform } from '@/components/canvas/StaticInstances';
 import { STATIONS, getPlazaLayout } from '@/data/portfolioData';
@@ -110,20 +110,27 @@ export function PortfolioStaging() {
 
   const skyDark = useCubeTexture(SKY_DARK_FILES, { path: '' });
   const skyLight = useCubeTexture(SKY_LIGHT_FILES, { path: '' });
-  useEffect(() => {
+  const studioEnvironment = useCubeTexture(STUDIO_CUBE_FILES, { path: '' });
+  const scene = useThree((s) => s.scene);
+
+  useLayoutEffect(() => {
     skyDark.colorSpace = THREE.SRGBColorSpace;
     skyLight.colorSpace = THREE.SRGBColorSpace;
-  }, [skyDark, skyLight]);
-
-  // Set imperatively: swapping an attached <primitive> lets the old one's
-  // detach restore its previous value over the new sky on theme changes.
-  const scene = useThree((s) => s.scene);
-  useEffect(() => {
-    const previous = scene.background;
-    scene.background = isDark ? skyDark : skyLight;
+    studioEnvironment.colorSpace = THREE.SRGBColorSpace;
+    const previousBackground = scene.background;
+    const previousEnvironment = scene.environment;
+    const previousIntensity = scene.environmentIntensity;
+    scene.environment = studioEnvironment;
     return () => {
-      scene.background = previous;
+      scene.background = previousBackground;
+      scene.environment = previousEnvironment;
+      scene.environmentIntensity = previousIntensity;
     };
+  }, [scene, skyDark, skyLight, studioEnvironment]);
+
+  useLayoutEffect(() => {
+    scene.background = isDark ? skyDark : skyLight;
+    scene.environmentIntensity = isDark ? 0.92 : 0.98;
   }, [scene, isDark, skyDark, skyLight]);
 
   const stoneTextures = useTexture(STONE_TEXTURE_FILES);
@@ -197,13 +204,6 @@ export function PortfolioStaging() {
   return (
     <>
       <fog attach="fog" args={[fogColor, FOG.near, FOG.far]} />
-
-      {/* 6-Face Architectural Studio Cubemap IBL (Skyshield staging pattern) */}
-      <Environment
-        files={STUDIO_CUBE_FILES}
-        background={false}
-        environmentIntensity={isDark ? 0.92 : 0.98}
-      />
 
       {/* Architectural Matte Drafting Floor (Layer 0) */}
       <mesh

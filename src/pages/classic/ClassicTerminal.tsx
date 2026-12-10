@@ -1,6 +1,7 @@
 import { PROJECT_CASES } from '@/data/projectCases';
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
-import { type Locale, NODE_DETAILS, PROFILE, SKILL_GROUPS } from '@/data/portfolioData';
+import { type Locale, PROFILE } from '@/data/portfolioData';
+import { NODE_DETAILS, SKILL_GROUPS } from '@/data/portfolioDetails';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 

@@ -4,7 +4,7 @@ import { BottomTelemetryHUD } from '@/components/hud/BottomTelemetryHUD';
 import { ReactiveCursor } from '@/components/hud/ReactiveCursor';
 import { TopNavHUD } from '@/components/hud/TopNavHUD';
 import { DetailDialog25D } from '@/components/modals/DetailDialog25D';
-import { NODE_DETAILS } from '@/data/portfolioData';
+import { NODE_DETAILS } from '@/data/portfolioDetails';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
 
 describe('HUD, Theme Switcher, Graphics Config, Email Composer & DetailDialog25D', () => {

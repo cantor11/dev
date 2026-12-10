@@ -221,7 +221,7 @@ async function settle(page: Page) {
 
 async function expectAligned(page: Page) {
   await settle(page);
-  const toggles = page.locator('header button.icon-tilt:visible');
+  const toggles = page.locator('header :is(button, a).icon-tilt:visible');
   const heights = await toggles.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
   expect(heights.length).toBeGreaterThan(1);
   expect(new Set(heights).size).toBe(1);

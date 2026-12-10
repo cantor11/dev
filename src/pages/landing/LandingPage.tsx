@@ -18,6 +18,7 @@ import { usePortfolioStore } from '@/stores/usePortfolioStore';
 import { detectWebGLSupport } from '@/utils/webglSupport';
 
 const ASSET_WAIT_TIMEOUT_MS = 2500;
+const PREFETCH_INTENT_MS = 180;
 
 interface LandingPageProps {
   /** Warms up the lazy 3D chunk (and its GLB preloads) before the visitor enters. */
@@ -49,6 +50,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const ctaMagnetRef = useMagnetic<HTMLSpanElement>();
   const pendingStationRef = useRef<StationId>(targetSection);
+  const prefetchTimerRef = useRef<number | undefined>(undefined);
   const [assetsReady, setAssetsReady] = useState(false);
   const [direction, setDirection] = useState<ScribbleDirection>('uncover');
   // Every load (and refresh) starts covered; reduced motion turns the unwind into a fade
@@ -57,6 +59,8 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
   const reducedMotion = usePrefersReducedMotion();
   // Page entrance (line settle, wipes, signal rule): starts while the cover unwinds
   const [entered, setEntered] = useState(false);
+
+  useEffect(() => () => window.clearTimeout(prefetchTimerRef.current), []);
 
   // Predecode the plate and wait for web fonts so the unwind reveals a finished page
   useEffect(() => {
@@ -164,9 +168,17 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
     setDirection('cover');
   };
 
-  const activateCta = () => {
+  const handleCtaPointerEnter = (event: React.PointerEvent<HTMLButtonElement>) => {
     setCtaActive(true);
-    onPrefetch();
+    if (event.pointerType !== 'mouse') return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
+    prefetchTimerRef.current = window.setTimeout(onPrefetch, PREFETCH_INTENT_MS);
+  };
+
+  const handleCtaPointerLeave = () => {
+    setCtaActive(false);
+    window.clearTimeout(prefetchTimerRef.current);
   };
 
   return (
@@ -195,7 +207,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
               JC
             </span>
             <div className="min-w-0">
-              <p className="truncate font-display text-base font-medium tracking-tight">{PROFILE.shortName}</p>
+              <p className="truncate font-name text-base font-medium tracking-tight">{PROFILE.shortName}</p>
               <p className="hidden truncate text-xs text-[var(--text-secondary)] sm:block">
                 {PROFILE.university}
               </p>
@@ -225,7 +237,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
             </p>
             <h1
               id="landing-title"
-              className="mt-3 font-display text-[clamp(3.25rem,8vw,7.25rem)] leading-[0.92] font-medium tracking-[-0.02em]"
+              className="mt-3 font-name text-[clamp(3.25rem,8vw,7.25rem)] leading-[0.92] font-medium tracking-[-0.02em]"
             >
               <span className="enter-rise block" style={enterDelay(0)}>
                 Junior
@@ -246,9 +258,9 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                 <button
                   type="button"
                   onClick={() => enter()}
-                  onPointerEnter={activateCta}
-                  onPointerLeave={() => setCtaActive(false)}
-                  onFocus={activateCta}
+                  onPointerEnter={handleCtaPointerEnter}
+                  onPointerLeave={handleCtaPointerLeave}
+                  onFocus={() => setCtaActive(true)}
                   onBlur={() => setCtaActive(false)}
                   className="studio-cta studio-press landing-cta roll-host inline-flex items-center justify-center gap-2.5 rounded-[6px] px-6 py-3 text-sm font-semibold"
                 >

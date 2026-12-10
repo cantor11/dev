@@ -90,11 +90,11 @@ Pasos:
 
 - **CI** (`.github/workflows/deploy-pages.yml`): cada push y pull request corre typecheck, lint, pruebas con cobertura, build, presupuesto de bundle y E2E. Solo los push a `develop` o `main` despliegan a GitHub Pages, y un deploy nunca se cancela a medias. Dependabot propone actualizaciones semanales; las versiones mayores del stack 3D se actualizan a mano.
 - **E2E** (`e2e/`): axe WCAG 2.2 AA en la portada y la versión clásica, 390 px sin scroll horizontal, el 3D carga o muestra la tarjeta de recuperación (en CI, sin GPU, por la ruta de software) y un chunk caído termina en tarjeta, nunca en pantalla en blanco. `alignment.spec.ts` mide la portada y la versión sin 3D de 360 a 1440 px (también en inglés y tema claro) y falla si un botón o enlace tiene el texto descentrado en su caja, si los hijos de una fila centrada no comparten eje, si bordes apilados casi coinciden (1,5 a 6 px) o si algo se sale de su tarjeta.
-- **Presupuesto** (`scripts/check-bundle.mjs`): techo gzip por chunk y la portada solo precarga `vite-runtime` y `react-vendor`.
+- **Presupuesto** (`scripts/check-bundle.mjs`): techo gzip por chunk y control de los módulos iniciales en las portadas de ambos idiomas.
 - **Sin scroll del documento**: cada vista hace scroll en su propio contenedor; los enlaces internos de la versión sin 3D no tocan la URL ni el documento (`src/utils/documentScroll.ts`).
 - **CSP** inyectada en el build (GitHub Pages no permite cabeceras): solo el propio sitio, `wasm-unsafe-eval` para Rapier y DRACO, y `blob:` para los workers de DRACO y troika. `Referrer-Policy: strict-origin-when-cross-origin`.
 - **Privacidad**: los teléfonos viven solo en el PDF de la hoja de vida; una prueba revisa todos los archivos de texto versionados.
-- **SEO**. La URL canónica es `https://jcantor.vercel.app/`. Las fechas `dateModified` y `lastmod` registran la última actualización significativa del contenido.
+- **SEO**. Vercel sirve las portadas canónicas en `/` y `/en/`, conectadas con `hreflang`. El sitemap incluye ambas portadas y sus políticas de privacidad. GitHub Pages conserva esas canónicas en el espejo bajo `/dev/`. Las fechas `dateModified` y `lastmod` registran la última actualización significativa del contenido.
 
 ## Trazabilidad Jira (Sprints 1 y 2)
 
@@ -119,12 +119,11 @@ Pasos:
 
 - Movimiento ambiental pausable desde el panel gráfico y desactivado automáticamente con `prefers-reduced-motion`. La elección hecha en el sitio se recuerda y tiene prioridad sobre la del sistema, así que quien tenga las animaciones apagadas en el sistema operativo puede activarlas aquí (portada y escena).
 - Colapsables del HUD con `inert` cuando están cerrados, objetivos táctiles de 44 px en móvil y sin scroll horizontal en 390, 768 y 1440 px.
-- Chunks separados: `react-vendor`, `three-core`, `r3f-ecosystem`, `three-webgpu`, `physics-rapier` y la página 3D diferida. La portada precarga solo `vite-runtime` y `react-vendor`.
-- Fuentes autoalojadas con `@fontsource` (sin hoja bloqueante ni peticiones a terceros) y precarga de la lámina de la portada desde el HTML.
-- Medición en móvil (CPU 4x, Fast 4G): LCP de 1.15 s y CLS de 0. Lighthouse móvil: accesibilidad, buenas prácticas y SEO en 100.
+- El motor 3D y los datos de las fichas quedan fuera de la portada. El asistente se descarga al abrirlo. El escenario conserva sus cubemaps PNG y WebP y carga el de iluminación sin incluir decodificadores HDR ajenos a la escena.
+- La portada precarga la ilustración adaptable y un subconjunto Newsreader con los caracteres de «Junior Cantor». Los títulos internos usan los pesos 400 a 500 con el eje óptico completo; la fuente original queda disponible para otros alfabetos. Los dos archivos se derivan del WOFF2 latino de `@fontsource-variable/newsreader` con `fonttools subset --text="Junior Cantor"` y `fonttools varLib.instancer wght=400:500`, respectivamente.
 - Teclado completo: atajos 1 a 5 y flechas que ignoran Alt, Ctrl y Meta y se pueden apagar en Ajustes (WCAG 2.1.4); pestañas reales entre modelos de una estación; "Empujar paquetes" da al teclado el mismo empujón que el clic; el foco vuelve al título de la estación al cerrar una ficha.
 - Lectores de pantalla: h1 y región por vista, anuncio "Estación 2 de 5", enlaces que avisan si abren pestaña nueva, botón de sonido con nombre estable y `aria-pressed`, loader que anuncia solo inicio y fin.
-- Idioma y tema se recuerdan; la primera visita sigue el idioma del navegador y el esquema de color del sistema. En tema claro el cobre de texto (`#A3410F`) cumple AA en todas las superficies.
+- Idioma y tema se recuerdan. La primera visita a la raíz muestra español y `/en/` abre en inglés. El tema inicial sigue el esquema de color del sistema. En tema claro el cobre de texto (`#A3410F`) cumple AA en todas las superficies.
 - Zonas seguras del notch en las barras del HUD y panel de Ajustes con scroll en pantallas bajas.
 - Con una ficha abierta la escena deja de dibujarse; solo la estación activa participa del raycast; las texturas idénticas entre GLB se suben una sola vez.
 

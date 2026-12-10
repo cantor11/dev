@@ -10,17 +10,15 @@ import {
 } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { playSfx } from '@/audio/sfx';
-import { AssistantPanel } from '@/components/assistant/AssistantPanel';
 import { DetailContactComposer } from '@/components/modals/DetailContactComposer';
 import { DetailOverviewView } from '@/components/modals/DetailOverviewView';
 import { StationTerminal } from '@/components/modals/StationTerminal';
 import {
-  getNodesByStation,
   type InteractiveNodeId,
-  NODE_DETAILS,
   type NodeLink,
   PROFILE,
 } from '@/data/portfolioData';
+import { getNodesByStation, NODE_DETAILS } from '@/data/portfolioDetails';
 import { useDialogLightDismiss } from '@/hooks/useDialogLightDismiss';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { usePortfolioStore } from '@/stores/usePortfolioStore';
@@ -28,6 +26,9 @@ import { apertureOrigin, insetFrom, recordPointer } from '@/utils/aperture';
 
 // WebGPU + TSL lab: three/webgpu is only downloaded when the visitor opens it
 const TslLab = lazy(() => import('@/pages/portfolio/lab/TslLab'));
+const AssistantPanel = lazy(() =>
+  import('@/components/assistant/AssistantPanel').then((module) => ({ default: module.AssistantPanel })),
+);
 
 type DialogView = 'overview' | 'composer' | 'assistant' | 'lab';
 
@@ -381,7 +382,13 @@ export function DetailDialog25D() {
                   label={locale === 'es' ? 'Volver a canales y referencias' : 'Back to channels & references'}
                   onBack={() => setView('overview')}
                 />
-                <AssistantPanel locale={locale} onCompose={() => setView('composer')} />
+                <Suspense fallback={
+                  <p role="status" className="font-mono text-xs text-[var(--text-secondary)]">
+                    {locale === 'es' ? 'Cargando preguntas…' : 'Loading questions…'}
+                  </p>
+                }>
+                  <AssistantPanel locale={locale} onCompose={() => setView('composer')} />
+                </Suspense>
               </div>
             ) : isLabView ? (
               <div className="studio-content-swap p-5 sm:p-6">

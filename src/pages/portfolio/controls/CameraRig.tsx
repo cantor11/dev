@@ -7,10 +7,10 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
   ARCADE_SCREEN,
   getStationById,
-  NODE_DETAILS,
   STATIONS,
   type StationId,
 } from '@/data/portfolioData';
+import { NODE_DETAILS } from '@/data/portfolioDetails';
 import { playSfx } from '@/audio/sfx';
 import { readPrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { type PortfolioState, usePortfolioStore } from '@/stores/usePortfolioStore';

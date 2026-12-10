@@ -23,6 +23,10 @@ async function expectMessageClipboard(page: Page, field: Locator) {
 }
 
 async function expectNoAxeViolations(page: Page) {
+  // Dialogs fade even with reduced motion. Measure the colors after the fade.
+  await page.waitForFunction(() => document.getAnimations().every(
+    (animation) => animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity,
+  ));
   const results = await new AxeBuilder({ page: page as unknown as AxePage })
     .withTags(WCAG_TAGS)
     .exclude('canvas')

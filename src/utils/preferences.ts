@@ -1,5 +1,11 @@
+import { withBase } from '@/utils/assetUrl';
+
 export const LOCALE_STORAGE_KEY = 'jc-portfolio-locale';
 export const THEME_STORAGE_KEY = 'jc-portfolio-theme';
+
+export function portfolioLocalePath(locale: 'es' | 'en'): string {
+  return withBase(locale === 'en' ? 'en/' : '');
+}
 
 export function readSavedPreference(key: string): string | null {
   if (typeof window === 'undefined') return null;
@@ -11,11 +17,13 @@ export function readSavedPreference(key: string): string | null {
 }
 
 export function readInitialLocale(): 'es' | 'en' {
+  const englishPath = portfolioLocalePath('en');
+  if (typeof window !== 'undefined' &&
+    [englishPath, englishPath.slice(0, -1), englishPath + 'index.html'].includes(window.location.pathname)) {
+    return 'en';
+  }
   const saved = readSavedPreference(LOCALE_STORAGE_KEY);
   if (saved === 'es' || saved === 'en') return saved;
-  if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') {
-    return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
-  }
   return 'es';
 }
 
