@@ -1,5 +1,5 @@
 import { type CaseStudy, PROJECT_CASES } from '@/data/projectCases';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '@/pages/classic/classic.css';
 import {
   ArrowRight,
@@ -70,10 +70,6 @@ export function ClassicPage() {
   const [domain, setDomain] = useState<ProjectDomain>('all');
   const [showTop, setShowTop] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-
-  useLayoutEffect(() => {
-    projectListRef.current?.scrollTo?.({ top: 0, behavior: 'instant' });
-  }, [domain]);
 
   useEffect(
     () => () => {
@@ -553,6 +549,8 @@ export function ClassicPage() {
           </div>
 
           <div
+            // Each filter gets a fresh scroll position even during native Page Down momentum.
+            key={domain}
             ref={projectListRef}
             role="region"
             aria-label={t.projectList}
