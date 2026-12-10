@@ -393,7 +393,7 @@
   inset-block-start: 14%;
   padding-inline: 1rem;
   text-align: center;
-  font-family: 'Newsreader Variable', Georgia, serif;
+  font-family: var(--font-display);
   font-size: clamp(1.6rem, 4vw, 2.6rem);
   opacity: clamp(0, 1 - var(--p) * 5, 1);
   transform: translate3d(0, calc(var(--p) * -60px), 0);
@@ -449,7 +449,7 @@
 
 .worktogether__label {
   fill: var(--text-primary);
-  font-family: 'Newsreader Variable', Georgia, serif;
+  font-family: var(--font-display);
   font-size: 26px;
 }
 
