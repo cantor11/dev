@@ -351,7 +351,7 @@ export function LandingPage({ onPrefetch, onEnterIntent }: LandingPageProps) {
                   </li>
                 ))}
               </ol>
-              <div className="flex flex-wrap items-center justify-center gap-x-3 text-center font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+              <div className="flex flex-wrap items-center justify-center gap-x-3 text-center font-mono text-xs leading-relaxed text-[var(--text-secondary)]">
                 <p>{LANDING_COPY.contents[locale]} · {LANDING_COPY.contentsHint[locale]}</p>
                 <PrivacyPolicyLink locale={locale} className="landing-text-link inline-flex items-center underline underline-offset-2" />
               </div>
